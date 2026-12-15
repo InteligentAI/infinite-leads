@@ -308,26 +308,46 @@ $('addrForm').addEventListener('submit', async e => {
 $('rad').addEventListener('input', () => { $('radOut').textContent = `${$('rad').value} km`; store.set('il-rad', $('rad').value); });
 
 // ---------- Búsqueda (Overpass / OpenStreetMap) ----------
-const ENDPOINTS = ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
+];
 function status(t, err){ $('status').textContent = t; $('status').className = err ? 'err' : ''; }
+
+// Agrupa las etiquetas por clave para que la consulta sea ligera: shop~"^(bakery|butcher)$"
+function buildQuery(secs, r){
+  const byKey = {};
+  secs.forEach(s => s.f.forEach(([k,v]) => (byKey[k] ||= new Set()).add(v)));
+  const around = `(around:${r},${pos.lat.toFixed(6)},${pos.lon.toFixed(6)})`;
+  const parts = Object.entries(byKey).map(([k, vs]) =>
+    `nwr["${k}"~"^(${[...vs].join('|')})$"]["name"]${around};`).join('');
+  return `[out:json][timeout:25];(${parts});out tags center 1500;`;
+}
+async function ask(url, q){
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const res = await fetch(url + '?data=' + encodeURIComponent(q), {signal: ctl.signal});
+    const txt = await res.text();
+    if (!res.ok) throw new Error(res.status === 429 ? 'servidor saturado' : res.status === 504 ? 'servidor lento' : 'error ' + res.status);
+    return JSON.parse(txt);
+  } finally { clearTimeout(tm); }
+}
 
 $('search').addEventListener('click', async () => {
   const r = Math.round(parseFloat($('rad').value) * 1000);
   const secs = SECT.filter(s => selected.has(s.id));
-  const pairs = [...new Set(secs.flatMap(s => s.f.map(([k,v]) => `${k}=${v}`)))];
-  const body = `[out:json][timeout:60];(${pairs.map(p => { const [k,v] = p.split('='); return `nwr["${k}"="${v}"](around:${r},${pos.lat},${pos.lon});`; }).join('')});out tags center 1500;`;
+  const q = buildQuery(secs, r);
   $('search').disabled = true;
-  status('Buscando empresas…');
-  let data = null, lastErr = '';
-  for (const url of ENDPOINTS) {
-    try {
-      const res = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(body), headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-      if (!res.ok) { lastErr = `servidor ocupado (${res.status})`; continue; }
-      data = await res.json(); break;
-    } catch(e) { lastErr = 'sin conexión'; }
+  let data = null; const errs = [];
+  for (let i = 0; i < ENDPOINTS.length && !data; i++) {
+    status(`Buscando empresas… (servidor ${i+1} de ${ENDPOINTS.length})`);
+    try { data = await ask(ENDPOINTS[i], q); }
+    catch(e) { errs.push(e.name === 'AbortError' ? 'tardó demasiado' : (e.message || 'sin respuesta')); }
   }
   $('search').disabled = false;
-  if (!data) return status(`No se pudo buscar: ${lastErr}. Inténtalo en unos segundos.`, true);
+  if (!data) return status(`No se pudo buscar (${errs.join(' · ')}). Prueba con menos sectores o menos radio.`, true);
 
   const seen = new Set();
   results = [];
