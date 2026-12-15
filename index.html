@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v9</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v10</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -113,6 +113,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 #status.err{color:var(--warn)}
 </style>
 <div class="go">
+  <label class="sw" style="justify-content:center;margin:0 0 6px"><input type="checkbox" id="telOnly"> Traer solo empresas con teléfono</label>
   <button class="btn pri" id="search" type="button" disabled>Buscar empresas cercanas</button>
   <div id="status" role="status"></div>
 </div>
@@ -614,10 +615,13 @@ $('search').addEventListener('click', async () => {
   finishSearch();
 });
 function finishSearch(){
+  const before = results.length;
+  if ($('telOnly').checked) results = results.filter(x => x.tel);
+  const hiddenN = before - results.length;
   results.forEach(x => x.k = x.gid ? 'g:' + x.gid : keyOf(x));
   results.sort((a,b) => a.km - b.km);
   activeFilter = null; picked.clear(); shown = PAGE; $('q').value = '';
-  status(results.length ? '' : 'No hay empresas en ese radio. Amplía el radio o añade sectores.');
+  status(results.length ? (hiddenN ? `${hiddenN} empresas sin teléfono no se muestran.` : '') : (hiddenN ? `Hay ${hiddenN} empresas, pero ninguna con teléfono. Desmarca «solo con teléfono» o amplía el radio.` : 'No hay empresas en ese radio. Amplía el radio o añade sectores.'));
   showResults(true);
   $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
@@ -1226,6 +1230,8 @@ $('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => pic
 const savedRad = store.get('il-rad'); if (savedRad) { $('rad').value = savedRad; $('radOut').textContent = `${savedRad} km`; }
 renderGroups();
 renderSrc();
+$('telOnly').checked = !!store.get('il-telonly');
+$('telOnly').addEventListener('change', () => store.set('il-telonly', $('telOnly').checked));
 initApp();
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
