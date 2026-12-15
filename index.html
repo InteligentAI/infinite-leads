@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v10</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v11</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -241,10 +241,13 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
 <section class="card" aria-labelledby="tr">
   <h2 id="tr">Ruta más rápida</h2>
   <div class="grid3">
-    <label>Salida<input type="time" id="rStart" value="09:00"></label>
+    <label>Mañana: salida<input type="time" id="rStart" value="09:00"></label>
+    <label>Mañana: hasta<input type="time" id="rM2" value="14:00"></label>
+    <label>Tarde: desde<input type="time" id="rA1" value="16:00"></label>
+    <label>Tarde: hasta<input type="time" id="rEnd" value="19:00"></label>
     <label>Minutos por visita<input type="number" id="rMin" value="30" min="5" max="240" step="5" inputmode="numeric"></label>
-    <label>Fin de jornada<input type="time" id="rEnd" value="19:00"></label>
   </div>
+  <p class="ad" style="margin:0 0 8px">Entre «mañana hasta» y «tarde desde» no se ponen visitas (hora de comer). Si no quieres pausa, deja vacíos esos dos campos.</p>
   <label class="sw"><input type="checkbox" id="rBack"> Volver al punto de salida al terminar</label>
   <button type="button" class="btn pri wide" id="rGo">Crear ruta</button>
   <div id="rStatus" class="ad" role="status" style="margin-top:8px"></div>
@@ -958,7 +961,7 @@ $('vCsv').addEventListener('click', () => downloadCsv(leads, 'proximas-visitas')
 // ---------- Ruta más rápida ----------
 let rmap, rlayer, lastRoute = null;
 const visitMin = () => Math.max(5, parseInt($('rMin').value) || 30);
-['rStart','rMin','rEnd'].forEach(id => $(id).addEventListener('change', () => { store.set('il-' + id, $(id).value); renderCalls(); }));
+['rStart','rM2','rA1','rMin','rEnd'].forEach(id => $(id).addEventListener('change', () => { store.set('il-' + id, $(id).value); renderCalls(); }));
 $('rBack').addEventListener('change', () => store.set('il-rBack', $('rBack').checked));
 
 function localOrder(pts, back){
@@ -1006,18 +1009,23 @@ $('rGo').addEventListener('click', async () => {
 });
 function showRoute(pts, r, back){
   const vm = visitMin(), start = toMin($('rStart').value), end = toMin($('rEnd').value);
-  let t = start, km = 0, drive = 0;
+  const m2 = toMin($('rM2').value), a1 = toMin($('rA1').value);
+  const hasBreak = !!($('rM2').value && $('rA1').value) && a1 > m2;
+  let t = start, km = 0, drive = 0, breakDone = false;
   const seq = r.order.slice(1).map((pi, i) => {
     const leg = r.legs[i]; km += leg.distance / 1000; drive += leg.duration / 60;
-    t += leg.duration / 60; const arrive = t; t += vm;
-    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: t <= end};
+    t += leg.duration / 60;
+    let brk = false;
+    if (hasBreak && !breakDone && t + vm > m2) { breakDone = true; if (t < a1) { t = a1; brk = true; } }
+    const arrive = t; t += vm;
+    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: t <= end, brk};
   });
   if (back && r.legs[seq.length]) { const lg = r.legs[seq.length]; km += lg.distance / 1000; drive += lg.duration / 60; t += lg.duration / 60; }
   const fit = seq.filter(s => s.fits).length;
   lastRoute = seq;
   $('rOut').hidden = false;
   $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben hoy · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
-  $('rList').innerHTML = seq.map((s, i) => `<li class="${s.fits ? '' : 'out'}">
+  $('rList').innerHTML = seq.map((s, i) => (s.brk ? `<li style="grid-template-columns:36px minmax(0,1fr) auto"><span class="num" style="background:#0e2040;color:var(--ink)">🍽</span><div class="nm">Pausa para comer</div><div class="eta">${hhmm(m2)}–${hhmm(a1)}</div></li>` : '') + `<li class="${s.fits ? '' : 'out'}">
       <span class="num">${i + 1}</span>
       <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}</div>
       <div class="eta">${hhmm(s.arrive)}</div>
@@ -1208,7 +1216,7 @@ $('aList').addEventListener('click', e => {
 
 function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidden) renderCalls(); }
 function initApp(){
-  ['rStart','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v) $(id).value = v; });
+  ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v != null) $(id).value = v; });
   $('rBack').checked = !!store.get('il-rBack');
   renderTpl(); renderAvail(); renderExc(); renderAll(); route();
 }
