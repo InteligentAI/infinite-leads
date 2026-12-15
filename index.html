@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v7</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v8</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -668,19 +668,25 @@ function gErr(e){
   if (/InvalidKey|API key|API_KEY|invalid/i.test(m)) return 'la clave no es válida. Cópiala otra vez entera.';
   return m.slice(0, 140) || 'error desconocido';
 }
+let gKeyMem = '';
+function currentKey(){
+  const typed = ($('gKey').value || '').trim().replace(/\s+/g, '');
+  if (/^AIza[0-9A-Za-z_\-]{20,}$/.test(typed)) { gKeyMem = typed; store.set('il-gkey', typed); }
+  return gKeyMem || store.get('il-gkey') || '';
+}
 async function gPlaceLib(){
-  const key = store.get('il-gkey');
-  if (!key) throw new Error('Falta tu clave de Google: pégala en el recuadro de arriba y pulsa «Guardar y probar».');
+  const key = currentKey();
+  if (!key) throw new Error('Falta tu clave: toca «Google» arriba (debajo del radio), pégala en «Tu clave de Google» y pulsa «Guardar y probar».');
   await loadGoogle(key);
   const lib = await google.maps.importLibrary('places');
   if (gAuthBad) throw new Error('auth');
   return lib.Place;
 }
 $('gSave').addEventListener('click', async () => {
-  const key = $('gKey').value.trim();
-  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) return gInfo('Eso no parece una clave de Google (empiezan por «AIza»).', 'err');
-  const changed = store.get('il-gkey') && store.get('il-gkey') !== key;
-  store.set('il-gkey', key);
+  const key = $('gKey').value.trim().replace(/\s+/g, '');
+  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) return gInfo('Eso no parece una clave de Google: debe empezar por «AIza» y tener unos 39 caracteres. Cópiala otra vez entera.', 'err');
+  const changed = (gKeyMem || store.get('il-gkey')) && (gKeyMem || store.get('il-gkey')) !== key;
+  gKeyMem = key; store.set('il-gkey', key);
   if (changed && gLoaded) { gInfo('Clave cambiada. Recargando…'); return setTimeout(() => location.reload(), 600); }
   gInfo('Probando la clave…');
   try {
