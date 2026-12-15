@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v14</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v15</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -239,19 +239,9 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
 </style>
 
 <main id="v-visitas" class="view" hidden>
-<section class="card" aria-labelledby="tv">
-  <h2 id="tv">Próximas visitas <span class="badge" id="vN">0</span></h2>
-  <p class="ad" id="vEmpty">Aún no hay empresas. Márcalas en <b>Buscar</b> y pulsa «Añadir a Próximas visitas».</p>
-  <div class="tools2" id="vTools">
-    <button type="button" class="chip" id="vAll">Marcar todas para la ruta</button>
-    <button type="button" class="chip" id="vNone">Ninguna</button>
-    <button type="button" class="chip" id="vCsv">Descargar (CSV)</button>
-  </div>
-  <ul id="vList" style="list-style:none;margin:10px 0 0;padding:0"></ul>
-</section>
-
 <section class="card" aria-labelledby="tr">
   <h2 id="tr">Planificar la ruta</h2>
+  <p class="ad" style="margin:-4px 0 10px">Se planifican las visitas marcadas con ✓ en la lista de abajo.</p>
   <div class="seg2" role="radiogroup" aria-label="Tipo de plan">
     <button type="button" role="radio" data-mode="day" aria-checked="true">Un día<small>ruta más rápida</small></button>
     <button type="button" role="radio" data-mode="multi" aria-checked="false">Varios días<small>reparte todas las visitas</small></button>
@@ -301,6 +291,19 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
       <p class="ad">Tiempos de coche estimados. Para la ruta exacta por carretera de un día, usa «Un día» o «Ruta de este día» en la Agenda.</p>
     </div>
   </div>
+</section>
+
+<section class="card" aria-labelledby="tv">
+  <h2 id="tv">Próximas visitas <span class="badge" id="vN">0</span></h2>
+  <p class="ad" id="vEmpty">Aún no hay empresas. Márcalas en <b>Buscar</b> y pulsa «Añadir a Próximas visitas».</p>
+  <div id="vTools">
+  <input type="search" id="vQ" placeholder="Buscar en la lista…" autocomplete="off" style="margin-bottom:8px">
+  <div class="tools2">
+    <button type="button" class="chip" id="vAll">Marcar todas para la ruta</button>
+    <button type="button" class="chip" id="vNone">Ninguna</button>
+    <button type="button" class="chip" id="vCsv">Descargar (CSV)</button>
+  </div></div>
+  <ul id="vList" style="list-style:none;margin:10px 0 0;padding:0"></ul>
 </section>
 </main>
 
@@ -1146,11 +1149,12 @@ function stBadge(l){
   return '';
 }
 function renderVisits(){
-  const act = leads.filter(l => l.status !== 'visitada');
+  const act = leads.filter(l => l.status !== 'visitada'), vq = norm($('vQ').value);
   $('vN').textContent = act.length;
   $('vEmpty').hidden = !!act.length; $('vTools').hidden = !act.length;
   $('vList').innerHTML = leads.map((l, i) => {
     if (l.status === 'visitada') return '';
+    if (vq && !norm(`${l.name} ${l.addr || ''} ${(l.sec || []).join(' ')}`).includes(vq)) return '';
     const tel = firstTel(l.tel); const on = vSel.has(l.k);
     const d = pos && hasGeo(l) ? dist(pos.lat, pos.lon, l.lat, l.lon) : null;
     return `<li class="it${on?' on':''}" data-i="${i}">
@@ -1200,6 +1204,7 @@ $('vList').addEventListener('click', e => {
   if (ds.unsch != null) { const l = leads[+ds.unsch]; l.visit = null; l.status = 'pendiente'; saveLeads(); renderAll(); }
 });
 $('vList').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('.ck')) { e.preventDefault(); e.target.click(); } });
+$('vQ').addEventListener('input', renderVisits);
 $('vAll').addEventListener('click', () => { leads.filter(l => l.status !== 'visitada').forEach(l => vSel.add(l.k)); saveSel(); renderVisits(); });
 $('vNone').addEventListener('click', () => { vSel.clear(); saveSel(); renderVisits(); });
 $('vCsv').addEventListener('click', () => downloadCsv(leads.filter(l => l.status !== 'visitada'), 'proximas-visitas'));
