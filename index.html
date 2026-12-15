@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1a33">
+<title>Infinite Leads · Buscador</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1a33;--panel:#122647;--line:#23406e;--ink:#f2f6ff;--mute:#9db0d1;--acc:#c6ff3d;--acc-ink:#0b1a33;--warn:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-top:8px}
+h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h1 b{color:var(--acc)}
+.sub{color:var(--mute);margin:4px 0 0;width:100%}
+h2{font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 .n{background:var(--acc);color:var(--acc-ink);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;flex:none}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.btn{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 16px;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border:0;font-weight:800}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 180px}
+input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 14px;font-size:16px}
+#loc{margin-top:10px;color:var(--mute);font-size:15px}
+#loc.ok{color:var(--acc)}
+.radius{display:flex;align-items:center;gap:12px;margin-top:14px}
+.radius input{flex:1;accent-color:var(--acc);height:44px}
+.radius output{font-weight:800;font-size:20px;min-width:70px;text-align:right}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Infinite <b>Leads</b></h1>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor.</p>
+</header>
+
+<section class="card" aria-labelledby="t1">
+  <h2 id="t1"><span class="n">1</span>Tu ubicación</h2>
+  <div class="row">
+    <button class="btn pri" id="gps" type="button">Detectar mi ubicación</button>
+  </div>
+  <form id="addrForm" class="row" style="margin-top:8px">
+    <input type="text" id="addr" placeholder="…o código postal, dirección, población o enlace de Maps" autocomplete="off">
+    <button class="btn" type="submit" style="flex:0 0 auto">Usar esta</button>
+  </form>
+  <div id="loc">Aún sin ubicación.</div>
+  <div class="radius">
+    <label for="rad">Radio</label>
+    <input type="range" id="rad" min="0.5" max="10" step="0.5" value="2">
+    <output id="radOut">2 km</output>
+  </div>
+</section>
+
+<style>
+#secSearch{margin-bottom:10px}
+.selbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;color:var(--mute);font-size:15px}
+.selbar .btn{min-height:40px;font-size:14px}
+.grp{margin-top:12px}
+.grp h3{font-size:14px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;border-radius:999px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 14px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.grp[hidden]{display:none}
+</style>
+<section class="card" aria-labelledby="t2">
+  <h2 id="t2"><span class="n">2</span>Sectores</h2>
+  <input type="search" id="secSearch" placeholder="Escribe para filtrar: res, inmo, talle…" autocomplete="off">
+  <div class="selbar"><span id="selCount">Ningún sector elegido</span>
+    <button class="btn" type="button" id="clearSel">Quitar todos</button></div>
+  <div id="groups"></div>
+</section>
+
+<style>
+.go{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%);z-index:500}
+.go .btn{width:100%;font-size:18px;min-height:56px}
+#status{color:var(--mute);text-align:center;margin-top:6px;font-size:15px;min-height:22px}
+#status.err{color:var(--warn)}
+</style>
+<div class="go">
+  <button class="btn pri" id="search" type="button" disabled>Buscar empresas cercanas</button>
+  <div id="status" role="status"></div>
+</div>
+
+<style>
+#results[hidden]{display:none}
+#map{height:min(55vh,420px);border-radius:12px;margin-top:4px;background:#0e2040}
+.rhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.big{font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1}
+.big small{font-size:16px;font-weight:400;color:var(--mute)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}
+.filters .chip{flex:none}
+#list{list-style:none;margin:8px 0 0;padding:0}
+#list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.nm{font-weight:700;font-size:17px}
+.sec{color:var(--acc);font-size:14px}
+.ad{color:var(--mute);font-size:14px}
+.km{font-weight:800;text-align:right;white-space:nowrap}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.acts a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.acts a.tel{background:var(--acc);color:var(--acc-ink);border:0;font-weight:700}
+.note{color:var(--mute);font-size:13px;margin-top:12px}
+</style>
+<section class="card" id="results" hidden aria-labelledby="t3">
+  <div class="rhead">
+    <h2 id="t3" style="margin:0"><span class="n">3</span>Empresas encontradas</h2>
+    <button class="btn" type="button" id="csv">Descargar lista (CSV)</button>
+  </div>
+  <p class="big" id="total"></p>
+  <div id="map"></div>
+  <div class="filters" id="filters"></div>
+  <ul id="list"></ul>
+  <p class="note">Datos de OpenStreetMap. Puede faltar alguna empresa o su teléfono.</p>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// ---------- Sectores: nombre, grupo y etiquetas de OpenStreetMap ----------
+const G = {
+  'Hostelería y turismo': [
+    ['Restaurantes','amenity=restaurant'],['Bares y pubs','amenity=bar|amenity=pub'],['Cafeterías','amenity=cafe'],
+    ['Comida rápida','amenity=fast_food'],['Heladerías','amenity=ice_cream'],['Discotecas','amenity=nightclub'],
+    ['Hoteles','tourism=hotel'],['Hostales y pensiones','tourism=guest_house|tourism=hostel'],
+    ['Apartamentos turísticos','tourism=apartment|tourism=chalet'],['Campings','tourism=camp_site'],
+    ['Agencias de viajes','shop=travel_agency|office=travel_agent']],
+  'Comercio': [
+    ['Supermercados','shop=supermarket'],['Tiendas de alimentación','shop=convenience|shop=greengrocer|shop=deli'],
+    ['Panaderías y pastelerías','shop=bakery|shop=pastry|shop=confectionery'],['Carnicerías','shop=butcher'],
+    ['Pescaderías','shop=seafood'],['Vinotecas y bebidas','shop=wine|shop=alcohol|shop=beverages'],
+    ['Moda y calzado','shop=clothes|shop=shoes|shop=boutique|shop=fashion_accessories'],['Joyerías y relojerías','shop=jewelry|shop=watches'],
+    ['Ópticas','shop=optician'],['Perfumerías y cosmética','shop=perfumery|shop=cosmetics'],
+    ['Ferreterías y bricolaje','shop=hardware|shop=doityourself|shop=paint'],['Muebles y decoración','shop=furniture|shop=interior_decoration|shop=kitchen|shop=bed'],
+    ['Electrónica y móviles','shop=electronics|shop=mobile_phone|shop=computer'],['Electrodomésticos','shop=appliance'],
+    ['Floristerías','shop=florist|shop=garden_centre'],['Librerías y papelerías','shop=books|shop=stationery'],
+    ['Jugueterías','shop=toys'],['Deportes y bicicletas','shop=sports|shop=bicycle|shop=outdoor'],
+    ['Tiendas de mascotas','shop=pet'],['Estancos','shop=tobacco'],['Regalos y souvenirs','shop=gift'],
+    ['Centros comerciales y grandes almacenes','shop=mall|shop=department_store'],['Bazares','shop=variety_store'],
+    ['Lavanderías y tintorerías','shop=laundry|shop=dry_cleaning'],['Fotografía','shop=photo|craft=photographer']],
+  'Belleza y bienestar': [
+    ['Peluquerías y barberías','shop=hairdresser'],['Centros de estética','shop=beauty|shop=nail_salon'],
+    ['Masajes y spa','shop=massage|leisure=sauna'],['Tatuajes','shop=tattoo']],
+  'Salud': [
+    ['Farmacias','amenity=pharmacy'],['Clínicas','amenity=clinic'],['Médicos','amenity=doctors'],
+    ['Dentistas','amenity=dentist'],['Fisioterapia','healthcare=physiotherapist'],['Psicología','healthcare=psychotherapist|healthcare=psychologist'],
+    ['Podología','healthcare=podiatrist'],['Laboratorios','healthcare=laboratory'],['Hospitales','amenity=hospital'],
+    ['Veterinarios','amenity=veterinary'],['Ortopedias','shop=medical_supply|shop=hearing_aids'],
+    ['Residencias de mayores','amenity=social_facility|amenity=nursing_home']],
+  'Motor y transporte': [
+    ['Talleres mecánicos','shop=car_repair'],['Concesionarios','shop=car'],['Recambios','shop=car_parts'],
+    ['Neumáticos','shop=tyres'],['Motos','shop=motorcycle'],['Gasolineras','amenity=fuel'],
+    ['Lavaderos de coches','amenity=car_wash'],['Alquiler de vehículos','amenity=car_rental|amenity=bicycle_rental'],
+    ['Autoescuelas','amenity=driving_school'],['Transporte y mudanzas','office=logistics|office=moving_company|shop=storage_rental'],
+    ['Taxis','amenity=taxi|office=taxi']],
+  'Servicios profesionales': [
+    ['Abogados','office=lawyer'],['Asesorías y gestorías','office=accountant|office=tax_advisor|office=administrative'],
+    ['Notarías','office=notary'],['Arquitectos','office=architect'],['Ingenierías','office=engineer'],
+    ['Seguros','office=insurance|shop=insurance'],['Inmobiliarias','office=estate_agent|shop=estate_agent'],
+    ['Administración de fincas','office=property_management'],['Consultoras','office=consulting'],
+    ['Informática y software','office=it|office=software'],['Marketing y publicidad','office=advertising_agency|office=marketing'],
+    ['Empleo y ETT','office=employment_agency'],['Coworking','amenity=coworking_space|office=coworking'],
+    ['Telecomunicaciones','office=telecommunication|shop=telecommunication'],['Bancos','amenity=bank'],
+    ['Financieras','office=financial|office=financial_advisor'],['Oficinas de empresas','office=company'],
+    ['Imprentas y copisterías','craft=printer|shop=copyshop'],['Funerarias','shop=funeral_directors'],
+    ['Seguridad y alarmas','office=security|shop=security']],
+  'Construcción e industria': [
+    ['Constructoras','office=construction_company|craft=builder'],['Promotoras inmobiliarias','office=property_developer|office=construction_company'],
+    ['Materiales de construcción','shop=trade|trade=building_materials'],['Electricistas','craft=electrician|shop=electrical'],
+    ['Fontanería','craft=plumber'],['Climatización','craft=hvac|shop=hvac'],['Carpinterías','craft=carpenter|craft=joiner'],
+    ['Cerrajerías','craft=locksmith|shop=locksmith'],['Pintores','craft=painter'],['Cristalerías','craft=glaziery|shop=glaziery'],
+    ['Metalurgia y herrerías','craft=metal_construction|craft=blacksmith'],['Piscinas','shop=swimming_pool|craft=pool_builder'],
+    ['Jardinería','craft=gardener|shop=garden_centre'],['Fábricas e industria','man_made=works|industrial=factory'],
+    ['Almacenes y logística','industrial=warehouse|building=warehouse|office=logistics'],['Energía y solar','office=energy_supplier|craft=solar_installer']],
+  'Agro y mar': [
+    ['Agrícolas y ganaderas','shop=agrarian|landuse=farmyard|place=farm'],['Bodegas','craft=winery|shop=winery'],
+    ['Náutica','shop=boat|craft=boatbuilder|leisure=marina'],['Pesca','shop=fishing|industrial=fishing']],
+  'Educación': [
+    ['Colegios','amenity=school'],['Guarderías','amenity=kindergarten|amenity=childcare'],
+    ['Academias e idiomas','amenity=language_school|amenity=training|amenity=prep_school|amenity=music_school'],
+    ['Universidades y FP','amenity=university|amenity=college']],
+  'Deporte y ocio': [
+    ['Gimnasios','leisure=fitness_centre'],['Centros y clubs deportivos','leisure=sports_centre|club=sport'],
+    ['Escuelas de baile','leisure=dance|amenity=dancing_school'],['Cines y teatros','amenity=cinema|amenity=theatre'],
+    ['Ocio y recreativos','leisure=amusement_arcade|leisure=bowling_alley|leisure=escape_game'],['Golf','leisure=golf_course']],
+  'Sector público y asociaciones': [
+    ['Ayuntamientos','amenity=townhall'],['Administración pública','office=government'],
+    ['Asociaciones y ONG','office=association|office=ngo|office=foundation'],['Comunidades religiosas','amenity=place_of_worship']]
+};
+
+const SECT = [];
+for (const [grp, arr] of Object.entries(G)) for (const [name, q] of arr)
+  SECT.push({id: SECT.length, name, grp, f: q.split('|').map(s => s.split('='))});
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let pos = null, posLabel = '', selected = new Set(store.get('il-sel') || []), results = [], activeFilter = null, map, layer;
+
+// ---------- Sectores ----------
+function renderGroups(){
+  const q = norm($('secSearch').value);
+  $('groups').innerHTML = Object.keys(G).map(grp => {
+    const items = SECT.filter(s => s.grp === grp && (!q || norm(s.name).split(/\s+/).some(w => w.startsWith(q)) || norm(s.name).includes(q)));
+    return `<div class="grp"${items.length ? '' : ' hidden'}><h3>${esc(grp)}</h3><div class="chips">${
+      items.map(s => `<button type="button" class="chip" data-id="${s.id}" aria-pressed="${selected.has(s.id)}">${esc(s.name)}</button>`).join('')
+    }</div></div>`;
+  }).join('');
+  updateCount();
+}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
+function updateCount(){
+  const n = selected.size;
+  $('selCount').textContent = n ? `${n} sector${n>1?'es':''} elegido${n>1?'s':''}` : 'Ningún sector elegido';
+  $('search').disabled = !(n && pos);
+  store.set('il-sel', [...selected]);
+}
+$('groups').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const id = +b.dataset.id;
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  b.setAttribute('aria-pressed', selected.has(id));
+  updateCount();
+});
+$('secSearch').addEventListener('input', renderGroups);
+$('clearSel').addEventListener('click', () => { selected.clear(); renderGroups(); });
+
+// ---------- Ubicación ----------
+function setPos(lat, lon, label){
+  pos = {lat, lon}; posLabel = label;
+  $('loc').className = 'ok';
+  $('loc').textContent = `📍 ${label}`;
+  updateCount();
+}
+function msg(t){ $('loc').className = ''; $('loc').innerHTML = t; }
+async function gotPos(la, lo, acc, approx){
+  const base = `${la.toFixed(5)}, ${lo.toFixed(5)}` + (approx ? ' (aproximada, por tu conexión)' : acc ? ` (±${Math.round(acc)} m)` : '');
+  setPos(la, lo, base);
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=es&lat=${la}&lon=${lo}`);
+    const j = await r.json();
+    if (j.display_name) setPos(la, lo, j.display_name.split(',').slice(0,4).join(',') + (approx ? ' (aproximada)' : ''));
+  } catch(e) {}
+}
+// Plan C: ubicación aproximada por la conexión (sin GPS)
+async function ipFallback(reason){
+  msg(reason + '<br>Probando ubicación aproximada por tu conexión…');
+  const srcs = [
+    ['https://get.geojs.io/v1/ip/geo.json', j => [+j.latitude, +j.longitude]],
+    ['https://ipapi.co/json/', j => [+j.latitude, +j.longitude]],
+    ['https://ipwho.is/', j => [+j.latitude, +j.longitude]]
+  ];
+  for (const [u, f] of srcs) {
+    try { const j = await (await fetch(u)).json(); const [la, lo] = f(j); if (isFinite(la) && la) return gotPos(la, lo, 0, true); } catch(e) {}
+  }
+  msg(reason + '<br><b>Escribe la dirección o pega un enlace de Google Maps</b> en el campo de abajo.');
+}
+function tryGps(high){
+  return new Promise((ok, ko) => navigator.geolocation.getCurrentPosition(ok, ko,
+    {enableHighAccuracy: high, timeout: high ? 10000 : 15000, maximumAge: 60000}));
+}
+$('gps').addEventListener('click', async () => {
+  if (!window.isSecureContext || !navigator.geolocation)
+    return ipFallback('⚠️ El GPS no funciona porque la app está abierta como archivo, no desde una web https.');
+  msg('Buscando tu posición… (si el móvil pregunta, pulsa <b>Permitir</b>)');
+  try {
+    const p = await tryGps(true);
+    return gotPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+  } catch(err) {
+    if (err.code === 1) return ipFallback('⚠️ Permiso de ubicación denegado. Para activarlo: toca el candado junto a la dirección web → Permisos → Ubicación → Permitir, y revisa que la ubicación del móvil esté encendida.');
+    msg('El GPS tarda, probando con la red del móvil…');
+    try {
+      const p = await tryGps(false);
+      return gotPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+    } catch(e2) {
+      return ipFallback(e2.code === 1 ? '⚠️ Permiso de ubicación denegado.' : '⚠️ El GPS no responde (¿ubicación del móvil apagada o estás en interior?).');
+    }
+  }
+});
+// Coordenadas o enlace de Google Maps pegado, sin necesidad de internet
+function parseCoords(q){
+  const m = q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || q.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || q.match(/^\s*(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)\s*$/);
+  return m ? [+m[1], +m[2]] : null;
+}
+$('addrForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('addr').value.trim(); if (!q) return;
+  const c = parseCoords(q); if (c) return gotPos(c[0], c[1]);
+  $('loc').className = ''; $('loc').textContent = 'Buscando dirección…';
+  try {
+    const cp = /^\d{5}$/.test(q);
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=es&accept-language=es&${cp ? 'postalcode=' + q : 'q=' + encodeURIComponent(q)}`);
+    const j = await r.json();
+    if (!j.length) { $('loc').textContent = 'No encuentro esa dirección. Prueba con calle y población.'; return; }
+    setPos(+j[0].lat, +j[0].lon, j[0].display_name.split(',').slice(0,4).join(','));
+  } catch(err) { $('loc').textContent = 'Sin conexión con el buscador de direcciones.'; }
+});
+$('rad').addEventListener('input', () => { $('radOut').textContent = `${$('rad').value} km`; store.set('il-rad', $('rad').value); });
+
+// ---------- Búsqueda (Overpass / OpenStreetMap) ----------
+const ENDPOINTS = ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+function status(t, err){ $('status').textContent = t; $('status').className = err ? 'err' : ''; }
+
+$('search').addEventListener('click', async () => {
+  const r = Math.round(parseFloat($('rad').value) * 1000);
+  const secs = SECT.filter(s => selected.has(s.id));
+  const pairs = [...new Set(secs.flatMap(s => s.f.map(([k,v]) => `${k}=${v}`)))];
+  const body = `[out:json][timeout:60];(${pairs.map(p => { const [k,v] = p.split('='); return `nwr["${k}"="${v}"](around:${r},${pos.lat},${pos.lon});`; }).join('')});out tags center 1500;`;
+  $('search').disabled = true;
+  status('Buscando empresas…');
+  let data = null, lastErr = '';
+  for (const url of ENDPOINTS) {
+    try {
+      const res = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(body), headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if (!res.ok) { lastErr = `servidor ocupado (${res.status})`; continue; }
+      data = await res.json(); break;
+    } catch(e) { lastErr = 'sin conexión'; }
+  }
+  $('search').disabled = false;
+  if (!data) return status(`No se pudo buscar: ${lastErr}. Inténtalo en unos segundos.`, true);
+
+  const seen = new Set();
+  results = [];
+  for (const el of data.elements || []) {
+    const t = el.tags || {}; const name = t.name || t.brand || t.operator;
+    if (!name) continue;
+    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (lat == null) continue;
+    const key = norm(name) + '|' + lat.toFixed(3) + lon.toFixed(3);
+    if (seen.has(key)) continue; seen.add(key);
+    const sec = secs.filter(s => s.f.some(([k,v]) => t[k] === v)).map(s => s.name);
+    if (!sec.length) continue;
+    results.push({
+      name, sec, lat, lon, km: dist(pos.lat, pos.lon, lat, lon),
+      addr: [t['addr:street'] && `${t['addr:street']} ${t['addr:housenumber']||''}`.trim(), t['addr:city'] || t['addr:place']].filter(Boolean).join(', '),
+      tel: t.phone || t['contact:phone'] || t['contact:mobile'] || '',
+      web: t.website || t['contact:website'] || '',
+      mail: t.email || t['contact:email'] || '',
+      hours: t.opening_hours || ''
+    });
+  }
+  results.sort((a,b) => a.km - b.km);
+  activeFilter = null;
+  status(results.length ? '' : 'No hay empresas con nombre en ese radio. Amplía el radio o añade sectores.');
+  showResults();
+});
+
+function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+// ---------- Resultados ----------
+function showResults(){
+  $('results').hidden = false;
+  const list = activeFilter ? results.filter(x => x.sec.includes(activeFilter)) : results;
+  const withTel = list.filter(x => x.tel).length;
+  $('total').innerHTML = `${list.length} <small>empresas · ${withTel} con teléfono · radio ${esc($('rad').value)} km</small>`;
+
+  const counts = {};
+  results.forEach(x => x.sec.forEach(s => counts[s] = (counts[s]||0) + 1));
+  $('filters').innerHTML = `<button type="button" class="chip" data-f="" aria-pressed="${!activeFilter}">Todas (${results.length})</button>` +
+    Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([s,n]) => `<button type="button" class="chip" data-f="${esc(s)}" aria-pressed="${activeFilter===s}">${esc(s)} (${n})</button>`).join('');
+
+  $('list').innerHTML = list.slice(0, 400).map((x,i) => {
+    const tel = x.tel.split(/[;,]/)[0].trim();
+    const web = x.web && (/^https?:/.test(x.web) ? x.web : 'https://' + x.web);
+    return `<li>
+      <div><div class="nm">${esc(x.name)}</div><div class="sec">${esc(x.sec.join(' · '))}</div>${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}${x.hours?`<div class="ad">🕑 ${esc(x.hours)}</div>`:''}</div>
+      <div class="km">${x.km<1?Math.round(x.km*1000)+' m':x.km.toFixed(1)+' km'}</div>
+      <div class="acts">
+        ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Cómo llegar</a>
+        <a href="https://www.google.com/search?q=${encodeURIComponent(x.name+' '+(x.addr||''))}" target="_blank" rel="noopener">Buscar en Google</a>
+        ${web?`<a href="${esc(web)}" target="_blank" rel="noopener">Web</a>`:''}
+        ${x.mail?`<a href="mailto:${esc(x.mail)}">Email</a>`:''}
+      </div></li>`;
+  }).join('') + (list.length > 400 ? `<li><div class="ad">Mostrando las 400 más cercanas. Filtra por sector o reduce el radio.</div></li>` : '');
+
+  drawMap(list);
+}
+$('filters').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  activeFilter = b.dataset.f || null; showResults();
+});
+
+function drawMap(list){
+  if (typeof L === 'undefined') { $('map').textContent = 'No se pudo cargar el mapa.'; return; }
+  if (!map) {
+    map = L.map('map', {zoomControl: true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  layer.clearLayers();
+  const r = parseFloat($('rad').value) * 1000;
+  const circle = L.circle([pos.lat, pos.lon], {radius: r, color: '#c6ff3d', weight: 2, fillOpacity: .06}).addTo(layer);
+  L.circleMarker([pos.lat, pos.lon], {radius: 9, color: '#0b1a33', weight: 3, fillColor: '#c6ff3d', fillOpacity: 1}).bindPopup('Estás aquí').addTo(layer);
+  list.slice(0, 400).forEach(x => {
+    L.circleMarker([x.lat, x.lon], {radius: 7, color: '#fff', weight: 2, fillColor: x.tel ? '#ff5c8a' : '#5b8def', fillOpacity: 1})
+      .bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.sec.join(' · '))}${x.tel?`<br><a href="tel:${esc(x.tel.split(/[;,]/)[0].replace(/\s/g,''))}">${esc(x.tel)}</a>`:''}`)
+      .addTo(layer);
+  });
+  map.fitBounds(circle.getBounds(), {padding: [10,10]});
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+// ---------- Exportar ----------
+$('csv').addEventListener('click', () => {
+  const list = activeFilter ? results.filter(x => x.sec.includes(activeFilter)) : results;
+  const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const rows = [['Empresa','Sector','Dirección','Teléfono','Email','Web','Distancia (km)','Latitud','Longitud']]
+    .concat(list.map(x => [x.name, x.sec.join(' / '), x.addr, x.tel, x.mail, x.web, x.km.toFixed(2), x.lat, x.lon]));
+  const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(';')).join('\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `empresas-${new Date().toLocaleDateString('es-ES').replace(/\//g,'-')}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+// ---------- Inicio ----------
+const savedRad = store.get('il-rad'); if (savedRad) { $('rad').value = savedRad; $('radOut').textContent = `${savedRad} km`; }
+renderGroups();
+if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
+}
+</script>
+</body>
+</html>
