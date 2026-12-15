@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v8</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v9</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -699,7 +699,7 @@ $('gSave').addEventListener('click', async () => {
     gInfo('✓ Clave correcta. Ya puedes buscar con Google. ' + gUsageLine(), 'ok');
   } catch (e) { gInfo('✗ No funciona: ' + gErr(e), 'err'); }
 });
-const G_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteUri','businessStatus','primaryTypeDisplayName'];
+const G_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteURI','businessStatus','primaryTypeDisplayName'];
 async function searchGoogle(secs, r){
   const Place = await gPlaceLib();
   const dLat = r / 111320, dLon = r / (111320 * Math.cos(pos.lat * Math.PI / 180));
@@ -724,7 +724,7 @@ async function searchGoogle(secs, r){
       if (have) { if (!have.sec.includes(s.name)) have.sec.push(s.name); continue; }
       byId.set(p.id, {gid: p.id, name: p.displayName || 'Sin nombre', sec: [s.name], lat, lon, km,
         addr: (p.formattedAddress || '').replace(/,\s*(España|Spain)$/, ''),
-        tel: p.nationalPhoneNumber || p.internationalPhoneNumber || '', web: p.websiteUri || '', mail: '', hours: ''});
+        tel: p.nationalPhoneNumber || p.internationalPhoneNumber || '', web: String(p.websiteURI || ''), mail: '', hours: ''});
     }
   }
   return [...byId.values()];
