@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v15</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v16</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -192,7 +192,7 @@ body.picking{padding-bottom:90px}
 </main>
 
 <style>
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#06101f;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#06101f;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;gap:2px}
 nav.tabs a span{font-size:20px;line-height:1}
 nav.tabs a[aria-current=page]{color:var(--acc)}
@@ -272,7 +272,7 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   </div>
 
   <div id="modeMulti" hidden>
-    <p class="ad" style="margin-top:0">Reparte las visitas marcadas que aún no tienen cita en tus días disponibles, según tus <a href="#agenda" style="color:var(--acc)">horarios de la Agenda</a> (mañana, tarde, días libres y citas ya puestas). Cada día empieza desde tu ubicación y visita primero lo más cercano.</p>
+    <p class="ad" style="margin-top:0">Reparte las visitas marcadas que aún no tienen cita en tus días disponibles, según tus <a href="#horarios" style="color:var(--acc)">horarios</a> (mañana, tarde, días libres y citas ya puestas). Cada día empieza desde tu ubicación y visita primero lo más cercano.</p>
     <div class="row" style="align-items:end">
       <label class="fld">Empezar el día<input type="date" id="pStart"></label>
       <button type="button" class="btn pri" id="pGo" style="flex:1 1 200px">Repartir en días</button>
@@ -293,18 +293,63 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   </div>
 </section>
 
+<style>
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px;position:sticky;top:0;z-index:600;background:var(--bg);padding:8px 0}
+.seg3 button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);font-weight:700}
+.seg3 button[aria-checked=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.seg3 b{font-size:12px;background:var(--bg);color:var(--ink);border-radius:999px;padding:0 6px;margin-left:4px}
+#subList[hidden],#subAgenda[hidden],#subHours[hidden]{display:none}
+</style>
+<div class="seg3" role="radiogroup" aria-label="Apartado">
+  <button type="button" role="radio" data-sub="list" aria-checked="true">Por visitar<b id="subN1"></b></button>
+  <button type="button" role="radio" data-sub="agenda" aria-checked="false">Agenda<b id="navA" hidden></b></button>
+  <button type="button" role="radio" data-sub="hours" aria-checked="false">Horarios</button>
+</div>
+<div id="subList">
 <section class="card" aria-labelledby="tv">
   <h2 id="tv">Próximas visitas <span class="badge" id="vN">0</span></h2>
   <p class="ad" id="vEmpty">Aún no hay empresas. Márcalas en <b>Buscar</b> y pulsa «Añadir a Próximas visitas».</p>
   <div id="vTools">
   <input type="search" id="vQ" placeholder="Buscar en la lista…" autocomplete="off" style="margin-bottom:8px">
   <div class="tools2">
+    <button type="button" class="chip" id="vNew">+ Nuevo cliente</button>
     <button type="button" class="chip" id="vAll">Marcar todas para la ruta</button>
     <button type="button" class="chip" id="vNone">Ninguna</button>
     <button type="button" class="chip" id="vCsv">Descargar (CSV)</button>
   </div></div>
   <ul id="vList" style="list-style:none;margin:10px 0 0;padding:0"></ul>
 </section>
+</div>
+<div id="subAgenda" hidden>
+<section class="card" aria-labelledby="ta">
+  <h2 id="ta">Agenda de visitas</h2>
+  <p class="ad" id="aEmpty">No hay visitas agendadas. Agenda una desde <b>Visitas</b> (botón «Agendar») o pasa una ruta entera a la agenda.</p>
+  <div id="aList"></div>
+</section>
+</div>
+<div id="subHours" hidden>
+<section class="card" aria-labelledby="th">
+  <h2 id="th">Mis horarios para visitas</h2>
+  <p class="ad" style="margin-top:0">Marca los días que visitas y tus franjas de mañana y tarde. </p>
+  <label class="sw" style="flex-wrap:wrap">Duración normal de cada visita <input type="number" id="aMinIn" min="5" max="240" step="5" inputmode="numeric" style="width:90px"> min</label>
+  <p class="ad" style="margin:0 0 8px">Para una empresa concreta puedes poner otra duración en su ficha (toca su nombre → Cita).</p>
+  <div id="avail"></div>
+  <h3 style="font-size:16px;margin:16px 0 4px">Días sueltos</h3>
+  <p class="ad" style="margin:0 0 8px">Festivos, días libres o un día con horario distinto al habitual.</p>
+  <div class="grid3" style="align-items:end">
+    <label>Día<input type="date" id="xDate"></label>
+    <label>Ese día<select id="xType" class="inp"><option value="off">No disponible</option><option value="on">Horario especial</option></select></label>
+  </div>
+  <div class="row" id="xHours" hidden style="margin-bottom:10px">
+    <div class="pair"><input type="time" id="xF1" value="09:00" aria-label="Mañana desde">–<input type="time" id="xT1" value="14:00" aria-label="Mañana hasta"></div>
+    <div class="pair"><input type="time" id="xF2" value="" aria-label="Tarde desde">–<input type="time" id="xT2" value="" aria-label="Tarde hasta"></div>
+  </div>
+  <button type="button" class="btn" id="xAdd">Añadir día suelto</button>
+  <ul id="xList" style="list-style:none;margin:8px 0 0;padding:0"></ul>
+  <h3 style="font-size:16px;margin:16px 0 0">Próximos huecos libres</h3>
+  <div class="slots" id="slots"></div>
+</section>
+</div>
 </main>
 
 <style>
@@ -413,8 +458,8 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
 
 <section class="card" aria-labelledby="tl2">
   <h2 id="tl2"><span class="n">2</span>Cuándo puede darte citas</h2>
-  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos de tu horario de visitas, sin chocar con citas ya puestas. El horario se cambia en la Agenda.</p>
-  <a href="#agenda" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">Cambiar mis horarios en la Agenda</a>
+  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos de tu horario de visitas, sin chocar con citas ya puestas. El horario se cambia en Visitas → Horarios.</p>
+  <a href="#horarios" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">Cambiar mis horarios</a>
   <h3 style="font-size:16px;margin:14px 0 0">Próximos huecos libres</h3>
   <div class="slots" id="slotsC"></div>
 </section>
@@ -428,35 +473,7 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
 </section>
 </main>
 
-<main id="v-agenda" class="view" hidden>
-<section class="card" aria-labelledby="th">
-  <h2 id="th">Mis horarios para visitas</h2>
-  <p class="ad" style="margin-top:0">Marca los días que visitas y tus franjas de mañana y tarde. </p>
-  <label class="sw" style="flex-wrap:wrap">Duración normal de cada visita <input type="number" id="aMinIn" min="5" max="240" step="5" inputmode="numeric" style="width:90px"> min</label>
-  <p class="ad" style="margin:0 0 8px">Para una empresa concreta puedes poner otra duración en su ficha (Clientes → ficha → Cita).</p>
-  <div id="avail"></div>
-  <h3 style="font-size:16px;margin:16px 0 4px">Días sueltos</h3>
-  <p class="ad" style="margin:0 0 8px">Festivos, días libres o un día con horario distinto al habitual.</p>
-  <div class="grid3" style="align-items:end">
-    <label>Día<input type="date" id="xDate"></label>
-    <label>Ese día<select id="xType" class="inp"><option value="off">No disponible</option><option value="on">Horario especial</option></select></label>
-  </div>
-  <div class="row" id="xHours" hidden style="margin-bottom:10px">
-    <div class="pair"><input type="time" id="xF1" value="09:00" aria-label="Mañana desde">–<input type="time" id="xT1" value="14:00" aria-label="Mañana hasta"></div>
-    <div class="pair"><input type="time" id="xF2" value="" aria-label="Tarde desde">–<input type="time" id="xT2" value="" aria-label="Tarde hasta"></div>
-  </div>
-  <button type="button" class="btn" id="xAdd">Añadir día suelto</button>
-  <ul id="xList" style="list-style:none;margin:8px 0 0;padding:0"></ul>
-  <h3 style="font-size:16px;margin:16px 0 0">Próximos huecos libres</h3>
-  <div class="slots" id="slots"></div>
-</section>
 
-<section class="card" aria-labelledby="ta">
-  <h2 id="ta">Agenda de visitas</h2>
-  <p class="ad" id="aEmpty">No hay visitas agendadas. Agenda una desde <b>Visitas</b> (botón «Agendar») o pasa una ruta entera a la agenda.</p>
-  <div id="aList"></div>
-</section>
-</main>
 
 
 <div id="pick" hidden>
@@ -471,7 +488,6 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
   <a href="#buscar" data-v="buscar"><span>⌖</span>Buscar</a>
   <a href="#visitas" data-v="visitas"><span>⇢</span><div>Visitas<b id="navV" hidden></b></div></a>
   <a href="#clientes" data-v="clientes"><span>☰</span>Clientes</a>
-  <a href="#agenda" data-v="agenda"><span>▦</span><div>Agenda<b id="navA" hidden></b></div></a>
   <a href="#llamadas" data-v="llamadas"><span>☏</span>Llamadas</a>
 </nav>
 </div>
@@ -1122,9 +1138,11 @@ $('pickSave').addEventListener('click', () => {
 });
 
 // ---------- Navegación por pestañas ----------
-const VIEWS = ['buscar','visitas','clientes','agenda','llamadas'];
+const VIEWS = ['buscar','visitas','clientes','llamadas'];
 function route(){
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'buscar';
+  const hs = location.hash.slice(1);
+  if (hs === 'agenda' || hs === 'horarios') { setSub(hs === 'agenda' ? 'agenda' : 'hours'); history.replaceState(null, '', '#visitas'); }
+  const v = VIEWS.includes(hs) ? hs : (hs === 'agenda' || hs === 'horarios') ? 'visitas' : 'buscar';
   VIEWS.forEach(n => $('v-' + n).hidden = n !== v);
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
   $('pick').hidden = v !== 'buscar' || !picked.size;
@@ -1134,7 +1152,7 @@ function route(){
   if (v === 'llamadas') renderCalls();
   if (v === 'clientes') renderClients();
   if (v === 'visitas' && pmap) setTimeout(() => pmap.invalidateSize(), 50);
-  if (v === 'agenda') { renderAgenda(); renderAvail(); renderExc(); }
+  if (v === 'visitas') { renderAgenda(); renderAvail(); renderExc(); }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
@@ -1159,13 +1177,13 @@ function renderVisits(){
     const d = pos && hasGeo(l) ? dist(pos.lat, pos.lon, l.lat, l.lon) : null;
     return `<li class="it${on?' on':''}" data-i="${i}">
       <span class="ck" data-tog="${i}" role="checkbox" aria-checked="${on}" aria-label="Incluir en la ruta" tabindex="0">${on?'✓':''}</span>
-      <div data-tog="${i}"><div class="nm">${esc(l.name)}${stBadge(l)}</div><div class="sec">${esc((l.sec||[]).join(' · '))}</div>${l.addr?`<div class="ad">${esc(l.addr)}</div>`:''}${hasGeo(l)?'':'<div class="ad">⚠️ Sin ubicación: ábrela en Ficha y sitúala</div>'}</div>
+      <div data-ficha="${i}" style="cursor:pointer"><div class="nm">${esc(l.name)}${stBadge(l)} <span class="ad" style="font-weight:400">›</span></div><div class="sec">${esc((l.sec||[]).join(' · '))}</div>${l.addr?`<div class="ad">${esc(l.addr)}</div>`:''}${hasGeo(l)?'':'<div class="ad">⚠️ Sin ubicación: ábrela en Ficha y sitúala</div>'}</div>
       <div class="km">${d != null ? fmtKm(d) : ''}</div>
       <div class="acts">
         ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
         <a href="#" data-sch="${i}">${l.visit?'Cambiar cita':'Agendar'}</a>
         <a href="#" data-done="${i}">Registrar visita</a>
-        <a href="#" data-ficha="${i}">Ficha</a>
+        <a href="#" data-ficha="${i}">Datos del cliente</a>
       </div>
       <div class="sched" id="sch${i}" hidden>
         <input type="date" id="sd${i}" value="${esc(l.visit?.date || ymd(new Date()))}" aria-label="Día">
@@ -1178,7 +1196,7 @@ function renderVisits(){
   const n = act.filter(l => vSel.has(l.k)).length;
   $('rGo').textContent = `Crear ruta con las marcadas (${n})`;
   $('pGo').textContent = `Repartir en días (${act.filter(l => vSel.has(l.k) && !l.visit).length} sin cita)`;
-  $('navV').hidden = !act.length; $('navV').textContent = act.length;
+  $('navV').hidden = !act.length; $('navV').textContent = act.length; $('subN1').textContent = act.length || '';
 }
 function setVisit(l, date, time){
   l.visit = {date, time}; l.status = 'agendada';
@@ -1199,15 +1217,25 @@ $('vList').addEventListener('click', e => {
     if (!date || !time) return toast('Pon día y hora');
     const clash = leads.find((l, j) => j !== i && l.visit && l.visit.date === date && toMin(time) < toMin(l.visit.time) + durOf(l) && toMin(time) + durOf(leads[i]) > toMin(l.visit.time));
     setVisit(leads[i], date, time); saveLeads(); renderAll();
-    toast(clash ? `Guardada, pero coincide con ${clash.name}` : 'Cita guardada en la Agenda'); return;
+    toast(clash ? `Guardada, pero coincide con ${clash.name}` : 'Cita guardada (Visitas → Agenda)'); return;
   }
   if (ds.unsch != null) { const l = leads[+ds.unsch]; l.visit = null; l.status = 'pendiente'; saveLeads(); renderAll(); }
 });
 $('vList').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('.ck')) { e.preventDefault(); e.target.click(); } });
 $('vQ').addEventListener('input', renderVisits);
+$('vNew').addEventListener('click', () => $('kNew').click());
 $('vAll').addEventListener('click', () => { leads.filter(l => l.status !== 'visitada').forEach(l => vSel.add(l.k)); saveSel(); renderVisits(); });
 $('vNone').addEventListener('click', () => { vSel.clear(); saveSel(); renderVisits(); });
 $('vCsv').addEventListener('click', () => downloadCsv(leads.filter(l => l.status !== 'visitada'), 'proximas-visitas'));
+
+// Por visitar / Agenda / Horarios
+function setSub(s){
+  document.querySelectorAll('.seg3 button').forEach(b => b.setAttribute('aria-checked', b.dataset.sub === s));
+  $('subList').hidden = s !== 'list'; $('subAgenda').hidden = s !== 'agenda'; $('subHours').hidden = s !== 'hours';
+  if (s === 'agenda') renderAgenda(); if (s === 'hours') { renderAvail(); renderExc(); }
+  store.set('il-sub', s);
+}
+document.querySelector('.seg3').addEventListener('click', e => { const b = e.target.closest('button[data-sub]'); if (b) setSub(b.dataset.sub); });
 
 // Un día / Varios días
 function setMode(m){
@@ -1507,7 +1535,7 @@ $('aList').addEventListener('click', e => {
     const ls = leads.filter(l => l.visit && l.visit.date === t.dataset.day && l.status !== 'visitada');
     vSel = new Set(ls.map(l => l.k)); saveSel();
     $('rStart').value = hhmm(Math.max(0, Math.min(...ls.map(l => toMin(l.visit.time))) - 20)); $('rDate').value = t.dataset.day;
-    setMode('day'); location.hash = 'visitas'; renderVisits(); setTimeout(() => $('rGo').click(), 100); return;
+    setMode('day'); renderVisits(); window.scrollTo({top: 0, behavior: 'smooth'}); setTimeout(() => $('rGo').click(), 100); return;
   }
   e.preventDefault();
   if (t.dataset.adone != null) return openSheet(+t.dataset.adone, 'visita');
@@ -1562,7 +1590,7 @@ $('pGo').addEventListener('click', () => {
   if (!pos) return $('pStatus').innerHTML = 'Primero fija tu ubicación en la pestaña <b>Buscar</b>: cada día sale desde ahí.';
   if (!stops.length) return $('pStatus').textContent = 'Marca en la lista de arriba las visitas sin cita que quieras repartir.';
   const any = [0,1,2,3,4,5,6].some(d => avail[d] && avail[d][0]);
-  if (!any) return $('pStatus').innerHTML = 'No tienes ningún día activo en tus <a href="#agenda" style="color:var(--acc)">horarios de la Agenda</a>.';
+  if (!any) return $('pStatus').innerHTML = 'No tienes ningún día activo en tus <a href="#horarios" style="color:var(--acc)">horarios</a>.';
   plan = planDays(parseYmd($('pStart').value || ymd(new Date())), stops); planDay = 0;
   $('pStatus').textContent = '';
   renderPlan();
@@ -1756,7 +1784,7 @@ $('sheet').addEventListener('click', async e => {
   switch (ds.a) {
     case 'close': return closeSheet();
     case 'free': { const s = freeSlots(1, l)[0]; if (!s) return toast('Sin huecos en tus horarios con el negocio abierto'); $('shD').value = s.date; $('shT').value = s.time; return; }
-    case 'visit': { if (!$('shD').value || !$('shT').value) return toast('Pon día y hora'); setVisit(l, $('shD').value, $('shT').value); saveLeads(); toast('Cita guardada en la Agenda'); return renderSheet(); }
+    case 'visit': { if (!$('shD').value || !$('shT').value) return toast('Pon día y hora'); setVisit(l, $('shD').value, $('shT').value); saveLeads(); toast('Cita guardada (Visitas → Agenda)'); return renderSheet(); }
     case 'unvisit': l.visit = null; if (l.status === 'agendada') l.status = 'pendiente'; saveLeads(); toast('Cita anulada'); return renderSheet();
     case 'saveReg': return saveReg(l);
     case 'geo': {
@@ -1857,7 +1885,7 @@ function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidde
 function initApp(){
   ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v != null) $(id).value = v; });
   $('rBack').checked = !!store.get('il-rBack');
-  $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day');
+  $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day'); setSub(store.get('il-sub') || 'list');
   renderTpl(); renderAvail(); renderExc(); renderAll(); route();
 }
 
