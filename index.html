@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v6</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v7</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -60,6 +60,31 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
     <input type="range" id="rad" min="0.5" max="10" step="0.5" value="2">
     <output id="radOut">2 km</output>
   </div>
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.seg button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);font-weight:600;line-height:1.2}
+.seg button small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.seg button[aria-checked=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.seg button[aria-checked=true] small{color:var(--acc-ink)}
+#gBox{margin-top:10px}
+#gBox[hidden]{display:none}
+#gInfo.ok{color:var(--acc)}
+#gInfo.err{color:var(--warn)}
+</style>
+<div class="seg" role="radiogroup" aria-label="Buscar en">
+  <button type="button" role="radio" data-src="osm" aria-checked="true">OpenStreetMap<small>gratis · menos datos</small></button>
+  <button type="button" role="radio" data-src="google" aria-checked="false">Google<small>más completo · con teléfonos</small></button>
+</div>
+<div id="gBox" hidden>
+  <label class="fld">Tu clave de Google (se guarda solo en este móvil)
+    <input type="password" id="gKey" autocomplete="off" spellcheck="false" placeholder="AIza…" style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 14px;font-size:16px"></label>
+  <div class="row" style="margin-top:8px">
+    <button type="button" class="btn" id="gSave">Guardar y probar</button>
+    <button type="button" class="btn" id="gShow" style="flex:0 0 auto">Ver clave</button>
+  </div>
+  <label class="sw" style="margin-top:8px"><input type="checkbox" id="gWide"> Búsqueda amplia: más empresas por sector (gasta 5 consultas por sector)</label>
+  <p class="ad" id="gInfo" role="status"></p>
+</div>
 </section>
 
 <style>
@@ -148,7 +173,7 @@ body.picking{padding-bottom:90px}
   </div>
   <ul id="list"></ul>
   <button type="button" class="btn" id="more" hidden>Ver más</button>
-  <p class="note">Toca una empresa para marcarla. Datos de OpenStreetMap: puede faltar alguna empresa o su teléfono.</p>
+  <p class="note">Toca una empresa para marcarla. Datos de OpenStreetMap o Google, según elijas arriba.</p>
 </section>
 
 </main>
@@ -547,8 +572,15 @@ async function ask(url, q){
 $('search').addEventListener('click', async () => {
   const r = Math.round(parseFloat($('rad').value) * 1000);
   const secs = SECT.filter(s => selected.has(s.id));
-  const q = buildQuery(secs, r);
   $('search').disabled = true;
+  if (dataSrc() === 'google') {
+    try { results = await searchGoogle(secs, r); }
+    catch (e) { $('search').disabled = false; return status('Google: ' + (e.message || e), true); }
+    $('search').disabled = false;
+    if (!$('gBox').hidden) gInfo(gUsageLine());
+    return finishSearch();
+  }
+  const q = buildQuery(secs, r);
   let data = null; const errs = [];
   for (let i = 0; i < ENDPOINTS.length && !data; i++) {
     status(`Buscando empresas… (servidor ${i+1} de ${ENDPOINTS.length})`);
@@ -579,15 +611,118 @@ $('search').addEventListener('click', async () => {
       hours: t.opening_hours || ''
     });
   }
-  results.forEach(x => x.k = keyOf(x));
+  finishSearch();
+});
+function finishSearch(){
+  results.forEach(x => x.k = x.gid ? 'g:' + x.gid : keyOf(x));
   results.sort((a,b) => a.km - b.km);
   activeFilter = null; picked.clear(); shown = PAGE; $('q').value = '';
-  status(results.length ? '' : 'No hay empresas con nombre en ese radio. Amplía el radio o añade sectores.');
+  status(results.length ? '' : 'No hay empresas en ese radio. Amplía el radio o añade sectores.');
   showResults(true);
   $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
-});
+}
 
 function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+// ---------- Google Places (opcional) ----------
+const dataSrc = () => store.get('il-src') || 'osm';
+const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; };
+function pad2(n){ return String(n).padStart(2, '0'); }
+function gUsage(add){
+  let u = store.get('il-gusage'); if (!u || u.m !== monthKey()) u = {m: monthKey(), n: 0};
+  if (add) { u.n += add; store.set('il-gusage', u); }
+  return u.n;
+}
+function gInfo(t, cls){ $('gInfo').className = cls || ''; $('gInfo').textContent = t; }
+function gUsageLine(){ return `Consultas a Google este mes desde este móvil: ${gUsage(0)} (las primeras 1.000 son gratis).`; }
+function renderSrc(){
+  const s = dataSrc();
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.src === s));
+  $('gBox').hidden = s !== 'google';
+  if (s === 'google') { $('gKey').value = store.get('il-gkey') || ''; $('gWide').checked = !!store.get('il-gwide'); if (!$('gInfo').textContent) gInfo(store.get('il-gkey') ? gUsageLine() : 'Pega aquí la clave que te da Google Cloud.'); }
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-src]'); if (!b) return; store.set('il-src', b.dataset.src); renderSrc(); });
+$('gShow').addEventListener('click', () => { const k = $('gKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('gShow').textContent = k.type === 'password' ? 'Ver clave' : 'Ocultar'; });
+$('gWide').addEventListener('change', () => store.set('il-gwide', $('gWide').checked));
+
+let gLoaded = null, gAuthBad = false;
+function loadGoogle(key){
+  if (gLoaded) return gLoaded;
+  gLoaded = new Promise((ok, ko) => {
+    window.gm_authFailure = () => { gAuthBad = true; };
+    window.__gmReady = () => ok();
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&language=es&region=ES&callback=__gmReady`;
+    s.async = true;
+    s.onerror = () => { gLoaded = null; ko(new Error('no se pudo cargar Google (¿sin conexión?)')); };
+    document.head.appendChild(s);
+    setTimeout(() => ko(new Error('Google no responde')), 20000);
+  });
+  return gLoaded;
+}
+function gErr(e){
+  const m = String(e && (e.message || e) || '');
+  if (gAuthBad || /ApiNotActivated|not activated|has not been used|disabled/i.test(m)) return 'la clave no tiene activadas «Maps JavaScript API» y «Places API (New)».';
+  if (/referer|referrer|RefererNotAllowed/i.test(m)) return 'la clave no admite esta web: en la restricción de sitios añade https://inteligentai.github.io/*';
+  if (/billing|Billing/i.test(m)) return 'falta activar la facturación (tarjeta) en Google Cloud.';
+  if (/InvalidKey|API key|API_KEY|invalid/i.test(m)) return 'la clave no es válida. Cópiala otra vez entera.';
+  return m.slice(0, 140) || 'error desconocido';
+}
+async function gPlaceLib(){
+  const key = store.get('il-gkey');
+  if (!key) throw new Error('Falta tu clave de Google: pégala en el recuadro de arriba y pulsa «Guardar y probar».');
+  await loadGoogle(key);
+  const lib = await google.maps.importLibrary('places');
+  if (gAuthBad) throw new Error('auth');
+  return lib.Place;
+}
+$('gSave').addEventListener('click', async () => {
+  const key = $('gKey').value.trim();
+  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) return gInfo('Eso no parece una clave de Google (empiezan por «AIza»).', 'err');
+  const changed = store.get('il-gkey') && store.get('il-gkey') !== key;
+  store.set('il-gkey', key);
+  if (changed && gLoaded) { gInfo('Clave cambiada. Recargando…'); return setTimeout(() => location.reload(), 600); }
+  gInfo('Probando la clave…');
+  try {
+    const Place = await gPlaceLib();
+    const c = pos || {lat: 39.5696, lon: 2.6502};
+    await Place.searchByText({textQuery: 'restaurante', fields: ['id'], maxResultCount: 1,
+      locationBias: {center: {lat: c.lat, lng: c.lon}, radius: 1000}});
+    gUsage(1);
+    if (gAuthBad) throw new Error('auth');
+    gInfo('✓ Clave correcta. Ya puedes buscar con Google. ' + gUsageLine(), 'ok');
+  } catch (e) { gInfo('✗ No funciona: ' + gErr(e), 'err'); }
+});
+const G_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteUri','businessStatus','primaryTypeDisplayName'];
+async function searchGoogle(secs, r){
+  const Place = await gPlaceLib();
+  const dLat = r / 111320, dLon = r / (111320 * Math.cos(pos.lat * Math.PI / 180));
+  const S = pos.lat - dLat, N = pos.lat + dLat, W = pos.lon - dLon, E = pos.lon + dLon;
+  const boxes = [{south: S, west: W, north: N, east: E}];
+  if (store.get('il-gwide')) boxes.push(
+    {south: S, west: W, north: pos.lat, east: pos.lon}, {south: S, west: pos.lon, north: pos.lat, east: E},
+    {south: pos.lat, west: W, north: N, east: pos.lon}, {south: pos.lat, west: pos.lon, north: N, east: E});
+  const byId = new Map(); let done = 0; const total = secs.length * boxes.length;
+  for (const s of secs) for (const b of boxes) {
+    status(`Buscando en Google… ${++done} de ${total}`);
+    let places;
+    try { ({places} = await Place.searchByText({textQuery: s.name, fields: G_FIELDS, locationRestriction: b, maxResultCount: 20, language: 'es', region: 'es'})); }
+    catch (e) { throw new Error(gErr(e)); }
+    gUsage(1);
+    if (gAuthBad) throw new Error(gErr('auth'));
+    for (const p of places || []) {
+      if (!p.location || p.businessStatus === 'CLOSED_PERMANENTLY') continue;
+      const lat = p.location.lat(), lon = p.location.lng(), km = dist(pos.lat, pos.lon, lat, lon);
+      if (km > r / 1000) continue;
+      const have = byId.get(p.id);
+      if (have) { if (!have.sec.includes(s.name)) have.sec.push(s.name); continue; }
+      byId.set(p.id, {gid: p.id, name: p.displayName || 'Sin nombre', sec: [s.name], lat, lon, km,
+        addr: (p.formattedAddress || '').replace(/,\s*(España|Spain)$/, ''),
+        tel: p.nationalPhoneNumber || p.internationalPhoneNumber || '', web: p.websiteUri || '', mail: '', hours: ''});
+    }
+  }
+  return [...byId.values()];
+}
 
 // ---------- Resultados: elegir empresas ----------
 const PAGE = 60;
@@ -1084,6 +1219,7 @@ $('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => pic
 // ---------- Inicio ----------
 const savedRad = store.get('il-rad'); if (savedRad) { $('rad').value = savedRad; $('radOut').textContent = `${savedRad} km`; }
 renderGroups();
+renderSrc();
 initApp();
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
