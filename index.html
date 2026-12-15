@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v12</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v14</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -180,6 +180,7 @@ body.picking{padding-bottom:90px}
   </div>
   <div class="tools2">
     <button type="button" class="chip" id="onlyTel" aria-pressed="false">Solo con teléfono</button>
+    <button type="button" class="chip" id="openNow" aria-pressed="false">Abiertos ahora</button>
     <button type="button" class="chip" id="selAll">Marcar todas las visibles</button>
     <button type="button" class="chip" id="selNone">Desmarcar todas</button>
   </div>
@@ -373,6 +374,7 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
     <label class="btn" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer">Restaurar copia<input type="file" id="kRestore" accept=".json,application/json" hidden></label>
     <button type="button" class="btn" id="kCsv">Exportar a Excel (CSV)</button>
   </div>
+  <button type="button" class="btn danger wide" id="kWipe" style="margin-top:10px">Borrar todos los clientes y empezar de cero</button>
 </section>
 </main>
 
@@ -426,7 +428,9 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
 <main id="v-agenda" class="view" hidden>
 <section class="card" aria-labelledby="th">
   <h2 id="th">Mis horarios para visitas</h2>
-  <p class="ad" style="margin-top:0">Marca los días que visitas y tus franjas de mañana y tarde. Cada visita dura <span id="aMin">30</span> min (se cambia en Visitas → «Minutos por visita»).</p>
+  <p class="ad" style="margin-top:0">Marca los días que visitas y tus franjas de mañana y tarde. </p>
+  <label class="sw" style="flex-wrap:wrap">Duración normal de cada visita <input type="number" id="aMinIn" min="5" max="240" step="5" inputmode="numeric" style="width:90px"> min</label>
+  <p class="ad" style="margin:0 0 8px">Para una empresa concreta puedes poner otra duración en su ficha (Clientes → ficha → Cita).</p>
   <div id="avail"></div>
   <h3 style="font-size:16px;margin:16px 0 4px">Días sueltos</h3>
   <p class="ad" style="margin:0 0 8px">Festivos, días libres o un día con horario distinto al habitual.</p>
@@ -738,7 +742,7 @@ $('search').addEventListener('click', async () => {
       tel: t.phone || t['contact:phone'] || t['contact:mobile'] || '',
       web: t.website || t['contact:website'] || '',
       mail: t.email || t['contact:email'] || '',
-      hours: t.opening_hours || ''
+      hours: t.opening_hours || '', oh: parseOH(t.opening_hours)
     });
   }
   finishSearch();
@@ -832,7 +836,7 @@ $('gSave').addEventListener('click', async () => {
     gInfo('✓ Clave correcta. Ya puedes buscar con Google. ' + gUsageLine(), 'ok');
   } catch (e) { gInfo('✗ No funciona: ' + gErr(e), 'err'); }
 });
-const G_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteURI','businessStatus','primaryTypeDisplayName'];
+const G_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteURI','businessStatus','primaryTypeDisplayName','regularOpeningHours'];
 async function searchGoogle(secs, r){
   const Place = await gPlaceLib();
   const dLat = r / 111320, dLon = r / (111320 * Math.cos(pos.lat * Math.PI / 180));
@@ -857,15 +861,119 @@ async function searchGoogle(secs, r){
       if (have) { if (!have.sec.includes(s.name)) have.sec.push(s.name); continue; }
       byId.set(p.id, {gid: p.id, name: p.displayName || 'Sin nombre', sec: [s.name], lat, lon, km,
         addr: (p.formattedAddress || '').replace(/,\s*(España|Spain)$/, ''),
-        tel: p.nationalPhoneNumber || p.internationalPhoneNumber || '', web: String(p.websiteURI || ''), mail: '', hours: ''});
+        tel: p.nationalPhoneNumber || p.internationalPhoneNumber || '', web: String(p.websiteURI || ''), mail: '', hours: '', oh: ohFromGoogle(p.regularOpeningHours)});
     }
   }
   return [...byId.values()];
 }
 
+// ---------- Horario de apertura de los negocios ----------
+const OH_ORDER = [1, 2, 3, 4, 5, 6, 0], OH_L = ['D','L','M','X','J','V','S'];
+const OH_TOK = {mo:1,tu:2,we:3,th:4,fr:5,sa:6,su:0,lu:1,ma:2,mi:3,ju:4,vi:5,do:0,l:1,m:2,x:3,j:4,v:5,s:6,d:0};
+function ohDay(tok){
+  const t = tok.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
+  if (!t) return null;
+  return OH_TOK[t.length === 1 ? t : t.slice(0, 2)] ?? null;
+}
+function ohDays(str){
+  const out = new Set();
+  for (const part of str.split(',')) {
+    const [a, b] = part.split('-').map(s => s.trim());
+    const da = ohDay(a); if (da == null) return null;
+    if (b == null) { out.add(da); continue; }
+    const db = ohDay(b); if (db == null) return null;
+    let i = OH_ORDER.indexOf(da), guard = 0;
+    while (guard++ < 8) { out.add(OH_ORDER[i]); if (OH_ORDER[i] === db) break; i = (i + 1) % 7; }
+  }
+  return [...out];
+}
+function ohTimes(str){
+  if (/^(off|closed|cerrado)$/i.test(str.trim())) return [];
+  const out = [];
+  for (const part of str.split(',')) {
+    const m = part.trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?\s*-\s*(\d{1,2})(?:[:.h](\d{2}))?$/);
+    if (!m) return null;
+    const f = +m[1] * 60 + +(m[2] || 0); let t = +m[3] * 60 + +(m[4] || 0);
+    if (t <= f) t = 1440;
+    out.push([f, Math.min(t, 1440)]);
+  }
+  return out;
+}
+function parseOH(str){
+  if (!str || typeof str !== 'string') return null;
+  const s = str.trim();
+  if (/^24\/7$/.test(s)) { const d = {}; for (let i = 0; i < 7; i++) d[i] = [[0, 1440]]; return {d}; }
+  const d = {}; let ok = false;
+  for (let rule of s.split(';')) {
+    rule = rule.trim(); if (!rule || /^PH\b/i.test(rule) || /^SH\b/i.test(rule)) continue;
+    rule = rule.replace(/,\s*PH\b/ig, '');
+    let days, times;
+    if (/^\d/.test(rule)) { days = [0,1,2,3,4,5,6]; times = rule; }
+    else {
+      const m = rule.match(/^([^\d]+?)\s+(\d.*|off|closed|cerrado)$/i);
+      if (!m) continue;
+      days = ohDays(m[1].replace(/\s+/g, '')); times = m[2];
+    }
+    const iv = ohTimes(times);
+    if (!days || !iv) continue;
+    days.forEach(x => d[x] = iv); ok = true;
+  }
+  return ok ? {d} : null;
+}
+function ohFromGoogle(roh){
+  const ps = roh?.periods; if (!ps || !ps.length) return null;
+  const d = {};
+  if (ps.length === 1 && !ps[0].close) { for (let i = 0; i < 7; i++) d[i] = [[0, 1440]]; return {d}; }
+  for (const p of ps) {
+    if (!p.open) continue;
+    const f = p.open.hour * 60 + (p.open.minute || 0);
+    let t = p.close ? p.close.hour * 60 + (p.close.minute || 0) : 1440;
+    if (!p.close || p.close.day !== p.open.day || t <= f) t = 1440;
+    (d[p.open.day] ||= []).push([f, t]);
+  }
+  Object.values(d).forEach(a => a.sort((x, y) => x[0] - y[0]));
+  return {d};
+}
+const hm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+const ivTxt = iv => iv.length ? iv.map(([f, t]) => `${hm(f)}-${t >= 1440 ? '24:00' : hm(t)}`).join(' y ') : 'cerrado';
+function fmtOH(oh){
+  if (!oh) return '';
+  const groups = [];
+  for (const day of OH_ORDER) {
+    const key = ivTxt(oh.d[day] || []), g = groups[groups.length - 1];
+    if (g && g.key === key) g.days.push(day); else groups.push({key, days: [day]});
+  }
+  return groups.map(g => `${OH_L[g.days[0]]}${g.days.length > 1 ? '-' + OH_L[g.days[g.days.length - 1]] : ''} ${g.key}`).join(' · ');
+}
+function ohEdit(oh){
+  if (!oh) return '';
+  const groups = [];
+  for (const day of OH_ORDER) {
+    const iv = oh.d[day] || []; if (!iv.length) { groups.push(null); continue; }
+    const key = iv.map(([f, t]) => `${pad(Math.floor(f / 60))}:${pad(f % 60)}-${t >= 1440 ? '24:00' : pad(Math.floor(t / 60)) + ':' + pad(t % 60)}`).join(','), g = groups[groups.length - 1];
+    if (g && g.key === key) g.days.push(day); else groups.push({key, days: [day]});
+  }
+  return groups.filter(Boolean).map(g => `${OH_L[g.days[0]]}${g.days.length > 1 ? '-' + OH_L[g.days[g.days.length - 1]] : ''} ${g.key}`).join('; ');
+}
+const ohFor = (l, date) => l && l.oh ? (l.oh.d[parseYmd(date).getDay()] || []) : null;
+function intersect(a, b){
+  const out = [];
+  for (const [f1, t1] of a) for (const [f2, t2] of b) { const f = Math.max(f1, f2), t = Math.min(t1, t2); if (t > f) out.push([f, t]); }
+  return out.sort((x, y) => x[0] - y[0]);
+}
+function ohNow(l){
+  if (!l || !l.oh) return null;
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), today = l.oh.d[now.getDay()] || [];
+  const cur = today.find(([f, t]) => m >= f && m < t);
+  if (cur) return {open: true, txt: `Abierto ahora · cierra ${cur[1] >= 1440 ? '24:00' : hm(cur[1])}`};
+  const next = today.find(([f]) => f > m);
+  return {open: false, txt: next ? `Cerrado ahora · abre a las ${hm(next[0])}` : 'Cerrado ahora'};
+}
+const ohLine = l => { const s = ohNow(l); return s ? `<div class="ad" style="color:${s.open ? 'var(--acc)' : '#ff8fb0'}">🕑 ${esc(s.txt)}</div>` : ''; };
+
 // ---------- Resultados: elegir empresas ----------
 const PAGE = 60;
-let picked = new Set(), shown = PAGE, onlyTel = false, markers = new Map();
+let picked = new Set(), shown = PAGE, onlyTel = false, openOnly = false, markers = new Map();
 let leads = store.get('il-leads') || [];
 const keyOf = x => `${x.name}|${x.lat.toFixed(5)}|${x.lon.toFixed(5)}`;
 const firstTel = t => (t || '').split(/[;,]/)[0].trim();
@@ -876,6 +984,7 @@ function visible(){
   let list = results.filter(x =>
     (!activeFilter || x.sec.includes(activeFilter)) &&
     (!onlyTel || x.tel) &&
+    (!openOnly || ohNow(x)?.open) &&
     (!q || norm(x.name + ' ' + x.addr).includes(q)));
   const s = $('sort').value;
   if (s === 'az') list = [...list].sort((a,b) => a.name.localeCompare(b.name, 'es'));
@@ -891,7 +1000,7 @@ function itemHTML(x){
     <span class="ck" aria-hidden="true">${on?'✓':''}</span>
     <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">ya es cliente</span>':''}</div>
       <div class="sec">${esc(x.sec.join(' · '))}</div>
-      ${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}</div>
+      ${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}${ohLine(x)}</div>
     <div class="km">${fmtKm(x.km)}</div>
     <div class="acts">
       ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
@@ -949,6 +1058,7 @@ $('filters').addEventListener('click', e => {
 $('q').addEventListener('input', () => { shown = PAGE; showResults(); });
 $('sort').addEventListener('change', () => { shown = PAGE; showResults(); });
 $('onlyTel').addEventListener('click', () => { onlyTel = !onlyTel; shown = PAGE; showResults(); });
+$('openNow').addEventListener('click', () => { openOnly = !openOnly; $('openNow').setAttribute('aria-pressed', openOnly); shown = PAGE; showResults(); });
 $('selAll').addEventListener('click', () => { visible().forEach(x => picked.add(x.k)); showResults(); });
 $('selNone').addEventListener('click', () => { picked.clear(); showResults(); });
 $('more').addEventListener('click', () => { shown += PAGE; showResults(); });
@@ -1079,11 +1189,11 @@ $('vList').addEventListener('click', e => {
   if (ds.sch != null) { $('sch' + ds.sch).hidden = !$('sch' + ds.sch).hidden; return; }
   if (ds.done != null) return openSheet(+ds.done, 'visita');
   if (ds.ficha != null) return openSheet(+ds.ficha);
-  if (ds.free != null) { const s = freeSlots(1)[0]; if (!s) return toast('No hay huecos en tus horarios (Agenda → horarios)'); $('sd' + ds.free).value = s.date; $('st' + ds.free).value = s.time; return; }
+  if (ds.free != null) { const s = freeSlots(1, leads[+ds.free])[0]; if (!s) return toast('No hay huecos en tus horarios con el negocio abierto'); $('sd' + ds.free).value = s.date; $('st' + ds.free).value = s.time; return; }
   if (ds.ok != null) {
     const i = +ds.ok, date = $('sd' + i).value, time = $('st' + i).value;
     if (!date || !time) return toast('Pon día y hora');
-    const clash = leads.find((l, j) => j !== i && l.visit && l.visit.date === date && Math.abs(toMin(l.visit.time) - toMin(time)) < visitMin());
+    const clash = leads.find((l, j) => j !== i && l.visit && l.visit.date === date && toMin(time) < toMin(l.visit.time) + durOf(l) && toMin(time) + durOf(leads[i]) > toMin(l.visit.time));
     setVisit(leads[i], date, time); saveLeads(); renderAll();
     toast(clash ? `Guardada, pero coincide con ${clash.name}` : 'Cita guardada en la Agenda'); return;
   }
@@ -1106,8 +1216,34 @@ document.querySelector('.seg2').addEventListener('click', e => { const b = e.tar
 // ---------- Ruta más rápida ----------
 let rmap, rlayer, lastRoute = null;
 const visitMin = () => Math.max(5, parseInt($('rMin').value) || 30);
+const durOf = l => Math.max(5, parseInt(l && l.dur) || visitMin());
+function dayOrder(pts, back){
+  // orden que respeta horarios de apertura: siempre la parada a la que se puede llegar antes
+  const rDay = $('rDate').value || ymd(new Date());
+  const start = toMin($('rStart').value), end = toMin($('rEnd').value), m2 = toMin($('rM2').value), a1 = toMin($('rA1').value);
+  const wins = ($('rM2').value && $('rA1').value && a1 > m2) ? [[start, m2], [a1, end]] : [[start, end]];
+  let cur = 0, t = start, rem = pts.map((_, i) => i).slice(1); const ord = [0], legs = [];
+  const D = (a, b) => dist(pts[a].lat, pts[a].lon, pts[b].lat, pts[b].lon);
+  while (rem.length) {
+    let best = null;
+    for (const j of rem) {
+      const d = D(cur, j), tr = d * ROAD / KMH * 60, iv = ohFor(pts[j], rDay);
+      const a = fitIn(t + tr, iv ? intersect(wins, iv) : wins, [], durOf(pts[j]));
+      if (a == null) continue;
+      if (!best || a + d * 0.5 < best.s) best = {j, a, d, tr, s: a + d * 0.5};
+    }
+    if (!best) break;
+    ord.push(best.j); legs.push({distance: best.d * ROAD * 1000, duration: best.tr * 60});
+    t = best.a + durOf(pts[best.j]); cur = best.j; rem = rem.filter(x => x !== best.j);
+  }
+  for (const j of rem) { const d = D(cur, j); ord.push(j); legs.push({distance: d * ROAD * 1000, duration: d * ROAD / KMH * 3600}); cur = j; }
+  if (back) { const d = D(cur, 0); legs.push({distance: d * ROAD * 1000, duration: d * ROAD / KMH * 3600}); }
+  return {order: ord, legs, geometry: ord.map(i => [pts[i].lat, pts[i].lon]).concat(back ? [[pts[0].lat, pts[0].lon]] : []), approx: true, timed: true};
+}
 ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => $(id).addEventListener('change', () => { store.set('il-' + id, $(id).value); renderCalls(); }));
 $('rBack').addEventListener('change', () => store.set('il-rBack', $('rBack').checked));
+$('rDate').addEventListener('change', () => { if (lastArgs) showRoute(...lastArgs); });
+$('aMinIn').addEventListener('change', () => { const v = Math.max(5, parseInt($('aMinIn').value) || 30); $('rMin').value = v; store.set('il-rMin', String(v)); renderAvail(); renderAll(); toast(`Visitas de ${v} min por defecto`); });
 
 function localOrder(pts, back){
   // vecino más cercano + mejora 2-opt (sin servidor)
@@ -1146,35 +1282,49 @@ $('rGo').addEventListener('click', async () => {
   const pts = [{lat: pos.lat, lon: pos.lon}, ...stops];
   $('rGo').disabled = true; $('rStatus').textContent = 'Calculando la ruta más rápida por carretera…';
   let r;
-  try { r = stops.length > 90 ? localOrder(pts, back) : await osrmOrder(pts, back); }
+  if (!$('rDate').value) $('rDate').value = ymd(new Date());
+  try { r = stops.some(s => s.oh) ? dayOrder(pts, back) : stops.length > 90 ? localOrder(pts, back) : await osrmOrder(pts, back); }
   catch (e) { r = localOrder(pts, back); }
   $('rGo').disabled = false;
-  $('rStatus').textContent = r.approx ? 'Servidor de rutas no disponible: orden calculado en línea recta y tiempos estimados.' : '';
+  $('rStatus').textContent = r.timed ? 'Orden ajustado a los horarios de apertura de cada negocio (tiempos de coche estimados).' : r.approx ? 'Servidor de rutas no disponible: orden calculado en línea recta y tiempos estimados.' : '';
+  if (!$('rDate').value) $('rDate').value = ymd(new Date());
   showRoute(pts, r, back);
 });
+let lastArgs = null;
 function showRoute(pts, r, back){
+  lastArgs = [pts, r, back];
+  const rDay = $('rDate').value || ymd(new Date());
   const vm = visitMin(), start = toMin($('rStart').value), end = toMin($('rEnd').value);
   const m2 = toMin($('rM2').value), a1 = toMin($('rA1').value);
   const hasBreak = !!($('rM2').value && $('rA1').value) && a1 > m2;
   let t = start, km = 0, drive = 0, breakDone = false;
   const seq = r.order.slice(1).map((pi, i) => {
+    const vmi = durOf(pts[pi]);
     const leg = r.legs[i]; km += leg.distance / 1000; drive += leg.duration / 60;
     t += leg.duration / 60;
     let brk = false;
-    if (hasBreak && !breakDone && t + vm > m2) { breakDone = true; if (t < a1) { t = a1; brk = true; } }
-    const arrive = t; t += vm;
-    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: t <= end, brk};
+    if (hasBreak && !breakDone && t + vmi > m2) { breakDone = true; if (t < a1) { t = a1; brk = true; } }
+    let arrive = t, wait = 0;
+    const iv = ohFor(pts[pi], rDay);
+    if (iv) {
+      const a = fitIn(t, intersect([[start, end]], iv), hasBreak ? [[m2, a1]] : [], vmi);
+      if (a == null) return {l: pts[pi], arrive: t, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: false, closed: true, brk, dur: vmi};
+      wait = a - t; arrive = a;
+    }
+    t = arrive + vmi;
+    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: t <= end, brk, wait, dur: vmi};
   });
   if (back && r.legs[seq.length]) { const lg = r.legs[seq.length]; km += lg.distance / 1000; drive += lg.duration / 60; t += lg.duration / 60; }
   const fit = seq.filter(s => s.fits).length;
   lastRoute = seq;
   $('rOut').hidden = false;
-  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben hoy · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
+  const nClosed = seq.filter(s => s.closed).length;
+  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben ${rDay === ymd(new Date()) ? 'hoy' : 'ese día'}${nClosed ? ` · ${nClosed} cerradas a esa hora` : ''} · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
   $('rList').innerHTML = seq.map((s, i) => (s.brk ? `<li style="grid-template-columns:36px minmax(0,1fr) auto"><span class="num" style="background:#0e2040;color:var(--ink)">🍽</span><div class="nm">Pausa para comer</div><div class="eta">${hhmm(m2)}–${hhmm(a1)}</div></li>` : '') + `<li class="${s.fits ? '' : 'out'}">
       <span class="num">${i + 1}</span>
       <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}</div>
       <div class="eta">${hhmm(s.arrive)}</div>
-      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min desde la anterior${s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
+      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min desde la anterior${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día` : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
   // enlaces a Google Maps en tramos de 9 paradas
   const links = []; let origin = `${pts[0].lat},${pts[0].lon}`;
   for (let i = 0; i < seq.length; i += 10) {
@@ -1205,7 +1355,7 @@ $('rBook').addEventListener('click', () => {
   if (!lastRoute) return;
   const date = $('rDate').value; if (!date) return toast('Elige el día');
   let n = 0;
-  lastRoute.filter(s => s.fits).forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l) { setVisit(l, date, hhmm(Math.round(s.arrive / 5) * 5)); n++; } });
+  lastRoute.filter(s => s.fits && !s.closed).forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l) { setVisit(l, date, hhmm(Math.round(s.arrive / 5) * 5)); n++; } });
   saveLeads(); renderAll(); toast(`${n} visitas pasadas a la Agenda`);
 });
 
@@ -1249,7 +1399,7 @@ $('tPrevBtn').addEventListener('click', () => {
 });
 
 function renderAvail(){
-  $('aMin').textContent = visitMin();
+  $('aMinIn').value = visitMin();
   $('avail').innerHTML = [1,2,3,4,5,6,0].map(d => { const a = avail[d] || [0,'','','',''];
     return `<div class="day${a[0] ? '' : ' off'}">
       <label class="sw" style="margin:0"><input type="checkbox" data-d="${d}" data-f="0"${a[0] ? ' checked' : ''}><span class="dn">${DIAS[d]}</span></label>
@@ -1263,19 +1413,20 @@ $('avail').addEventListener('change', e => {
   a[+el.dataset.f] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value;
   store.set('il-avail', avail); renderAvail();
 });
-function freeSlots(max){
-  const out = [], vm = visitMin(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes() + 60;
+function freeSlots(max, cl){
+  const out = [], vm = cl ? durOf(cl) : visitMin(), step = visitMin(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes() + 60;
   for (let k = 0; k < 21 && out.length < max; k++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), date = ymd(day);
     const x = exc.find(e => e.date === date);
     const a = x ? (x.type === 'off' ? null : [1, x.f1, x.t1, x.f2, x.t2]) : avail[day.getDay()];
     if (!a || !a[0]) continue;
-    const busy = leads.filter(l => l.visit && l.visit.date === date).map(l => toMin(l.visit.time));
+    const busy = leads.filter(l => l.visit && l.visit.date === date && l !== cl).map(l => [toMin(l.visit.time), toMin(l.visit.time) + durOf(l)]);
     for (const [f, t] of [[a[1], a[2]], [a[3], a[4]]]) {
       if (!f || !t) continue;
-      for (let m = toMin(f); m + vm <= toMin(t) && out.length < max; m += vm) {
+      for (let m = toMin(f); m + vm <= toMin(t) && out.length < max; m += step) {
         if (k === 0 && m < nowMin) continue;
-        if (busy.some(b => Math.abs(b - m) < vm)) continue;
+        if (busy.some(([s2, e2]) => m < e2 && m + vm > s2)) continue;
+        const civ = ohFor(cl, date); if (civ && !civ.some(([f2, t2]) => m >= f2 && m + vm <= t2)) continue;
         out.push({date, time: hhmm(m)});
       }
     }
@@ -1319,7 +1470,7 @@ $('cList').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'E
 // ---------- Agenda ----------
 function gcal(l){
   const s = l.visit.date.replace(/-/g, '') + 'T' + l.visit.time.replace(':', '') + '00';
-  const e = l.visit.date.replace(/-/g, '') + 'T' + hhmm(toMin(l.visit.time) + visitMin()).replace(':', '') + '00';
+  const e = l.visit.date.replace(/-/g, '') + 'T' + hhmm(toMin(l.visit.time) + durOf(l)).replace(':', '') + '00';
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Visita: ' + l.name)}&dates=${s}/${e}&ctz=Europe/Madrid&location=${encodeURIComponent(l.addr || `${l.lat},${l.lon}`)}&details=${encodeURIComponent([l.sec.join(', '), l.tel && 'Tel: ' + l.tel].filter(Boolean).join('\n'))}`;
 }
 function renderAgenda(){
@@ -1332,8 +1483,8 @@ function renderAgenda(){
       <button type="button" class="btn" data-day="${esc(d)}">Ruta de este día</button></div>
     <ul style="list-style:none;margin:0;padding:0">${ls.map(l => { const i = leads.indexOf(l), tel = firstTel(l.tel);
       return `<li class="it" style="grid-template-columns:64px minmax(0,1fr);cursor:default">
-        <div class="eta" style="text-align:left;font-size:18px">${esc(l.visit.time)}</div>
-        <div><div class="nm">${esc(l.name)}${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}</div>
+        <div class="eta" style="text-align:left;font-size:18px">${esc(l.visit.time)}<div class="ad" style="font-weight:400;font-size:13px">${durOf(l)} min</div></div>
+        <div><div class="nm">${esc(l.name)}${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${(() => { const iv = ohFor(l, l.visit.date), m = toMin(l.visit.time); return iv && !iv.some(([f, t]) => m >= f && m + durOf(l) <= t) ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora según su horario (${esc(fmtOH(l.oh))})</div>` : ''; })()}</div>
         <div class="acts">
           ${tel ? `<a class="tel" href="tel:${esc(tel.replace(/\s/g, ''))}">📞 ${esc(tel)}</a>` : ''}
           ${hasGeo(l) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
@@ -1387,15 +1538,15 @@ function planDays(startDate, stops){
     let wins = availFor(date);
     if (date === today) wins = wins.map(([f, t]) => [Math.max(f, nowMin), t]).filter(([f, t]) => t - f >= vm);
     if (!wins.length) continue;
-    const busy = leads.filter(l => l.visit && l.visit.date === date).map(l => [toMin(l.visit.time), toMin(l.visit.time) + vm]);
+    const busy = leads.filter(l => l.visit && l.visit.date === date).map(l => [toMin(l.visit.time), toMin(l.visit.time) + durOf(l)]);
     let cur = pos, t = wins[0][0], km = 0; const list = [];
     while (rem.length) {
       const cand = rem.map(l => ({l, d: dist(cur.lat, cur.lon, l.lat, l.lon)})).sort((a, b) => a.d - b.d).slice(0, 8);
       let pick = null;
-      for (const c of cand) { const a = fitIn(t + c.d * ROAD / KMH * 60, wins, busy, vm); if (a != null) { pick = {...c, a}; break; } }
+      for (const c of cand) { const iv = ohFor(c.l, date); const a = fitIn(t + c.d * ROAD / KMH * 60, iv ? intersect(wins, iv) : wins, busy, durOf(c.l)); if (a != null) { pick = {...c, a}; break; } }
       if (!pick) break;
       list.push({l: pick.l, arrive: pick.a, legKm: pick.d * ROAD, legMin: pick.d * ROAD / KMH * 60});
-      km += pick.d * ROAD; t = pick.a + vm; cur = pick.l; rem = rem.filter(x => x !== pick.l);
+      km += pick.d * ROAD; t = pick.a + durOf(pick.l); cur = pick.l; rem = rem.filter(x => x !== pick.l);
     }
     if (list.length) days.push({date, stops: list, km, from: list[0].arrive, to: t, busy: busy.length, booked: false});
   }
@@ -1420,7 +1571,7 @@ function renderPlan(){
   $('pSum').innerHTML = `${n} visitas en ${days.length} día${days.length > 1 ? 's' : ''} <small>hasta el ${esc(parseYmd(last).toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'}))}${left.length ? ` · ${left.length} no caben` : ''}</small>`;
   $('pDays').innerHTML = days.map((d, i) => `<button type="button" class="dcard" data-pd="${i}" aria-pressed="${i === planDay}">
       <b>${esc(parseYmd(d.date).toLocaleDateString('es-ES', {weekday: 'short', day: 'numeric', month: 'short'}))}</b>
-      <span class="n2">${d.stops.length}</span><small>visitas · ${Math.round(d.km)} km</small>
+      <span class="n2">${d.stops.length}</span><small>visita${d.stops.length > 1 ? 's' : ''} · ${Math.round(d.km)} km</small>
       <small>${hhmm(d.from)}–${hhmm(d.to)}</small>${d.booked ? '<small class="ok2">✓ en agenda</small>' : d.busy ? `<small>+${d.busy} cita${d.busy > 1 ? 's' : ''} ya puesta${d.busy > 1 ? 's' : ''}</small>` : ''}</button>`).join('');
   const d = days[planDay];
   $('pList').innerHTML = d.stops.map((s, i) => `<li><span class="num">${i + 1}</span>
@@ -1544,8 +1695,14 @@ function renderSheet(){
   <div class="blk"><h3>Estado</h3><div class="opts">${STAGES.map(s => `<button type="button" class="chip" data-stage="${esc(s)}" aria-pressed="${l.stage === s}">${esc(s)}</button>`).join('')}</div></div>
   <div class="blk"><h3>Interés</h3><div class="opts">${HEAT.map((h, i) => `<button type="button" class="chip" data-heat="${i}" aria-pressed="${l.heat !== '' && +l.heat === i}"><span class="heat h${i}" style="margin:0 6px 0 0"></span>${h}</button>`).join('')}</div></div>
 
+  <div class="blk"><h3>Horario del negocio</h3>
+    <div>${l.oh ? esc(fmtOH(l.oh)) : '<span class="ad">Desconocido: escríbelo abajo si lo sabes.</span>'}</div>${ohLine(l)}
+    <label class="fld" style="margin-top:6px">Editar horario<input type="text" id="shOH" value="${esc(ohEdit(l.oh))}" placeholder="L-V 09:00-14:00,17:00-20:00; S 10:00-14:00" autocomplete="off"></label>
+    <p class="ad" style="margin:4px 0 0" id="shOHmsg">Días: L M X J V S D. Varias franjas separadas por coma, varios grupos por punto y coma.</p></div>
+
   <div class="blk"><h3>Cita</h3>
     <div class="row" style="align-items:end"><input type="date" id="shD" value="${esc(l.visit?.date || '')}" aria-label="Día de la cita"><input type="time" id="shT" value="${esc(l.visit?.time || '')}" aria-label="Hora de la cita">
+    <label class="fld" style="flex:0 0 120px">Duración (min)<input type="number" data-f="dur" value="${esc(l.dur || '')}" placeholder="${visitMin()}" min="5" max="480" step="5" inputmode="numeric"></label>
     <button type="button" class="btn" data-a="free" style="flex:0 0 auto">Hueco libre</button><button type="button" class="btn pri" data-a="visit" style="flex:0 0 auto">Guardar cita</button>
     ${l.visit ? '<button type="button" class="btn" data-a="unvisit" style="flex:0 0 auto">Anular</button>' : ''}</div></div>
 
@@ -1593,7 +1750,7 @@ $('sheet').addEventListener('click', async e => {
   if (ds.res) { regRes = regRes === ds.res ? '' : ds.res; document.querySelectorAll('#regBox [data-res]').forEach(x => x.setAttribute('aria-pressed', x.dataset.res === regRes)); return; }
   switch (ds.a) {
     case 'close': return closeSheet();
-    case 'free': { const s = freeSlots(1)[0]; if (!s) return toast('Sin huecos en tus horarios'); $('shD').value = s.date; $('shT').value = s.time; return; }
+    case 'free': { const s = freeSlots(1, l)[0]; if (!s) return toast('Sin huecos en tus horarios con el negocio abierto'); $('shD').value = s.date; $('shT').value = s.time; return; }
     case 'visit': { if (!$('shD').value || !$('shT').value) return toast('Pon día y hora'); setVisit(l, $('shD').value, $('shT').value); saveLeads(); toast('Cita guardada en la Agenda'); return renderSheet(); }
     case 'unvisit': l.visit = null; if (l.status === 'agendada') l.status = 'pendiente'; saveLeads(); toast('Cita anulada'); return renderSheet();
     case 'saveReg': return saveReg(l);
@@ -1612,6 +1769,14 @@ $('sheet').addEventListener('click', async e => {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Toca otra vez para borrar definitivamente'; return; }
       vSel.delete(l.k); saveSel(); leads.splice(cur, 1); saveLeads(); toast('Cliente borrado'); return closeSheet();
   }
+});
+$('sheet').addEventListener('change', e => {
+  if (e.target.id !== 'shOH') return;
+  const l = leads[cur], v = e.target.value.trim();
+  if (!v) { l.oh = null; saveLeads(); return renderSheet(); }
+  const oh = parseOH(v);
+  if (!oh) { $('shOHmsg').innerHTML = '<span style="color:#ff8fb0">No lo entiendo. Ejemplo: L-V 09:00-14:00,17:00-20:00; S 10:00-14:00</span>'; return; }
+  l.oh = oh; saveLeads(); toast('Horario guardado'); renderSheet();
 });
 $('sheet').addEventListener('input', e => {
   const f = e.target.dataset?.f; if (!f) return;
@@ -1664,6 +1829,13 @@ $('kRestore').addEventListener('change', async e => {
     toast(`Copia restaurada: ${d.datos['il-leads'].length} clientes`); setTimeout(() => location.reload(), 900);
   } catch (err) { toast('Ese archivo no es una copia de Infinite Leads'); }
   e.target.value = '';
+});
+$('kWipe').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `¿Seguro? Se borrarán ${leads.length} clientes, sus notas y citas. Toca otra vez`; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Borrar todos los clientes y empezar de cero'; }, 5000); return; }
+  leads.length = 0; vSel.clear(); saveSel(); saveLeads(); plan = null; $('pOut').hidden = true; $('rOut').hidden = true;
+  b.dataset.sure = ''; b.textContent = 'Borrar todos los clientes y empezar de cero';
+  renderAll(); renderClients(); if (results.length) showResults(); toast('Listo: empiezas de cero');
 });
 $('kCsv').addEventListener('click', () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
