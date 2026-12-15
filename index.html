@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v3</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v4</small></p>
 </header>
 
 <section class="card" aria-labelledby="t1">
@@ -93,34 +93,80 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 
 <style>
 #results[hidden]{display:none}
-#map{height:min(55vh,420px);border-radius:12px;margin-top:4px;background:#0e2040}
-.rhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-.big{font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1}
+#map{height:min(45vh,380px);border-radius:12px;margin-top:8px;background:#0e2040}
+.big{font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1;margin:10px 0 0}
 .big small{font-size:16px;font-weight:400;color:var(--mute)}
-.filters{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}
 .filters .chip{flex:none}
-#list{list-style:none;margin:8px 0 0;padding:0}
-#list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
-.nm{font-weight:700;font-size:17px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.tools select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 10px;font-size:16px}
+.tools2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tools2 .chip{flex:none}
+#list{list-style:none;margin:10px 0 0;padding:0}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:12px 8px;border-top:1px solid var(--line);border-radius:12px;cursor:pointer}
+.it.on{background:#1b3566;border-top-color:transparent;box-shadow:inset 0 0 0 2px var(--acc)}
+.ck{width:30px;height:30px;margin:4px 7px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;font-weight:900;color:var(--acc-ink);font-size:18px}
+.it.on .ck{background:var(--acc);border-color:var(--acc)}
+.nm{font-weight:700;font-size:17px;line-height:1.25}
 .sec{color:var(--acc);font-size:14px}
 .ad{color:var(--mute);font-size:14px}
-.km{font-weight:800;text-align:right;white-space:nowrap}
-.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.acts a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.km{font-weight:800;white-space:nowrap;padding-top:2px}
+.acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts a{min-height:38px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
 .acts a.tel{background:var(--acc);color:var(--acc-ink);border:0;font-weight:700}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#0e2040;color:var(--mute);margin-left:6px;vertical-align:2px}
+#more{width:100%;margin-top:10px}
+#more[hidden],#pick[hidden],#leadsBox[hidden]{display:none}
 .note{color:var(--mute);font-size:13px;margin-top:12px}
+#pick{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#06101f;border-top:2px solid var(--acc);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#pick .in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#pick b{font-size:18px;flex:1 1 120px}
+#pick .btn{flex:0 0 auto}
+body.picking .go{display:none}
+body.picking{padding-bottom:90px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);font-weight:800;padding:10px 18px;border-radius:999px;z-index:1100;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
 </style>
 <section class="card" id="results" hidden aria-labelledby="t3">
-  <div class="rhead">
-    <h2 id="t3" style="margin:0"><span class="n">3</span>Empresas encontradas</h2>
-    <button class="btn" type="button" id="csv">Descargar lista (CSV)</button>
-  </div>
+  <h2 id="t3" style="margin:0"><span class="n">3</span>Elige tus empresas</h2>
   <p class="big" id="total"></p>
   <div id="map"></div>
-  <div class="filters" id="filters"></div>
+  <div class="filters" id="filters" aria-label="Filtrar por sector"></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Buscar por nombre o calle" autocomplete="off">
+    <select id="sort" aria-label="Ordenar">
+      <option value="km">Más cercanas</option>
+      <option value="tel">Con teléfono primero</option>
+      <option value="az">Nombre A-Z</option>
+    </select>
+  </div>
+  <div class="tools2">
+    <button type="button" class="chip" id="onlyTel" aria-pressed="false">Solo con teléfono</button>
+    <button type="button" class="chip" id="selAll">Marcar todas las visibles</button>
+    <button type="button" class="chip" id="selNone">Desmarcar todas</button>
+  </div>
   <ul id="list"></ul>
-  <p class="note">Datos de OpenStreetMap. Puede faltar alguna empresa o su teléfono.</p>
+  <button type="button" class="btn" id="more" hidden>Ver más</button>
+  <p class="note">Toca una empresa para marcarla. Datos de OpenStreetMap: puede faltar alguna empresa o su teléfono.</p>
 </section>
+
+<section class="card" id="leadsBox" hidden aria-labelledby="t4">
+  <h2 id="t4"><span class="n">4</span>Mis leads guardados <span class="badge" id="leadsN"></span></h2>
+  <div class="row" style="margin-bottom:6px">
+    <button type="button" class="btn" id="leadsCsv">Descargar (CSV)</button>
+    <button type="button" class="btn" id="leadsClear">Vaciar lista</button>
+  </div>
+  <ul id="leadsList" style="list-style:none;margin:0;padding:0"></ul>
+</section>
+
+<div id="pick" hidden>
+  <div class="in">
+    <b id="pickN"></b>
+    <button type="button" class="btn" id="pickCsv">Descargar</button>
+    <button type="button" class="btn pri" id="pickSave">Guardar en Mis leads</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -129,7 +175,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 // ---------- Sectores: nombre, grupo y etiquetas de OpenStreetMap ----------
 const G = {
   'Hostelería y turismo': [
-    ['Restaurantes','amenity=restaurant'],['Bares y pubs','amenity=bar|amenity=pub'],['Cafeterías','amenity=cafe'],
+    ['Restaurantes','amenity=restaurant|amenity=food_court'],['Bares y pubs','amenity=bar|amenity=pub|amenity=biergarten'],['Cafeterías','amenity=cafe'],
     ['Comida rápida','amenity=fast_food'],['Heladerías','amenity=ice_cream'],['Discotecas','amenity=nightclub'],
     ['Hoteles','tourism=hotel'],['Hostales y pensiones','tourism=guest_house|tourism=hostel'],
     ['Apartamentos turísticos','tourism=apartment|tourism=chalet'],['Campings','tourism=camp_site'],
@@ -379,84 +425,188 @@ $('search').addEventListener('click', async () => {
       hours: t.opening_hours || ''
     });
   }
+  results.forEach(x => x.k = keyOf(x));
   results.sort((a,b) => a.km - b.km);
-  activeFilter = null;
+  activeFilter = null; picked.clear(); shown = PAGE; $('q').value = '';
   status(results.length ? '' : 'No hay empresas con nombre en ese radio. Amplía el radio o añade sectores.');
-  showResults();
+  showResults(true);
+  $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
 });
 
 function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 
-// ---------- Resultados ----------
-function showResults(){
+// ---------- Resultados: elegir empresas ----------
+const PAGE = 60;
+let picked = new Set(), shown = PAGE, onlyTel = false, markers = new Map();
+let leads = store.get('il-leads') || [];
+const keyOf = x => `${x.name}|${x.lat.toFixed(5)}|${x.lon.toFixed(5)}`;
+const firstTel = t => (t || '').split(/[;,]/)[0].trim();
+const fmtKm = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+
+function visible(){
+  const q = norm($('q').value);
+  let list = results.filter(x =>
+    (!activeFilter || x.sec.includes(activeFilter)) &&
+    (!onlyTel || x.tel) &&
+    (!q || norm(x.name + ' ' + x.addr).includes(q)));
+  const s = $('sort').value;
+  if (s === 'az') list = [...list].sort((a,b) => a.name.localeCompare(b.name, 'es'));
+  if (s === 'tel') list = [...list].sort((a,b) => (!!b.tel - !!a.tel) || a.km - b.km);
+  return list;
+}
+function itemHTML(x){
+  const tel = firstTel(x.tel);
+  const web = x.web && (/^https?:/.test(x.web) ? x.web : 'https://' + x.web);
+  const on = picked.has(x.k);
+  const saved = leads.some(l => l.k === x.k);
+  return `<li class="it${on?' on':''}" data-k="${esc(x.k)}" role="checkbox" aria-checked="${on}" tabindex="0">
+    <span class="ck" aria-hidden="true">${on?'✓':''}</span>
+    <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">guardada</span>':''}</div>
+      <div class="sec">${esc(x.sec.join(' · '))}</div>
+      ${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}</div>
+    <div class="km">${fmtKm(x.km)}</div>
+    <div class="acts">
+      ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
+      <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Cómo llegar</a>
+      <a href="https://www.google.com/search?q=${encodeURIComponent(x.name+' '+(x.addr||''))}" target="_blank" rel="noopener">Google</a>
+      ${web?`<a href="${esc(web)}" target="_blank" rel="noopener">Web</a>`:''}
+    </div></li>`;
+}
+function showResults(resetMap){
   $('results').hidden = false;
-  const list = activeFilter ? results.filter(x => x.sec.includes(activeFilter)) : results;
+  const list = visible();
   const withTel = list.filter(x => x.tel).length;
-  $('total').innerHTML = `${list.length} <small>empresas · ${withTel} con teléfono · radio ${esc($('rad').value)} km</small>`;
+  $('total').innerHTML = `${list.length} <small>empresas · ${withTel} con teléfono · ${picked.size} marcadas</small>`;
 
   const counts = {};
   results.forEach(x => x.sec.forEach(s => counts[s] = (counts[s]||0) + 1));
   $('filters').innerHTML = `<button type="button" class="chip" data-f="" aria-pressed="${!activeFilter}">Todas (${results.length})</button>` +
     Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([s,n]) => `<button type="button" class="chip" data-f="${esc(s)}" aria-pressed="${activeFilter===s}">${esc(s)} (${n})</button>`).join('');
+  $('onlyTel').setAttribute('aria-pressed', onlyTel);
+  $('selAll').textContent = `Marcar todas las visibles (${list.length})`;
 
-  $('list').innerHTML = list.slice(0, 400).map((x,i) => {
-    const tel = x.tel.split(/[;,]/)[0].trim();
-    const web = x.web && (/^https?:/.test(x.web) ? x.web : 'https://' + x.web);
-    return `<li>
-      <div><div class="nm">${esc(x.name)}</div><div class="sec">${esc(x.sec.join(' · '))}</div>${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}${x.hours?`<div class="ad">🕑 ${esc(x.hours)}</div>`:''}</div>
-      <div class="km">${x.km<1?Math.round(x.km*1000)+' m':x.km.toFixed(1)+' km'}</div>
-      <div class="acts">
-        ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
-        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Cómo llegar</a>
-        <a href="https://www.google.com/search?q=${encodeURIComponent(x.name+' '+(x.addr||''))}" target="_blank" rel="noopener">Buscar en Google</a>
-        ${web?`<a href="${esc(web)}" target="_blank" rel="noopener">Web</a>`:''}
-        ${x.mail?`<a href="mailto:${esc(x.mail)}">Email</a>`:''}
-      </div></li>`;
-  }).join('') + (list.length > 400 ? `<li><div class="ad">Mostrando las 400 más cercanas. Filtra por sector o reduce el radio.</div></li>` : '');
-
-  drawMap(list);
+  $('list').innerHTML = list.slice(0, shown).map(itemHTML).join('') ||
+    '<li class="ad" style="padding:12px 0">Ninguna empresa con estos filtros.</li>';
+  $('more').hidden = list.length <= shown;
+  $('more').textContent = `Ver más (${list.length - shown} restantes)`;
+  drawMap(list, resetMap);
+  updatePick();
 }
+function updatePick(){
+  const n = picked.size;
+  $('pick').hidden = !n;
+  document.body.classList.toggle('picking', !!n);
+  $('pickN').textContent = `${n} marcada${n===1?'':'s'}`;
+}
+function toggle(k){
+  picked.has(k) ? picked.delete(k) : picked.add(k);
+  const li = $('list').querySelector(`li[data-k="${CSS.escape(k)}"]`);
+  if (li) { const on = picked.has(k); li.classList.toggle('on', on); li.setAttribute('aria-checked', on); li.querySelector('.ck').textContent = on ? '✓' : ''; }
+  const m = markers.get(k); if (m) m.setStyle(markerStyle(results.find(x => x.k === k)));
+  const list = visible();
+  $('total').innerHTML = `${list.length} <small>empresas · ${list.filter(x=>x.tel).length} con teléfono · ${picked.size} marcadas</small>`;
+  updatePick();
+}
+$('list').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const li = e.target.closest('li[data-k]'); if (li) toggle(li.dataset.k);
+});
+$('list').addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('li[data-k]')) { e.preventDefault(); toggle(e.target.dataset.k); }
+});
 $('filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  activeFilter = b.dataset.f || null; showResults();
+  activeFilter = b.dataset.f || null; shown = PAGE; showResults();
 });
+$('q').addEventListener('input', () => { shown = PAGE; showResults(); });
+$('sort').addEventListener('change', () => { shown = PAGE; showResults(); });
+$('onlyTel').addEventListener('click', () => { onlyTel = !onlyTel; shown = PAGE; showResults(); });
+$('selAll').addEventListener('click', () => { visible().forEach(x => picked.add(x.k)); showResults(); });
+$('selNone').addEventListener('click', () => { picked.clear(); showResults(); });
+$('more').addEventListener('click', () => { shown += PAGE; showResults(); });
 
-function drawMap(list){
+// ---------- Mapa ----------
+function markerStyle(x){
+  const on = x && picked.has(x.k);
+  return {radius: on ? 9 : 7, color: on ? '#0b1a33' : '#fff', weight: 2, fillColor: on ? '#c6ff3d' : (x && x.tel ? '#ff5c8a' : '#5b8def'), fillOpacity: 1};
+}
+function drawMap(list, reset){
   if (typeof L === 'undefined') { $('map').textContent = 'No se pudo cargar el mapa.'; return; }
   if (!map) {
     map = L.map('map', {zoomControl: true});
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
     layer = L.layerGroup().addTo(map);
+    map.getContainer().addEventListener('click', e => {
+      const b = e.target.closest('.pk'); if (!b) return;
+      toggle(b.dataset.k); map.closePopup();
+    });
   }
-  layer.clearLayers();
+  layer.clearLayers(); markers.clear();
   const r = parseFloat($('rad').value) * 1000;
   const circle = L.circle([pos.lat, pos.lon], {radius: r, color: '#c6ff3d', weight: 2, fillOpacity: .06}).addTo(layer);
-  L.circleMarker([pos.lat, pos.lon], {radius: 9, color: '#0b1a33', weight: 3, fillColor: '#c6ff3d', fillOpacity: 1}).bindPopup('Estás aquí').addTo(layer);
-  list.slice(0, 400).forEach(x => {
-    L.circleMarker([x.lat, x.lon], {radius: 7, color: '#fff', weight: 2, fillColor: x.tel ? '#ff5c8a' : '#5b8def', fillOpacity: 1})
-      .bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.sec.join(' · '))}${x.tel?`<br><a href="tel:${esc(x.tel.split(/[;,]/)[0].replace(/\s/g,''))}">${esc(x.tel)}</a>`:''}`)
+  L.circleMarker([pos.lat, pos.lon], {radius: 9, color: '#0b1a33', weight: 3, fillColor: '#ffffff', fillOpacity: 1}).bindPopup('Estás aquí').addTo(layer);
+  list.slice(0, 500).forEach(x => {
+    const tel = firstTel(x.tel);
+    const m = L.circleMarker([x.lat, x.lon], markerStyle(x))
+      .bindPopup(() => `<b>${esc(x.name)}</b><br>${esc(x.sec.join(' · '))} · ${fmtKm(x.km)}${tel?`<br><a href="tel:${esc(tel.replace(/\s/g,''))}">${esc(tel)}</a>`:''}<br><button type="button" class="pk" data-k="${esc(x.k)}" style="margin-top:6px;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:#c6ff3d;font-weight:700">${picked.has(x.k)?'Desmarcar':'Marcar'}</button>`)
       .addTo(layer);
+    markers.set(x.k, m);
   });
-  map.fitBounds(circle.getBounds(), {padding: [10,10]});
+  if (reset) map.fitBounds(circle.getBounds(), {padding: [10,10]});
   setTimeout(() => map.invalidateSize(), 50);
 }
 
+// ---------- Mis leads ----------
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+function renderLeads(){
+  $('leadsBox').hidden = !leads.length;
+  $('leadsN').textContent = leads.length;
+  $('leadsList').innerHTML = leads.map((x, i) => {
+    const tel = firstTel(x.tel);
+    return `<li class="it" style="grid-template-columns:minmax(0,1fr) auto;cursor:default">
+      <div><div class="nm">${esc(x.name)}</div><div class="sec">${esc(x.sec.join(' · '))}</div>${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}</div>
+      <button type="button" class="chip" data-del="${i}" aria-label="Quitar ${esc(x.name)}">Quitar</button>
+      <div class="acts" style="grid-column:1/-1">
+        ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Cómo llegar</a>
+      </div></li>`;
+  }).join('');
+}
+$('pickSave').addEventListener('click', () => {
+  const have = new Set(leads.map(l => l.k)); let added = 0;
+  results.filter(x => picked.has(x.k) && !have.has(x.k)).forEach(x => { leads.push({...x, savedAt: new Date().toLocaleString('es-ES')}); added++; });
+  store.set('il-leads', leads);
+  toast(added ? `${added} guardada${added===1?'':'s'} en Mis leads` : 'Ya estaban guardadas');
+  picked.clear(); showResults(); renderLeads();
+});
+$('leadsList').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  leads.splice(+b.dataset.del, 1); store.set('il-leads', leads); renderLeads(); if (results.length) showResults();
+});
+$('leadsClear').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Toca otra vez para vaciar'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Vaciar lista'; }, 3000); return; }
+  leads = []; store.set('il-leads', leads); b.dataset.sure = ''; b.textContent = 'Vaciar lista'; renderLeads(); if (results.length) showResults();
+});
+
 // ---------- Exportar ----------
-$('csv').addEventListener('click', () => {
-  const list = activeFilter ? results.filter(x => x.sec.includes(activeFilter)) : results;
+function downloadCsv(list, name){
   const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
   const rows = [['Empresa','Sector','Dirección','Teléfono','Email','Web','Distancia (km)','Latitud','Longitud']]
     .concat(list.map(x => [x.name, x.sec.join(' / '), x.addr, x.tel, x.mail, x.web, x.km.toFixed(2), x.lat, x.lon]));
   const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(';')).join('\n')], {type: 'text/csv;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `empresas-${new Date().toLocaleDateString('es-ES').replace(/\//g,'-')}.csv`;
+  a.download = `${name}-${new Date().toLocaleDateString('es-ES').replace(/\//g,'-')}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
-});
+}
+$('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => picked.has(x.k)), 'empresas-marcadas'));
+$('leadsCsv').addEventListener('click', () => downloadCsv(leads, 'mis-leads'));
 
 // ---------- Inicio ----------
 const savedRad = store.get('il-rad'); if (savedRad) { $('rad').value = savedRad; $('radOut').textContent = `${savedRad} km`; }
 renderGroups();
+renderLeads();
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
 </script>
