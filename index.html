@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v5</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v6</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -263,10 +263,10 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
 
 <section class="card" aria-labelledby="tl2">
   <h2 id="tl2"><span class="n">2</span>Cuándo puede darte citas</h2>
-  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos dentro de estos horarios y que no choquen con citas ya puestas. Cada cita dura lo que marques en «Minutos por visita» (<span id="aMin">30</span> min).</p>
-  <div id="avail"></div>
+  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos de tu horario de visitas, sin chocar con citas ya puestas. El horario se cambia en la Agenda.</p>
+  <a href="#agenda" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">Cambiar mis horarios en la Agenda</a>
   <h3 style="font-size:16px;margin:14px 0 0">Próximos huecos libres</h3>
-  <div class="slots" id="slots"></div>
+  <div class="slots" id="slotsC"></div>
 </section>
 
 <section class="card" aria-labelledby="tl3">
@@ -279,6 +279,26 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
 </main>
 
 <main id="v-agenda" class="view" hidden>
+<section class="card" aria-labelledby="th">
+  <h2 id="th">Mis horarios para visitas</h2>
+  <p class="ad" style="margin-top:0">Marca los días que visitas y tus franjas de mañana y tarde. Cada visita dura <span id="aMin">30</span> min (se cambia en Visitas → «Minutos por visita»).</p>
+  <div id="avail"></div>
+  <h3 style="font-size:16px;margin:16px 0 4px">Días sueltos</h3>
+  <p class="ad" style="margin:0 0 8px">Festivos, días libres o un día con horario distinto al habitual.</p>
+  <div class="grid3" style="align-items:end">
+    <label>Día<input type="date" id="xDate"></label>
+    <label>Ese día<select id="xType" class="inp"><option value="off">No disponible</option><option value="on">Horario especial</option></select></label>
+  </div>
+  <div class="row" id="xHours" hidden style="margin-bottom:10px">
+    <div class="pair"><input type="time" id="xF1" value="09:00" aria-label="Mañana desde">–<input type="time" id="xT1" value="14:00" aria-label="Mañana hasta"></div>
+    <div class="pair"><input type="time" id="xF2" value="" aria-label="Tarde desde">–<input type="time" id="xT2" value="" aria-label="Tarde hasta"></div>
+  </div>
+  <button type="button" class="btn" id="xAdd">Añadir día suelto</button>
+  <ul id="xList" style="list-style:none;margin:8px 0 0;padding:0"></ul>
+  <h3 style="font-size:16px;margin:16px 0 0">Próximos huecos libres</h3>
+  <div class="slots" id="slots"></div>
+</section>
+
 <section class="card" aria-labelledby="ta">
   <h2 id="ta">Agenda de visitas</h2>
   <p class="ad" id="aEmpty">No hay visitas agendadas. Agenda una desde <b>Visitas</b> (botón «Agendar») o pasa una ruta entera a la agenda.</p>
@@ -725,7 +745,7 @@ function route(){
   if (v === 'buscar' && map) setTimeout(() => map.invalidateSize(), 50);
   if (v === 'visitas' && rmap) setTimeout(() => rmap.invalidateSize(), 50);
   if (v === 'llamadas') renderCalls();
-  if (v === 'agenda') renderAgenda();
+  if (v === 'agenda') { renderAgenda(); renderAvail(); renderExc(); }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
@@ -902,6 +922,7 @@ let tIdx = store.get('il-tIdx') || 0; if (!tpls[tIdx]) tIdx = 0;
 const DEF_AV = {1:[1,'09:00','14:00','16:00','19:00'],2:[1,'09:00','14:00','16:00','19:00'],3:[1,'09:00','14:00','16:00','19:00'],4:[1,'09:00','14:00','16:00','19:00'],5:[1,'09:00','14:00','',''],6:[0,'10:00','13:00','',''],0:[0,'','','','']};
 let avail = store.get('il-avail') || DEF_AV;
 let cSel = new Set(store.get('il-csel') || []);
+let exc = store.get('il-exc') || [];
 $('tWho').value = store.get('il-who') || 'Edu Pons';
 $('tVoice').value = store.get('il-voice') || 'Lucía · mujer, cercana';
 
@@ -947,9 +968,11 @@ $('avail').addEventListener('change', e => {
 function freeSlots(max){
   const out = [], vm = visitMin(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes() + 60;
   for (let k = 0; k < 21 && out.length < max; k++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), a = avail[day.getDay()];
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), date = ymd(day);
+    const x = exc.find(e => e.date === date);
+    const a = x ? (x.type === 'off' ? null : [1, x.f1, x.t1, x.f2, x.t2]) : avail[day.getDay()];
     if (!a || !a[0]) continue;
-    const date = ymd(day), busy = leads.filter(l => l.visit && l.visit.date === date).map(l => toMin(l.visit.time));
+    const busy = leads.filter(l => l.visit && l.visit.date === date).map(l => toMin(l.visit.time));
     for (const [f, t] of [[a[1], a[2]], [a[3], a[4]]]) {
       if (!f || !t) continue;
       for (let m = toMin(f); m + vm <= toMin(t) && out.length < max; m += vm) {
@@ -962,9 +985,26 @@ function freeSlots(max){
   return out;
 }
 function renderSlots(){
-  const s = freeSlots(10);
-  $('slots').innerHTML = s.length ? s.map(x => `<span>${esc(DIAS[parseYmd(x.date).getDay()])} ${parseYmd(x.date).getDate()} · ${x.time}</span>`).join('') : '<span>Sin huecos: activa algún día</span>';
+  const s = freeSlots(12);
+  const html = s.length ? s.map(x => `<span>${esc(DIAS[parseYmd(x.date).getDay()])} ${parseYmd(x.date).getDate()} · ${x.time}</span>`).join('') : '<span>Sin huecos: activa algún día en tus horarios</span>';
+  $('slots').innerHTML = html; $('slotsC').innerHTML = html;
 }
+function renderExc(){
+  const today = ymd(new Date());
+  exc = exc.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  $('xList').innerHTML = exc.map((e, i) => `<li class="day" style="grid-template-columns:minmax(0,1fr) auto">
+    <div><b style="text-transform:capitalize">${esc(fmtDay(e.date))}</b><div class="ad">${e.type === 'off' ? 'No disponible' : `Horario especial: ${esc([e.f1 && e.t1 && e.f1 + '–' + e.t1, e.f2 && e.t2 && e.f2 + '–' + e.t2].filter(Boolean).join(' y '))}`}</div></div>
+    <button type="button" class="chip" data-xdel="${i}">Quitar</button></li>`).join('');
+}
+$('xType').addEventListener('change', () => $('xHours').hidden = $('xType').value !== 'on');
+$('xAdd').addEventListener('click', () => {
+  const date = $('xDate').value; if (!date) return toast('Elige el día');
+  const e = {date, type: $('xType').value, f1: $('xF1').value, t1: $('xT1').value, f2: $('xF2').value, t2: $('xT2').value};
+  if (e.type === 'on' && !(e.f1 && e.t1) && !(e.f2 && e.t2)) return toast('Pon al menos una franja de horas');
+  exc = exc.filter(x => x.date !== date).concat(e); store.set('il-exc', exc);
+  renderExc(); renderSlots(); toast('Día guardado');
+});
+$('xList').addEventListener('click', e => { const b = e.target.closest('[data-xdel]'); if (!b) return; exc.splice(+b.dataset.xdel, 1); store.set('il-exc', exc); renderExc(); renderSlots(); });
 function renderCalls(){
   renderAvail();
   const withTel = leads.filter(l => l.tel && l.status !== 'visitada'), noTel = leads.length - leads.filter(l => l.tel).length;
@@ -1025,7 +1065,7 @@ function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidde
 function initApp(){
   ['rStart','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v) $(id).value = v; });
   $('rBack').checked = !!store.get('il-rBack');
-  renderTpl(); renderAll(); route();
+  renderTpl(); renderAvail(); renderExc(); renderAll(); route();
 }
 
 // ---------- Exportar ----------
