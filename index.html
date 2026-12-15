@@ -41,8 +41,9 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v4</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v5</small></p>
 </header>
+<main id="v-buscar" class="view">
 
 <section class="card" aria-labelledby="t1">
   <h2 id="t1"><span class="n">1</span>Tu ubicación</h2>
@@ -150,23 +151,156 @@ body.picking{padding-bottom:90px}
   <p class="note">Toca una empresa para marcarla. Datos de OpenStreetMap: puede faltar alguna empresa o su teléfono.</p>
 </section>
 
-<section class="card" id="leadsBox" hidden aria-labelledby="t4">
-  <h2 id="t4"><span class="n">4</span>Mis leads guardados <span class="badge" id="leadsN"></span></h2>
-  <div class="row" style="margin-bottom:6px">
-    <button type="button" class="btn" id="leadsCsv">Descargar (CSV)</button>
-    <button type="button" class="btn" id="leadsClear">Vaciar lista</button>
+</main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#06101f;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;gap:2px}
+nav.tabs a span{font-size:20px;line-height:1}
+nav.tabs a[aria-current=page]{color:var(--acc)}
+nav.tabs a b{background:var(--acc);color:var(--acc-ink);border-radius:999px;font-size:11px;padding:0 6px;margin-left:2px}
+body{padding-bottom:76px}
+.go{bottom:60px}
+body.picking{padding-bottom:150px}
+#pick{bottom:60px}
+.view[hidden]{display:none}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.grid3 label,.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input[type=time],input[type=date],input[type=number],select.inp,textarea{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 12px;font-size:16px;width:100%;color-scheme:dark}
+textarea{padding:12px;min-height:180px;line-height:1.45;font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}
+.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.wide{width:100%}
+#rmap{height:min(50vh,400px);border-radius:12px;margin-top:10px;background:#0e2040}
+#rList{list-style:none;margin:10px 0 0;padding:0;counter-reset:s}
+#rList li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+#rList li.out{opacity:.5}
+.num{width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-weight:800}
+.out .num{background:var(--mute)}
+.eta{font-weight:800;text-align:right}
+.leg{grid-column:2/-1;color:var(--mute);font-size:13px}
+.pin{background:var(--acc);color:var(--acc-ink);border:2px solid #0b1a33;border-radius:50%;width:26px!important;height:26px!important;display:grid;place-items:center;font:800 13px/1 "Hanken Grotesk",sans-serif}
+.pin.me{background:#fff}
+.sched{grid-column:2/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
+.sched[hidden]{display:none}
+.st{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px;font-weight:700}
+.st.ag{background:var(--acc);color:var(--acc-ink)}
+.st.ok{background:#5b8def;color:#fff}
+.warnbox{border-color:#ff5c8a}
+.warnbox b{color:#ff8fb0}
+.day{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.day .dn{font-weight:800}
+.day.off input[type=time]{opacity:.35}
+.pair{display:flex;gap:4px;align-items:center}
+.pair input{padding:0 6px;min-width:0}
+pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px;font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;margin:8px 0 0}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.slots span{background:#0e2040;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px}
+.dayh{margin:16px 0 4px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dayh .btn{min-height:40px;font-size:14px}
+</style>
+
+<main id="v-visitas" class="view" hidden>
+<section class="card" aria-labelledby="tv">
+  <h2 id="tv">Próximas visitas <span class="badge" id="vN">0</span></h2>
+  <p class="ad" id="vEmpty">Aún no hay empresas. Márcalas en <b>Buscar</b> y pulsa «Añadir a Próximas visitas».</p>
+  <div class="tools2" id="vTools">
+    <button type="button" class="chip" id="vAll">Marcar todas para la ruta</button>
+    <button type="button" class="chip" id="vNone">Ninguna</button>
+    <button type="button" class="chip" id="vCsv">Descargar (CSV)</button>
   </div>
-  <ul id="leadsList" style="list-style:none;margin:0;padding:0"></ul>
+  <ul id="vList" style="list-style:none;margin:10px 0 0;padding:0"></ul>
 </section>
+
+<section class="card" aria-labelledby="tr">
+  <h2 id="tr">Ruta más rápida</h2>
+  <div class="grid3">
+    <label>Salida<input type="time" id="rStart" value="09:00"></label>
+    <label>Minutos por visita<input type="number" id="rMin" value="30" min="5" max="240" step="5" inputmode="numeric"></label>
+    <label>Fin de jornada<input type="time" id="rEnd" value="19:00"></label>
+  </div>
+  <label class="sw"><input type="checkbox" id="rBack"> Volver al punto de salida al terminar</label>
+  <button type="button" class="btn pri wide" id="rGo">Crear ruta</button>
+  <div id="rStatus" class="ad" role="status" style="margin-top:8px"></div>
+  <div id="rOut" hidden>
+    <p class="big" id="rSum"></p>
+    <div id="rmap"></div>
+    <ol id="rList"></ol>
+    <div class="row" id="rLinks" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px;align-items:end">
+      <label class="fld">Agendar esta ruta el día<input type="date" id="rDate"></label>
+      <button type="button" class="btn" id="rBook" style="flex:0 0 auto">Pasar a la agenda</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<main id="v-llamadas" class="view" hidden>
+<section class="card warnbox" aria-labelledby="tl">
+  <h2 id="tl">Llamadas con IA</h2>
+  <p style="margin:0">Proveedor de llamadas: <b>sin conectar</b>. Aquí preparas la plantilla, la voz, tus horarios y a quién llamar. Cuando conectemos el servicio de voz, el botón de abajo lanzará las llamadas y las citas aceptadas entrarán solas en tu Agenda.</p>
+</section>
+
+<section class="card" aria-labelledby="tl1">
+  <h2 id="tl1"><span class="n">1</span>Plantilla de la llamada</h2>
+  <div class="row">
+    <select id="tSel" class="inp" aria-label="Plantilla"></select>
+    <button type="button" class="btn" id="tNew" style="flex:0 0 auto">Nueva</button>
+    <button type="button" class="btn" id="tDel" style="flex:0 0 auto">Borrar</button>
+  </div>
+  <div class="grid3" style="margin-top:10px">
+    <label>Nombre de la plantilla<input type="text" id="tName"></label>
+    <label>Llama en nombre de<input type="text" id="tWho"></label>
+    <label>Voz del bot<select id="tVoice" class="inp">
+      <option>Lucía · mujer, cercana</option><option>Carlos · hombre, profesional</option>
+      <option>Marta · mujer, enérgica</option><option>Javier · hombre, tranquilo</option></select></label>
+  </div>
+  <label class="fld">Instrucciones para el bot<textarea id="tPrompt"></textarea></label>
+  <p class="ad">Puedes usar {empresa}, {sector}, {zona} y {comercial}: se rellenan solos en cada llamada.</p>
+  <button type="button" class="btn" id="tPrevBtn">Ver cómo queda con la primera empresa</button>
+  <pre class="prev" id="tPrev" hidden></pre>
+</section>
+
+<section class="card" aria-labelledby="tl2">
+  <h2 id="tl2"><span class="n">2</span>Cuándo puede darte citas</h2>
+  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos dentro de estos horarios y que no choquen con citas ya puestas. Cada cita dura lo que marques en «Minutos por visita» (<span id="aMin">30</span> min).</p>
+  <div id="avail"></div>
+  <h3 style="font-size:16px;margin:14px 0 0">Próximos huecos libres</h3>
+  <div class="slots" id="slots"></div>
+</section>
+
+<section class="card" aria-labelledby="tl3">
+  <h2 id="tl3"><span class="n">3</span>A quién llamar</h2>
+  <p class="ad" style="margin-top:0" id="cInfo"></p>
+  <ul id="cList" style="list-style:none;margin:0;padding:0"></ul>
+  <button type="button" class="btn pri wide" id="cGo" disabled style="margin-top:12px">Lanzar llamadas</button>
+  <p class="ad">Se activará cuando conectemos el proveedor de llamadas.</p>
+</section>
+</main>
+
+<main id="v-agenda" class="view" hidden>
+<section class="card" aria-labelledby="ta">
+  <h2 id="ta">Agenda de visitas</h2>
+  <p class="ad" id="aEmpty">No hay visitas agendadas. Agenda una desde <b>Visitas</b> (botón «Agendar») o pasa una ruta entera a la agenda.</p>
+  <div id="aList"></div>
+</section>
+</main>
+
 
 <div id="pick" hidden>
   <div class="in">
     <b id="pickN"></b>
     <button type="button" class="btn" id="pickCsv">Descargar</button>
-    <button type="button" class="btn pri" id="pickSave">Guardar en Mis leads</button>
+    <button type="button" class="btn pri" id="pickSave">Añadir a Próximas visitas</button>
   </div>
 </div>
 <div id="toast" role="status"></div>
+<nav class="tabs" aria-label="Secciones">
+  <a href="#buscar" data-v="buscar"><span>⌖</span>Buscar</a>
+  <a href="#visitas" data-v="visitas"><span>⇢</span><div>Visitas<b id="navV" hidden></b></div></a>
+  <a href="#llamadas" data-v="llamadas"><span>☏</span>Llamadas IA</a>
+  <a href="#agenda" data-v="agenda"><span>▦</span><div>Agenda<b id="navA" hidden></b></div></a>
+</nav>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -461,7 +595,7 @@ function itemHTML(x){
   const saved = leads.some(l => l.k === x.k);
   return `<li class="it${on?' on':''}" data-k="${esc(x.k)}" role="checkbox" aria-checked="${on}" tabindex="0">
     <span class="ck" aria-hidden="true">${on?'✓':''}</span>
-    <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">guardada</span>':''}</div>
+    <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">en visitas</span>':''}</div>
       <div class="sec">${esc(x.sec.join(' · '))}</div>
       ${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}</div>
     <div class="km">${fmtKm(x.km)}</div>
@@ -556,38 +690,343 @@ function drawMap(list, reset){
   setTimeout(() => map.invalidateSize(), 50);
 }
 
-// ---------- Mis leads ----------
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
-function renderLeads(){
-  $('leadsBox').hidden = !leads.length;
-  $('leadsN').textContent = leads.length;
-  $('leadsList').innerHTML = leads.map((x, i) => {
-    const tel = firstTel(x.tel);
-    return `<li class="it" style="grid-template-columns:minmax(0,1fr) auto;cursor:default">
-      <div><div class="nm">${esc(x.name)}</div><div class="sec">${esc(x.sec.join(' · '))}</div>${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}</div>
-      <button type="button" class="chip" data-del="${i}" aria-label="Quitar ${esc(x.name)}">Quitar</button>
-      <div class="acts" style="grid-column:1/-1">
-        ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
-        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Cómo llegar</a>
-      </div></li>`;
-  }).join('');
-}
+// ---------- Utilidades comunes ----------
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2000); }
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const toMin = s => { const [h, m] = (s || '0:0').split(':').map(Number); return h * 60 + m; };
+const hhmm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m % 60))}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const fmtDay = s => parseYmd(s).toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'});
+const saveLeads = () => store.set('il-leads', leads);
+leads.forEach(l => { l.status ||= 'pendiente'; });
+
+// ---------- Añadir desde Buscar ----------
 $('pickSave').addEventListener('click', () => {
   const have = new Set(leads.map(l => l.k)); let added = 0;
-  results.filter(x => picked.has(x.k) && !have.has(x.k)).forEach(x => { leads.push({...x, savedAt: new Date().toLocaleString('es-ES')}); added++; });
-  store.set('il-leads', leads);
-  toast(added ? `${added} guardada${added===1?'':'s'} en Mis leads` : 'Ya estaban guardadas');
-  picked.clear(); showResults(); renderLeads();
+  results.filter(x => picked.has(x.k) && !have.has(x.k)).forEach(x => {
+    leads.push({...x, status: 'pendiente', visit: null, savedAt: new Date().toLocaleString('es-ES')});
+    vSel.add(x.k); added++;
+  });
+  saveLeads();
+  toast(added ? `${added} añadida${added===1?'':'s'} a Próximas visitas` : 'Ya estaban en Próximas visitas');
+  picked.clear(); showResults(); renderAll();
 });
-$('leadsList').addEventListener('click', e => {
-  const b = e.target.closest('[data-del]'); if (!b) return;
-  leads.splice(+b.dataset.del, 1); store.set('il-leads', leads); renderLeads(); if (results.length) showResults();
+
+// ---------- Navegación por pestañas ----------
+const VIEWS = ['buscar','visitas','llamadas','agenda'];
+function route(){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'buscar';
+  VIEWS.forEach(n => $('v-' + n).hidden = n !== v);
+  document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
+  $('pick').hidden = v !== 'buscar' || !picked.size;
+  document.body.classList.toggle('picking', v === 'buscar' && !!picked.size);
+  if (v === 'buscar' && map) setTimeout(() => map.invalidateSize(), 50);
+  if (v === 'visitas' && rmap) setTimeout(() => rmap.invalidateSize(), 50);
+  if (v === 'llamadas') renderCalls();
+  if (v === 'agenda') renderAgenda();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+// ---------- Próximas visitas ----------
+let vSel = new Set(store.get('il-vsel') || leads.filter(l => l.status !== 'visitada').map(l => l.k));
+const saveSel = () => store.set('il-vsel', [...vSel]);
+function stBadge(l){
+  if (l.status === 'visitada') return '<span class="st ok">visitada</span>';
+  if (l.visit) return `<span class="st ag">${esc(parseYmd(l.visit.date).toLocaleDateString('es-ES',{day:'numeric',month:'short'}))} ${esc(l.visit.time)}</span>`;
+  return '';
+}
+function renderVisits(){
+  $('vN').textContent = leads.length;
+  $('vEmpty').hidden = !!leads.length; $('vTools').hidden = !leads.length;
+  $('vList').innerHTML = leads.map((l, i) => {
+    const tel = firstTel(l.tel); const on = vSel.has(l.k);
+    const d = pos ? dist(pos.lat, pos.lon, l.lat, l.lon) : null;
+    return `<li class="it${on?' on':''}" data-i="${i}">
+      <span class="ck" data-tog="${i}" role="checkbox" aria-checked="${on}" aria-label="Incluir en la ruta" tabindex="0">${on?'✓':''}</span>
+      <div data-tog="${i}"><div class="nm">${esc(l.name)}${stBadge(l)}</div><div class="sec">${esc(l.sec.join(' · '))}</div>${l.addr?`<div class="ad">${esc(l.addr)}</div>`:''}</div>
+      <div class="km">${d != null ? fmtKm(d) : ''}</div>
+      <div class="acts">
+        ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
+        <a href="#" data-sch="${i}">${l.visit?'Cambiar cita':'Agendar'}</a>
+        ${l.status!=='visitada'?`<a href="#" data-done="${i}">Visitada</a>`:''}
+        <a href="#" data-rm="${i}">Quitar</a>
+      </div>
+      <div class="sched" id="sch${i}" hidden>
+        <input type="date" id="sd${i}" value="${esc(l.visit?.date || ymd(new Date()))}" aria-label="Día">
+        <input type="time" id="st${i}" value="${esc(l.visit?.time || '10:00')}" aria-label="Hora">
+        <button type="button" class="btn" data-free="${i}">Primer hueco libre</button>
+        <button type="button" class="btn pri" data-ok="${i}">Guardar cita</button>
+        ${l.visit?`<button type="button" class="btn" data-unsch="${i}">Quitar cita</button>`:''}
+      </div></li>`;
+  }).join('');
+  $('rGo').textContent = `Crear ruta con las marcadas (${leads.filter(l => vSel.has(l.k)).length})`;
+  const nv = leads.filter(l => l.status !== 'visitada').length;
+  $('navV').hidden = !nv; $('navV').textContent = nv;
+}
+$('vList').addEventListener('click', e => {
+  const t = e.target.closest('[data-tog],[data-sch],[data-done],[data-rm],[data-free],[data-ok],[data-unsch]');
+  if (!t || e.target.closest('a.tel')) return;
+  e.preventDefault();
+  const ds = t.dataset;
+  if (ds.tog != null) { const k = leads[+ds.tog].k; vSel.has(k) ? vSel.delete(k) : vSel.add(k); saveSel(); renderVisits(); return; }
+  if (ds.sch != null) { $('sch' + ds.sch).hidden = !$('sch' + ds.sch).hidden; return; }
+  if (ds.done != null) { leads[+ds.done].status = 'visitada'; vSel.delete(leads[+ds.done].k); saveLeads(); saveSel(); renderAll(); toast('Marcada como visitada'); return; }
+  if (ds.rm != null) { vSel.delete(leads[+ds.rm].k); leads.splice(+ds.rm, 1); saveLeads(); saveSel(); renderAll(); if (results.length) showResults(); return; }
+  if (ds.free != null) { const s = freeSlots(1)[0]; if (!s) return toast('No hay huecos en tus horarios (Llamadas IA → horarios)'); $('sd' + ds.free).value = s.date; $('st' + ds.free).value = s.time; return; }
+  if (ds.ok != null) {
+    const i = +ds.ok, date = $('sd' + i).value, time = $('st' + i).value;
+    if (!date || !time) return toast('Pon día y hora');
+    const clash = leads.find((l, j) => j !== i && l.visit && l.visit.date === date && Math.abs(toMin(l.visit.time) - toMin(time)) < visitMin());
+    leads[i].visit = {date, time}; leads[i].status = 'agendada'; saveLeads(); renderAll();
+    toast(clash ? `Guardada, pero coincide con ${clash.name}` : 'Cita guardada en la Agenda'); return;
+  }
+  if (ds.unsch != null) { const l = leads[+ds.unsch]; l.visit = null; l.status = 'pendiente'; saveLeads(); renderAll(); }
 });
-$('leadsClear').addEventListener('click', e => {
-  const b = e.currentTarget;
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Toca otra vez para vaciar'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Vaciar lista'; }, 3000); return; }
-  leads = []; store.set('il-leads', leads); b.dataset.sure = ''; b.textContent = 'Vaciar lista'; renderLeads(); if (results.length) showResults();
+$('vList').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('.ck')) { e.preventDefault(); e.target.click(); } });
+$('vAll').addEventListener('click', () => { leads.filter(l => l.status !== 'visitada').forEach(l => vSel.add(l.k)); saveSel(); renderVisits(); });
+$('vNone').addEventListener('click', () => { vSel.clear(); saveSel(); renderVisits(); });
+$('vCsv').addEventListener('click', () => downloadCsv(leads, 'proximas-visitas'));
+
+// ---------- Ruta más rápida ----------
+let rmap, rlayer, lastRoute = null;
+const visitMin = () => Math.max(5, parseInt($('rMin').value) || 30);
+['rStart','rMin','rEnd'].forEach(id => $(id).addEventListener('change', () => { store.set('il-' + id, $(id).value); renderCalls(); }));
+$('rBack').addEventListener('change', () => store.set('il-rBack', $('rBack').checked));
+
+function localOrder(pts, back){
+  // vecino más cercano + mejora 2-opt (sin servidor)
+  const n = pts.length, D = (a, b) => dist(pts[a].lat, pts[a].lon, pts[b].lat, pts[b].lon);
+  const ord = [0], left = new Set([...Array(n).keys()].slice(1));
+  while (left.size) { const last = ord[ord.length - 1]; let best = null, bd = Infinity; left.forEach(j => { const d = D(last, j); if (d < bd) { bd = d; best = j; } }); ord.push(best); left.delete(best); }
+  const len = o => o.reduce((s, v, i) => i ? s + D(o[i - 1], v) : 0, 0) + (back ? D(o[o.length - 1], 0) : 0);
+  let improved = true, guard = 0;
+  while (improved && guard++ < 200) {
+    improved = false;
+    for (let i = 1; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+      const o = ord.slice(0, i).concat(ord.slice(i, j + 1).reverse(), ord.slice(j + 1));
+      if (len(o) < len(ord) - 1e-9) { ord.splice(0, n, ...o); improved = true; }
+    }
+  }
+  const seq = back ? ord.concat(0) : ord;
+  const legs = seq.slice(1).map((v, i) => { const km = D(seq[i], v) * 1.35; return {distance: km * 1000, duration: km / 35 * 3600}; });
+  return {order: ord, legs, geometry: seq.map(i => [pts[i].lat, pts[i].lon]), approx: true};
+}
+async function osrmOrder(pts, back){
+  const coords = pts.map(p => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
+  const url = `https://router.project-osrm.org/trip/v1/driving/${coords}?source=first&roundtrip=${back}${back ? '' : '&destination=any'}&overview=full&geometries=geojson`;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const j = await (await fetch(url, {signal: ctl.signal})).json();
+    if (j.code !== 'Ok' || !j.trips?.length) throw new Error(j.code || 'sin ruta');
+    const order = j.waypoints.map((w, i) => [w.waypoint_index, i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    return {order, legs: j.trips[0].legs, geometry: j.trips[0].geometry.coordinates.map(([lo, la]) => [la, lo]), approx: false};
+  } finally { clearTimeout(tm); }
+}
+$('rGo').addEventListener('click', async () => {
+  const stops = leads.filter(l => vSel.has(l.k));
+  if (!stops.length) return $('rStatus').textContent = 'Marca al menos una empresa de la lista.';
+  if (!pos) return $('rStatus').innerHTML = 'Primero fija tu ubicación en la pestaña <b>Buscar</b> («Detectar mi ubicación»).';
+  const back = $('rBack').checked;
+  const pts = [{lat: pos.lat, lon: pos.lon}, ...stops];
+  $('rGo').disabled = true; $('rStatus').textContent = 'Calculando la ruta más rápida por carretera…';
+  let r;
+  try { r = stops.length > 90 ? localOrder(pts, back) : await osrmOrder(pts, back); }
+  catch (e) { r = localOrder(pts, back); }
+  $('rGo').disabled = false;
+  $('rStatus').textContent = r.approx ? 'Servidor de rutas no disponible: orden calculado en línea recta y tiempos estimados.' : '';
+  showRoute(pts, r, back);
 });
+function showRoute(pts, r, back){
+  const vm = visitMin(), start = toMin($('rStart').value), end = toMin($('rEnd').value);
+  let t = start, km = 0, drive = 0;
+  const seq = r.order.slice(1).map((pi, i) => {
+    const leg = r.legs[i]; km += leg.distance / 1000; drive += leg.duration / 60;
+    t += leg.duration / 60; const arrive = t; t += vm;
+    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: t <= end};
+  });
+  if (back && r.legs[seq.length]) { const lg = r.legs[seq.length]; km += lg.distance / 1000; drive += lg.duration / 60; t += lg.duration / 60; }
+  const fit = seq.filter(s => s.fits).length;
+  lastRoute = seq;
+  $('rOut').hidden = false;
+  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben hoy · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
+  $('rList').innerHTML = seq.map((s, i) => `<li class="${s.fits ? '' : 'out'}">
+      <span class="num">${i + 1}</span>
+      <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}</div>
+      <div class="eta">${hhmm(s.arrive)}</div>
+      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min desde la anterior${s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
+  // enlaces a Google Maps en tramos de 9 paradas
+  const links = []; let origin = `${pts[0].lat},${pts[0].lon}`;
+  for (let i = 0; i < seq.length; i += 10) {
+    const part = seq.slice(i, i + 10), dest = part[part.length - 1].l;
+    const wp = part.slice(0, -1).map(s => `${s.l.lat},${s.l.lon}`).join('|');
+    links.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${origin}&destination=${dest.lat},${dest.lon}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}">Navegar con Google Maps${seq.length > 10 ? ` (paradas ${i + 1}–${i + part.length})` : ''}</a>`);
+    origin = `${dest.lat},${dest.lon}`;
+  }
+  $('rLinks').innerHTML = links.join('');
+  if (!$('rDate').value) $('rDate').value = ymd(new Date());
+  drawRoute(pts, r, seq);
+}
+function drawRoute(pts, r, seq){
+  if (typeof L === 'undefined') return;
+  if (!rmap) {
+    rmap = L.map('rmap');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(rmap);
+    rlayer = L.layerGroup().addTo(rmap);
+  }
+  rlayer.clearLayers();
+  const line = L.polyline(r.geometry, {color: '#c6ff3d', weight: 5, opacity: .9, dashArray: r.approx ? '8 8' : null}).addTo(rlayer);
+  L.marker([pts[0].lat, pts[0].lon], {icon: L.divIcon({className: 'pin me', html: '⌂', iconSize: [26, 26]})}).bindPopup('Salida').addTo(rlayer);
+  seq.forEach((s, i) => L.marker([s.l.lat, s.l.lon], {icon: L.divIcon({className: 'pin', html: String(i + 1), iconSize: [26, 26]})})
+    .bindPopup(`<b>${i + 1}. ${esc(s.l.name)}</b><br>Llegada ${hhmm(s.arrive)}`).addTo(rlayer));
+  setTimeout(() => { rmap.invalidateSize(); rmap.fitBounds(line.getBounds(), {padding: [20, 20]}); }, 60);
+}
+$('rBook').addEventListener('click', () => {
+  if (!lastRoute) return;
+  const date = $('rDate').value; if (!date) return toast('Elige el día');
+  let n = 0;
+  lastRoute.filter(s => s.fits).forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l) { l.visit = {date, time: hhmm(Math.round(s.arrive / 5) * 5)}; l.status = 'agendada'; n++; } });
+  saveLeads(); renderAll(); toast(`${n} visitas pasadas a la Agenda`);
+});
+
+// ---------- Llamadas con IA ----------
+const DEF_TPL = [
+  {name: 'Concertar visita', prompt: 'Eres el asistente virtual de {comercial}. Llamas a {empresa}, un negocio de {sector} en {zona}.\n\n1. Saluda y di claramente que eres un asistente virtual con inteligencia artificial que llama de parte de {comercial}.\n2. Pregunta por la persona que lleva la telefonía, internet o la luz del negocio.\n3. Explica en una frase que {comercial} revisa gratis las facturas de empresas de la zona para ver si pueden pagar menos, y que pasaría en persona unos 20 minutos.\n4. Ofrece solo los huecos libres de la agenda. Si acepta, confirma día, hora y dirección.\n5. Si no le interesa, agradece y despídete sin insistir. Si pide no ser llamado más, confírmalo.\n\nSé breve, amable y natural. No inventes precios ni ofertas.'},
+  {name: 'Seguimiento de propuesta', prompt: 'Eres el asistente virtual de {comercial} (dilo al empezar, y que eres una IA). Llamas a {empresa} para saber si han podido revisar la propuesta que les dejó {comercial}.\n\nSi tienen dudas, propón una visita corta para resolverlas usando solo los huecos libres de la agenda. Confirma día, hora y persona de contacto. Si ya han decidido que no, agradece y despídete.'},
+  {name: 'Primer contacto rápido', prompt: 'Eres el asistente virtual de {comercial} y lo dices al empezar, aclarando que eres una IA. Llamas a {empresa} ({sector}, {zona}).\n\nPregunta si tienen 1 minuto. Objetivo único: saber quién decide en temas de telefonía y energía y si le iría bien una visita de {comercial} esta semana o la próxima. Ofrece solo huecos libres. Sé muy breve.'}
+];
+let tpls = store.get('il-tpls') || DEF_TPL.map(t => ({...t}));
+let tIdx = store.get('il-tIdx') || 0; if (!tpls[tIdx]) tIdx = 0;
+const DEF_AV = {1:[1,'09:00','14:00','16:00','19:00'],2:[1,'09:00','14:00','16:00','19:00'],3:[1,'09:00','14:00','16:00','19:00'],4:[1,'09:00','14:00','16:00','19:00'],5:[1,'09:00','14:00','',''],6:[0,'10:00','13:00','',''],0:[0,'','','','']};
+let avail = store.get('il-avail') || DEF_AV;
+let cSel = new Set(store.get('il-csel') || []);
+$('tWho').value = store.get('il-who') || 'Edu Pons';
+$('tVoice').value = store.get('il-voice') || 'Lucía · mujer, cercana';
+
+function renderTpl(){
+  $('tSel').innerHTML = tpls.map((t, i) => `<option value="${i}"${i === tIdx ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+  $('tName').value = tpls[tIdx]?.name || ''; $('tPrompt').value = tpls[tIdx]?.prompt || '';
+  $('tPrev').hidden = true;
+}
+const saveTpl = () => { store.set('il-tpls', tpls); store.set('il-tIdx', tIdx); };
+$('tSel').addEventListener('change', () => { tIdx = +$('tSel').value; saveTpl(); renderTpl(); });
+$('tName').addEventListener('input', () => { tpls[tIdx].name = $('tName').value; $('tSel').options[tIdx].textContent = $('tName').value || 'Sin nombre'; saveTpl(); });
+$('tPrompt').addEventListener('input', () => { tpls[tIdx].prompt = $('tPrompt').value; saveTpl(); });
+$('tNew').addEventListener('click', () => { tpls.push({name: 'Nueva plantilla', prompt: 'Eres el asistente virtual de {comercial} y lo dices al empezar, aclarando que eres una IA. Llamas a {empresa}…'}); tIdx = tpls.length - 1; saveTpl(); renderTpl(); $('tName').focus(); });
+$('tDel').addEventListener('click', () => { if (tpls.length < 2) return toast('Debe quedar al menos una plantilla'); tpls.splice(tIdx, 1); tIdx = 0; saveTpl(); renderTpl(); });
+$('tWho').addEventListener('input', () => store.set('il-who', $('tWho').value));
+$('tVoice').addEventListener('change', () => store.set('il-voice', $('tVoice').value));
+function fillTpl(l){
+  const zona = (l.addr || '').split(',').pop().trim() || 'tu zona';
+  return (tpls[tIdx]?.prompt || '').replace(/\{empresa\}/g, l.name).replace(/\{sector\}/g, l.sec.join(', ').toLowerCase())
+    .replace(/\{zona\}/g, zona).replace(/\{comercial\}/g, $('tWho').value || 'el comercial');
+}
+$('tPrevBtn').addEventListener('click', () => {
+  const l = leads.find(x => cSel.has(x.k)) || leads[0];
+  $('tPrev').hidden = false;
+  $('tPrev').textContent = l ? fillTpl(l) : 'Añade empresas a Próximas visitas para ver el ejemplo.';
+});
+
+function renderAvail(){
+  $('aMin').textContent = visitMin();
+  $('avail').innerHTML = [1,2,3,4,5,6,0].map(d => { const a = avail[d] || [0,'','','',''];
+    return `<div class="day${a[0] ? '' : ' off'}">
+      <label class="sw" style="margin:0"><input type="checkbox" data-d="${d}" data-f="0"${a[0] ? ' checked' : ''}><span class="dn">${DIAS[d]}</span></label>
+      <div class="pair"><input type="time" data-d="${d}" data-f="1" value="${esc(a[1])}" aria-label="${DIAS[d]} mañana desde">–<input type="time" data-d="${d}" data-f="2" value="${esc(a[2])}" aria-label="${DIAS[d]} mañana hasta"></div>
+      <div class="pair"><input type="time" data-d="${d}" data-f="3" value="${esc(a[3])}" aria-label="${DIAS[d]} tarde desde">–<input type="time" data-d="${d}" data-f="4" value="${esc(a[4])}" aria-label="${DIAS[d]} tarde hasta"></div></div>`; }).join('');
+  renderSlots();
+}
+$('avail').addEventListener('change', e => {
+  const el = e.target; if (el.dataset.d == null) return;
+  const a = avail[el.dataset.d] ||= [0,'','','',''];
+  a[+el.dataset.f] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value;
+  store.set('il-avail', avail); renderAvail();
+});
+function freeSlots(max){
+  const out = [], vm = visitMin(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes() + 60;
+  for (let k = 0; k < 21 && out.length < max; k++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), a = avail[day.getDay()];
+    if (!a || !a[0]) continue;
+    const date = ymd(day), busy = leads.filter(l => l.visit && l.visit.date === date).map(l => toMin(l.visit.time));
+    for (const [f, t] of [[a[1], a[2]], [a[3], a[4]]]) {
+      if (!f || !t) continue;
+      for (let m = toMin(f); m + vm <= toMin(t) && out.length < max; m += vm) {
+        if (k === 0 && m < nowMin) continue;
+        if (busy.some(b => Math.abs(b - m) < vm)) continue;
+        out.push({date, time: hhmm(m)});
+      }
+    }
+  }
+  return out;
+}
+function renderSlots(){
+  const s = freeSlots(10);
+  $('slots').innerHTML = s.length ? s.map(x => `<span>${esc(DIAS[parseYmd(x.date).getDay()])} ${parseYmd(x.date).getDate()} · ${x.time}</span>`).join('') : '<span>Sin huecos: activa algún día</span>';
+}
+function renderCalls(){
+  renderAvail();
+  const withTel = leads.filter(l => l.tel && l.status !== 'visitada'), noTel = leads.length - leads.filter(l => l.tel).length;
+  $('cInfo').textContent = leads.length ? `${withTel.length} empresas con teléfono en Próximas visitas${noTel ? ` · ${noTel} sin teléfono (no se pueden llamar)` : ''}.` : 'Primero añade empresas a Próximas visitas desde Buscar.';
+  $('cList').innerHTML = withTel.map(l => { const on = cSel.has(l.k);
+    return `<li class="it${on ? ' on' : ''}" data-k="${esc(l.k)}" role="checkbox" aria-checked="${on}" tabindex="0" style="grid-template-columns:44px minmax(0,1fr) auto">
+      <span class="ck">${on ? '✓' : ''}</span><div><div class="nm">${esc(l.name)}${stBadge(l)}</div><div class="ad">${esc(firstTel(l.tel))}</div></div><span></span></li>`; }).join('');
+  const n = withTel.filter(l => cSel.has(l.k)).length;
+  $('cGo').textContent = `Lanzar llamadas (${n})`;
+}
+$('cList').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li) return; const k = li.dataset.k; cSel.has(k) ? cSel.delete(k) : cSel.add(k); store.set('il-csel', [...cSel]); renderCalls(); });
+$('cList').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('li[data-k]')) { e.preventDefault(); e.target.click(); } });
+
+// ---------- Agenda ----------
+function gcal(l){
+  const s = l.visit.date.replace(/-/g, '') + 'T' + l.visit.time.replace(':', '') + '00';
+  const e = l.visit.date.replace(/-/g, '') + 'T' + hhmm(toMin(l.visit.time) + visitMin()).replace(':', '') + '00';
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Visita: ' + l.name)}&dates=${s}/${e}&ctz=Europe/Madrid&location=${encodeURIComponent(l.addr || `${l.lat},${l.lon}`)}&details=${encodeURIComponent([l.sec.join(', '), l.tel && 'Tel: ' + l.tel].filter(Boolean).join('\n'))}`;
+}
+function renderAgenda(){
+  const today = ymd(new Date());
+  const vs = leads.filter(l => l.visit && l.visit.date >= today).sort((a, b) => (a.visit.date + a.visit.time).localeCompare(b.visit.date + b.visit.time));
+  $('aEmpty').hidden = !!vs.length;
+  const days = {}; vs.forEach(l => (days[l.visit.date] ||= []).push(l));
+  $('aList').innerHTML = Object.entries(days).map(([d, ls]) => `
+    <div class="dayh"><b style="text-transform:capitalize">${esc(fmtDay(d))}${d === today ? ' · hoy' : ''}</b>
+      <button type="button" class="btn" data-day="${esc(d)}">Ruta de este día</button></div>
+    <ul style="list-style:none;margin:0;padding:0">${ls.map(l => { const i = leads.indexOf(l), tel = firstTel(l.tel);
+      return `<li class="it" style="grid-template-columns:64px minmax(0,1fr);cursor:default">
+        <div class="eta" style="text-align:left;font-size:18px">${esc(l.visit.time)}</div>
+        <div><div class="nm">${esc(l.name)}${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}</div>
+        <div class="acts">
+          ${tel ? `<a class="tel" href="tel:${esc(tel.replace(/\s/g, ''))}">📞 ${esc(tel)}</a>` : ''}
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}" target="_blank" rel="noopener">Cómo llegar</a>
+          <a href="${esc(gcal(l))}" target="_blank" rel="noopener">Google Calendar</a>
+          ${l.status !== 'visitada' ? `<a href="#" data-adone="${i}">Visitada</a>` : ''}
+          <a href="#" data-aun="${i}">Anular cita</a>
+        </div></li>`; }).join('')}</ul>`).join('');
+  const n = vs.filter(l => l.status !== 'visitada').length;
+  $('navA').hidden = !n; $('navA').textContent = n;
+}
+$('aList').addEventListener('click', e => {
+  const t = e.target.closest('[data-day],[data-adone],[data-aun]'); if (!t) return;
+  if (t.dataset.day) {
+    const ls = leads.filter(l => l.visit && l.visit.date === t.dataset.day && l.status !== 'visitada');
+    vSel = new Set(ls.map(l => l.k)); saveSel();
+    $('rStart').value = hhmm(Math.max(0, Math.min(...ls.map(l => toMin(l.visit.time))) - 20)); $('rDate').value = t.dataset.day;
+    location.hash = 'visitas'; renderVisits(); setTimeout(() => $('rGo').click(), 100); return;
+  }
+  e.preventDefault();
+  const l = leads[+(t.dataset.adone ?? t.dataset.aun)];
+  if (t.dataset.adone != null) { l.status = 'visitada'; vSel.delete(l.k); saveSel(); toast('Marcada como visitada'); }
+  else { l.visit = null; l.status = 'pendiente'; toast('Cita anulada'); }
+  saveLeads(); renderAll();
+});
+
+function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidden) renderCalls(); }
+function initApp(){
+  ['rStart','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v) $(id).value = v; });
+  $('rBack').checked = !!store.get('il-rBack');
+  renderTpl(); renderAll(); route();
+}
 
 // ---------- Exportar ----------
 function downloadCsv(list, name){
@@ -601,12 +1040,11 @@ function downloadCsv(list, name){
   document.body.appendChild(a); a.click(); a.remove();
 }
 $('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => picked.has(x.k)), 'empresas-marcadas'));
-$('leadsCsv').addEventListener('click', () => downloadCsv(leads, 'mis-leads'));
 
 // ---------- Inicio ----------
 const savedRad = store.get('il-rad'); if (savedRad) { $('rad').value = savedRad; $('radOut').textContent = `${savedRad} km`; }
 renderGroups();
-renderLeads();
+initApp();
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
 </script>
