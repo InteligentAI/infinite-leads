@@ -316,22 +316,31 @@ const ENDPOINTS = [
 ];
 function status(t, err){ $('status').textContent = t; $('status').className = err ? 'err' : ''; }
 
-// Agrupa las etiquetas por clave para que la consulta sea ligera: shop~"^(bakery|butcher)$"
+// Consulta rápida: un recuadro (bbox) alrededor de ti y etiquetas agrupadas por clave
 function buildQuery(secs, r){
   const byKey = {};
   secs.forEach(s => s.f.forEach(([k,v]) => (byKey[k] ||= new Set()).add(v)));
-  const around = `(around:${r},${pos.lat.toFixed(6)},${pos.lon.toFixed(6)})`;
+  const dLat = r / 111320, dLon = r / (111320 * Math.cos(pos.lat * Math.PI / 180));
+  const bb = [pos.lat - dLat, pos.lon - dLon, pos.lat + dLat, pos.lon + dLon].map(n => n.toFixed(5)).join(',');
   const parts = Object.entries(byKey).map(([k, vs]) =>
-    `nwr["${k}"~"^(${[...vs].join('|')})$"]["name"]${around};`).join('');
-  return `[out:json][timeout:25];(${parts});out tags center 1500;`;
+    vs.size === 1 ? `nwr["${k}"="${[...vs][0]}"]["name"];` : `nwr["${k}"~"^(${[...vs].join('|')})$"]["name"];`).join('');
+  return `[out:json][timeout:45][bbox:${bb}];(${parts});out tags center 2000;`;
 }
 async function ask(url, q){
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 50000);
   try {
-    const res = await fetch(url + '?data=' + encodeURIComponent(q), {signal: ctl.signal});
+    const res = await fetch(url, {method: 'POST', body: 'data=' + encodeURIComponent(q),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'}, signal: ctl.signal});
     const txt = await res.text();
-    if (!res.ok) throw new Error(res.status === 429 ? 'servidor saturado' : res.status === 504 ? 'servidor lento' : 'error ' + res.status);
-    return JSON.parse(txt);
+    if (res.status === 429) throw new Error('servidor saturado');
+    if (res.status === 504) throw new Error('servidor lento');
+    if (txt.trim().startsWith('<')) {
+      const m = txt.match(/<remark>([\s\S]*?)<\/remark>/) || txt.match(/<strong[^>]*>Error<\/strong>:?([\s\S]*?)<\/p>/);
+      throw new Error(m ? m[1].replace(/<[^>]+>/g,'').trim().slice(0, 80) : 'respuesta no válida (' + res.status + ')');
+    }
+    const j = JSON.parse(txt);
+    if (j.remark && /error|timed out|out of memory/i.test(j.remark) && !(j.elements||[]).length) throw new Error(j.remark.slice(0, 80));
+    return j;
   } finally { clearTimeout(tm); }
 }
 
@@ -358,6 +367,7 @@ $('search').addEventListener('click', async () => {
     if (lat == null) continue;
     const key = norm(name) + '|' + lat.toFixed(3) + lon.toFixed(3);
     if (seen.has(key)) continue; seen.add(key);
+    if (dist(pos.lat, pos.lon, lat, lon) > r / 1000) continue;
     const sec = secs.filter(s => s.f.some(([k,v]) => t[k] === v)).map(s => s.name);
     if (!sec.length) continue;
     results.push({
