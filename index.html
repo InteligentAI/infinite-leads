@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v16</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v17</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -192,7 +192,7 @@ body.picking{padding-bottom:90px}
 </main>
 
 <style>
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#06101f;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#06101f;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;gap:2px}
 nav.tabs a span{font-size:20px;line-height:1}
 nav.tabs a[aria-current=page]{color:var(--acc)}
@@ -299,12 +299,8 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
 .seg3 button[aria-checked=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .seg3 b{font-size:12px;background:var(--bg);color:var(--ink);border-radius:999px;padding:0 6px;margin-left:4px}
 #subList[hidden],#subAgenda[hidden],#subHours[hidden]{display:none}
+.seg3.two{grid-template-columns:1fr 1fr}
 </style>
-<div class="seg3" role="radiogroup" aria-label="Apartado">
-  <button type="button" role="radio" data-sub="list" aria-checked="true">Por visitar<b id="subN1"></b></button>
-  <button type="button" role="radio" data-sub="agenda" aria-checked="false">Agenda<b id="navA" hidden></b></button>
-  <button type="button" role="radio" data-sub="hours" aria-checked="false">Horarios</button>
-</div>
 <div id="subList">
 <section class="card" aria-labelledby="tv">
   <h2 id="tv">Próximas visitas <span class="badge" id="vN">0</span></h2>
@@ -320,12 +316,73 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   <ul id="vList" style="list-style:none;margin:10px 0 0;padding:0"></ul>
 </section>
 </div>
-<div id="subAgenda" hidden>
+</main>
+
+<main id="v-agenda" class="view" hidden>
+<div class="seg3 two" role="radiogroup" aria-label="Apartado de la agenda">
+  <button type="button" role="radio" data-sub="agenda" aria-checked="true">Calendario</button>
+  <button type="button" role="radio" data-sub="hours" aria-checked="false">Mis horarios</button>
+</div>
+<div id="subAgenda">
+<style>
+.wk{display:flex;align-items:center;gap:8px;margin:6px 0 8px}
+.wk b{flex:1;text-align:center;text-transform:capitalize}
+.wk .x{min-width:44px;min-height:44px}
+.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{min-height:66px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;font-size:12px}
+.wd b{font-size:18px;line-height:1.1}
+.wd.off{opacity:.45}
+.wd.today b{color:var(--acc)}
+.wd[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.dots{display:flex;gap:3px;min-height:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.dots i.t{background:#ff5c8a}
+.dayhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px}
+.dayhead b{text-transform:capitalize;font-size:17px}
+.dayhead .btn{min-height:42px;font-size:14px}
+.tline{list-style:none;margin:0;padding:0}
+.ti{display:grid;grid-template-columns:70px minmax(0,1fr);gap:2px 10px;padding:10px;border-radius:12px;margin-bottom:6px;border-left:4px solid var(--line)}
+.ti.v{background:#16305c;border-left-color:var(--acc)}
+.ti.t{background:#3a1c33;border-left-color:#ff5c8a}
+.ti.f{border:1px dashed var(--line);border-left:4px dashed var(--acc);color:var(--mute)}
+.ti.n{border-left-color:var(--mute);color:var(--mute)}
+.ti .tm{font-weight:800;font-size:14px;line-height:1.25;color:var(--ink)}
+.ti .acts{grid-column:2;margin-top:4px}
+.ti .acts a,.ti .acts button{min-height:36px;font-size:13px}
+.ti .acts button{border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 10px}
+.bform{background:#0e2040;border-radius:14px;padding:12px;margin-bottom:10px}
+.bform[hidden]{display:none}
+.bform input[type=text],.bform input[type=date],.bform input[type=time]{background:var(--panel)}
+</style>
 <section class="card" aria-labelledby="ta">
-  <h2 id="ta">Agenda de visitas</h2>
-  <p class="ad" id="aEmpty">No hay visitas agendadas. Agenda una desde <b>Visitas</b> (botón «Agendar») o pasa una ruta entera a la agenda.</p>
-  <div id="aList"></div>
+  <h2 id="ta">Agenda</h2>
+  <p class="ad" style="margin-top:0">Tus visitas y tareas. Los huecos <b style="color:var(--acc)">libres</b> (dentro de tus horarios y sin citas ni tareas) son los únicos que el bot podrá ofrecer al llamar.</p>
+  <div class="wk">
+    <button type="button" class="x" id="wPrev" aria-label="Semana anterior">‹</button>
+    <b id="wTitle"></b>
+    <button type="button" class="x" id="wNext" aria-label="Semana siguiente">›</button>
+    <button type="button" class="chip" id="wToday">Hoy</button>
+  </div>
+  <div class="wdays" id="wDays"></div>
+  <div class="dayhead"><b id="dTitle"></b>
+    <div class="row" style="flex:0 1 auto">
+      <button type="button" class="btn" id="dAdd">+ Tarea o bloqueo</button>
+      <button type="button" class="btn" id="dRoute">Ruta de este día</button>
+    </div></div>
+  <div class="bform" id="bForm" hidden>
+    <div class="f2">
+      <label>Qué es<input type="text" id="bTitle" placeholder="Reunión, médico, oficina, comida…"></label>
+      <label>Día<input type="date" id="bDate"></label>
+      <label>Desde<input type="time" id="bFrom" value="10:00"></label>
+      <label>Hasta<input type="time" id="bTo" value="11:00"></label>
+    </div>
+    <label class="sw"><input type="checkbox" id="bAll"> Todo el día</label>
+    <label class="sw"><input type="checkbox" id="bWeekly"> Repetir cada semana</label>
+    <div class="row"><button type="button" class="btn pri" id="bSave">Guardar</button><button type="button" class="btn" id="bCancel" style="flex:0 0 auto">Cancelar</button></div>
+  </div>
+  <ul class="tline" id="dLine"></ul>
 </section>
+
 </div>
 <div id="subHours" hidden>
 <section class="card" aria-labelledby="th">
@@ -350,6 +407,7 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   <div class="slots" id="slots"></div>
 </section>
 </div>
+
 </main>
 
 <style>
@@ -458,8 +516,8 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
 
 <section class="card" aria-labelledby="tl2">
   <h2 id="tl2"><span class="n">2</span>Cuándo puede darte citas</h2>
-  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos de tu horario de visitas, sin chocar con citas ya puestas. El horario se cambia en Visitas → Horarios.</p>
-  <a href="#horarios" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">Cambiar mis horarios</a>
+  <p class="ad" style="margin-top:0">El bot solo ofrecerá huecos libres de tu Agenda: dentro de tus horarios y sin chocar con citas ni tareas.</p>
+  <a href="#agenda" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">Ver mi Agenda</a> <a href="#horarios" class="btn" style="display:inline-flex;align-items:center;text-decoration:none">Mis horarios</a>
   <h3 style="font-size:16px;margin:14px 0 0">Próximos huecos libres</h3>
   <div class="slots" id="slotsC"></div>
 </section>
@@ -487,6 +545,7 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
 <nav class="tabs" aria-label="Secciones">
   <a href="#buscar" data-v="buscar"><span>⌖</span>Buscar</a>
   <a href="#visitas" data-v="visitas"><span>⇢</span><div>Visitas<b id="navV" hidden></b></div></a>
+  <a href="#agenda" data-v="agenda"><span>▦</span><div>Agenda<b id="navA" hidden></b></div></a>
   <a href="#clientes" data-v="clientes"><span>☰</span>Clientes</a>
   <a href="#llamadas" data-v="llamadas"><span>☏</span>Llamadas</a>
 </nav>
@@ -1138,11 +1197,11 @@ $('pickSave').addEventListener('click', () => {
 });
 
 // ---------- Navegación por pestañas ----------
-const VIEWS = ['buscar','visitas','clientes','llamadas'];
+const VIEWS = ['buscar','visitas','agenda','clientes','llamadas'];
 function route(){
   const hs = location.hash.slice(1);
-  if (hs === 'agenda' || hs === 'horarios') { setSub(hs === 'agenda' ? 'agenda' : 'hours'); history.replaceState(null, '', '#visitas'); }
-  const v = VIEWS.includes(hs) ? hs : (hs === 'agenda' || hs === 'horarios') ? 'visitas' : 'buscar';
+  if (hs === 'horarios') setSub('hours');
+  const v = VIEWS.includes(hs) ? hs : hs === 'horarios' ? 'agenda' : 'buscar';
   VIEWS.forEach(n => $('v-' + n).hidden = n !== v);
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
   $('pick').hidden = v !== 'buscar' || !picked.size;
@@ -1152,7 +1211,7 @@ function route(){
   if (v === 'llamadas') renderCalls();
   if (v === 'clientes') renderClients();
   if (v === 'visitas' && pmap) setTimeout(() => pmap.invalidateSize(), 50);
-  if (v === 'visitas') { renderAgenda(); renderAvail(); renderExc(); }
+  if (v === 'agenda') { renderAgenda(); renderAvail(); renderExc(); }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
@@ -1196,7 +1255,7 @@ function renderVisits(){
   const n = act.filter(l => vSel.has(l.k)).length;
   $('rGo').textContent = `Crear ruta con las marcadas (${n})`;
   $('pGo').textContent = `Repartir en días (${act.filter(l => vSel.has(l.k) && !l.visit).length} sin cita)`;
-  $('navV').hidden = !act.length; $('navV').textContent = act.length; $('subN1').textContent = act.length || '';
+  $('navV').hidden = !act.length; $('navV').textContent = act.length;
 }
 function setVisit(l, date, time){
   l.visit = {date, time}; l.status = 'agendada';
@@ -1217,7 +1276,7 @@ $('vList').addEventListener('click', e => {
     if (!date || !time) return toast('Pon día y hora');
     const clash = leads.find((l, j) => j !== i && l.visit && l.visit.date === date && toMin(time) < toMin(l.visit.time) + durOf(l) && toMin(time) + durOf(leads[i]) > toMin(l.visit.time));
     setVisit(leads[i], date, time); saveLeads(); renderAll();
-    toast(clash ? `Guardada, pero coincide con ${clash.name}` : 'Cita guardada (Visitas → Agenda)'); return;
+    toast(clash ? `Guardada, pero coincide con ${clash.name}` : 'Cita guardada en la Agenda'); return;
   }
   if (ds.unsch != null) { const l = leads[+ds.unsch]; l.visit = null; l.status = 'pendiente'; saveLeads(); renderAll(); }
 });
@@ -1230,9 +1289,10 @@ $('vCsv').addEventListener('click', () => downloadCsv(leads.filter(l => l.status
 
 // Por visitar / Agenda / Horarios
 function setSub(s){
+  if (s !== 'hours') s = 'agenda';
   document.querySelectorAll('.seg3 button').forEach(b => b.setAttribute('aria-checked', b.dataset.sub === s));
-  $('subList').hidden = s !== 'list'; $('subAgenda').hidden = s !== 'agenda'; $('subHours').hidden = s !== 'hours';
-  if (s === 'agenda') renderAgenda(); if (s === 'hours') { renderAvail(); renderExc(); }
+  $('subAgenda').hidden = s !== 'agenda'; $('subHours').hidden = s !== 'hours';
+  if (s === 'agenda') renderAgenda(); else { renderAvail(); renderExc(); }
   store.set('il-sub', s);
 }
 document.querySelector('.seg3').addEventListener('click', e => { const b = e.target.closest('button[data-sub]'); if (b) setSub(b.dataset.sub); });
@@ -1261,7 +1321,7 @@ function dayOrder(pts, back){
     let best = null;
     for (const j of rem) {
       const d = D(cur, j), tr = d * ROAD / KMH * 60, iv = ohFor(pts[j], rDay);
-      const a = fitIn(t + tr, iv ? intersect(wins, iv) : wins, [], durOf(pts[j]));
+      const a = fitIn(t + tr, iv ? intersect(wins, iv) : wins, blockIv(rDay), durOf(pts[j]));
       if (a == null) continue;
       if (!best || a + d * 0.5 < best.s) best = {j, a, d, tr, s: a + d * 0.5};
     }
@@ -1316,10 +1376,10 @@ $('rGo').addEventListener('click', async () => {
   $('rGo').disabled = true; $('rStatus').textContent = 'Calculando la ruta más rápida por carretera…';
   let r;
   if (!$('rDate').value) $('rDate').value = ymd(new Date());
-  try { r = stops.some(s => s.oh) ? dayOrder(pts, back) : stops.length > 90 ? localOrder(pts, back) : await osrmOrder(pts, back); }
+  try { r = (stops.some(s => s.oh) || blockIv($('rDate').value).length) ? dayOrder(pts, back) : stops.length > 90 ? localOrder(pts, back) : await osrmOrder(pts, back); }
   catch (e) { r = localOrder(pts, back); }
   $('rGo').disabled = false;
-  $('rStatus').textContent = r.timed ? 'Orden ajustado a los horarios de apertura de cada negocio (tiempos de coche estimados).' : r.approx ? 'Servidor de rutas no disponible: orden calculado en línea recta y tiempos estimados.' : '';
+  $('rStatus').textContent = r.timed ? 'Orden ajustado a los horarios de los negocios y a tus tareas de ese día (tiempos de coche estimados).' : r.approx ? 'Servidor de rutas no disponible: orden calculado en línea recta y tiempos estimados.' : '';
   if (!$('rDate').value) $('rDate').value = ymd(new Date());
   showRoute(pts, r, back);
 });
@@ -1338,10 +1398,12 @@ function showRoute(pts, r, back){
     let brk = false;
     if (hasBreak && !breakDone && t + vmi > m2) { breakDone = true; if (t < a1) { t = a1; brk = true; } }
     let arrive = t, wait = 0;
-    const iv = ohFor(pts[pi], rDay);
-    if (iv) {
-      const a = fitIn(t, intersect([[start, end]], iv), hasBreak ? [[m2, a1]] : [], vmi);
-      if (a == null) return {l: pts[pi], arrive: t, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: false, closed: true, brk, dur: vmi};
+    const iv = ohFor(pts[pi], rDay), blk = blockIv(rDay);
+    if (iv || blk.length) {
+      const brkIv = hasBreak ? [[m2, a1]] : [];
+      const a = fitIn(t, iv ? intersect([[start, end]], iv) : [[start, end]], brkIv.concat(blk), vmi);
+      if (a == null) return {l: pts[pi], arrive: t, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: false, closed: true, brk, dur: vmi,
+        why: iv && fitIn(t, intersect([[start, end]], iv), brkIv, vmi) == null ? 'closed' : 'busy'};
       wait = a - t; arrive = a;
     }
     t = arrive + vmi;
@@ -1352,12 +1414,12 @@ function showRoute(pts, r, back){
   lastRoute = seq;
   $('rOut').hidden = false;
   const nClosed = seq.filter(s => s.closed).length;
-  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben ${rDay === ymd(new Date()) ? 'hoy' : 'ese día'}${nClosed ? ` · ${nClosed} cerradas a esa hora` : ''} · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
+  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben ${rDay === ymd(new Date()) ? 'hoy' : 'ese día'}${nClosed ? ` · ${nClosed} sin hueco` : ''} · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
   $('rList').innerHTML = seq.map((s, i) => (s.brk ? `<li style="grid-template-columns:36px minmax(0,1fr) auto"><span class="num" style="background:#0e2040;color:var(--ink)">🍽</span><div class="nm">Pausa para comer</div><div class="eta">${hhmm(m2)}–${hhmm(a1)}</div></li>` : '') + `<li class="${s.fits ? '' : 'out'}">
       <span class="num">${i + 1}</span>
       <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}</div>
       <div class="eta">${hhmm(s.arrive)}</div>
-      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min desde la anterior${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día` : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
+      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min desde la anterior${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? (s.why === 'busy' ? ' · <b style="color:#ff8fb0">sin hueco por tus tareas de ese día</b>: pásala a otro día' : ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día`) : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
   // enlaces a Google Maps en tramos de 9 paradas
   const links = []; let origin = `${pts[0].lat},${pts[0].lon}`;
   for (let i = 0; i < seq.length; i += 10) {
@@ -1453,7 +1515,7 @@ function freeSlots(max, cl){
     const x = exc.find(e => e.date === date);
     const a = x ? (x.type === 'off' ? null : [1, x.f1, x.t1, x.f2, x.t2]) : avail[day.getDay()];
     if (!a || !a[0]) continue;
-    const busy = leads.filter(l => l.visit && l.visit.date === date && l !== cl).map(l => [toMin(l.visit.time), toMin(l.visit.time) + durOf(l)]);
+    const busy = busyFor(date, cl);
     for (const [f, t] of [[a[1], a[2]], [a[3], a[4]]]) {
       if (!f || !t) continue;
       for (let m = toMin(f); m + vm <= toMin(t) && out.length < max; m += step) {
@@ -1500,49 +1562,109 @@ function renderCalls(){
 $('cList').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li) return; const k = li.dataset.k; cSel.has(k) ? cSel.delete(k) : cSel.add(k); store.set('il-csel', [...cSel]); renderCalls(); });
 $('cList').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('li[data-k]')) { e.preventDefault(); e.target.click(); } });
 
-// ---------- Agenda ----------
+// ---------- Agenda: calendario con visitas, tareas y huecos libres ----------
 function gcal(l){
   const s = l.visit.date.replace(/-/g, '') + 'T' + l.visit.time.replace(':', '') + '00';
   const e = l.visit.date.replace(/-/g, '') + 'T' + hhmm(toMin(l.visit.time) + durOf(l)).replace(':', '') + '00';
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Visita: ' + l.name)}&dates=${s}/${e}&ctz=Europe/Madrid&location=${encodeURIComponent(l.addr || `${l.lat},${l.lon}`)}&details=${encodeURIComponent([l.sec.join(', '), l.tel && 'Tel: ' + l.tel].filter(Boolean).join('\n'))}`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Visita: ' + l.name)}&dates=${s}/${e}&ctz=Europe/Madrid&location=${encodeURIComponent(l.addr || `${l.lat},${l.lon}`)}&details=${encodeURIComponent([(l.sec || []).join(', '), l.tel && 'Tel: ' + l.tel].filter(Boolean).join('\n'))}`;
 }
+let blocks = store.get('il-blocks') || [];
+const saveBlocks = () => store.set('il-blocks', blocks);
+function blocksFor(date){
+  const dow = parseYmd(date).getDay();
+  return blocks.filter(b => b.weekly ? (parseYmd(b.date).getDay() === dow && date >= b.date && !(b.skip || []).includes(date)) : b.date === date);
+}
+const bIv = b => b.allDay ? [0, 1440] : [toMin(b.from), toMin(b.to)];
+const blockIv = date => blocksFor(date).map(bIv);
+function busyFor(date, excl){
+  return leads.filter(l => l.visit && l.visit.date === date && l !== excl && l.status !== 'visitada')
+    .map(l => [toMin(l.visit.time), toMin(l.visit.time) + durOf(l)]).concat(blockIv(date));
+}
+function subtract(wins, busy){
+  let segs = wins.map(w => [...w]);
+  for (const [bs, be] of busy) segs = segs.flatMap(([f, t]) => be <= f || bs >= t ? [[f, t]] : [[f, bs], [be, t]].filter(([a, b]) => b - a > 0));
+  return segs;
+}
+let calDay = ymd(new Date());
 function renderAgenda(){
-  const today = ymd(new Date());
-  const vs = leads.filter(l => l.visit && l.visit.date >= today).sort((a, b) => (a.visit.date + a.visit.time).localeCompare(b.visit.date + b.visit.time));
-  $('aEmpty').hidden = !!vs.length;
-  const days = {}; vs.forEach(l => (days[l.visit.date] ||= []).push(l));
-  $('aList').innerHTML = Object.entries(days).map(([d, ls]) => `
-    <div class="dayh"><b style="text-transform:capitalize">${esc(fmtDay(d))}${d === today ? ' · hoy' : ''}</b>
-      <button type="button" class="btn" data-day="${esc(d)}">Ruta de este día</button></div>
-    <ul style="list-style:none;margin:0;padding:0">${ls.map(l => { const i = leads.indexOf(l), tel = firstTel(l.tel);
-      return `<li class="it" style="grid-template-columns:64px minmax(0,1fr);cursor:default">
-        <div class="eta" style="text-align:left;font-size:18px">${esc(l.visit.time)}<div class="ad" style="font-weight:400;font-size:13px">${durOf(l)} min</div></div>
-        <div><div class="nm">${esc(l.name)}${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${(() => { const iv = ohFor(l, l.visit.date), m = toMin(l.visit.time); return iv && !iv.some(([f, t]) => m >= f && m + durOf(l) <= t) ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora según su horario (${esc(fmtOH(l.oh))})</div>` : ''; })()}</div>
-        <div class="acts">
-          ${tel ? `<a class="tel" href="tel:${esc(tel.replace(/\s/g, ''))}">📞 ${esc(tel)}</a>` : ''}
+  const today = ymd(new Date()), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const d = parseYmd(calDay), ws = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  const wdates = [...Array(7)].map((_, i) => ymd(new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i)));
+  const we = parseYmd(wdates[6]);
+  $('wTitle').textContent = `${ws.getDate()}${ws.getMonth() !== we.getMonth() ? ' ' + ws.toLocaleDateString('es-ES', {month: 'short'}) : ''} – ${we.getDate()} ${we.toLocaleDateString('es-ES', {month: 'long', year: 'numeric'})}`;
+  $('wDays').innerHTML = wdates.map(dt => {
+    const nv = leads.filter(l => l.visit && l.visit.date === dt).length, nb = blocksFor(dt).length, off = !availFor(dt).length;
+    return `<button type="button" class="wd${off ? ' off' : ''}${dt === today ? ' today' : ''}" data-cd="${dt}" aria-pressed="${dt === calDay}">
+      ${DIAS[parseYmd(dt).getDay()]}<b>${parseYmd(dt).getDate()}</b><span class="dots">${'<i></i>'.repeat(Math.min(nv, 4))}${'<i class="t"></i>'.repeat(Math.min(nb, 3))}</span></button>`;
+  }).join('');
+  $('dTitle').textContent = fmtDay(calDay) + (calDay === today ? ' · hoy' : '');
+  const wins = availFor(calDay), vm = visitMin();
+  const visits = leads.map((l, i) => [l, i]).filter(([l]) => l.visit && l.visit.date === calDay);
+  const bls = blocksFor(calDay);
+  let free = calDay < today ? [] : subtract(wins, busyFor(calDay));
+  if (calDay === today) free = free.map(([f, t]) => [Math.max(f, Math.ceil((nowMin + 30) / 15) * 15), t]);
+  free = free.filter(([f, t]) => t - f >= vm);
+  const rows = [
+    ...visits.map(([l, i]) => ({s: toMin(l.visit.time), html: (() => {
+      const tel = firstTel(l.tel), e = toMin(l.visit.time) + durOf(l), iv = ohFor(l, calDay), m = toMin(l.visit.time);
+      const closed = iv && !iv.some(([f, t]) => m >= f && m + durOf(l) <= t);
+      return `<li class="ti v"><div class="tm">${esc(l.visit.time)}<br><span class="ad">${hhmm(e)}</span></div>
+        <div><div class="nm" data-af="${i}" style="cursor:pointer">${esc(l.name)} ›${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>
+        ${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${closed ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora (${esc(fmtOH(l.oh))})</div>` : ''}</div>
+        <div class="acts">${tel ? `<a class="tel" href="tel:${esc(tel.replace(/\s/g, ''))}">📞</a>` : ''}
+          ${l.status !== 'visitada' ? `<button type="button" data-ar="${i}">Registrar visita</button>` : ''}
           ${hasGeo(l) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
           <a href="${esc(gcal(l))}" target="_blank" rel="noopener">Google Calendar</a>
-          ${l.status !== 'visitada' ? `<a href="#" data-adone="${i}">Registrar visita</a>` : ''}
-          <a href="#" data-aficha="${i}">Ficha</a>
-          <a href="#" data-aun="${i}">Anular cita</a>
-        </div></li>`; }).join('')}</ul>`).join('');
-  const n = vs.filter(l => l.status !== 'visitada').length;
+          <button type="button" data-au="${i}">Anular</button></div></li>`; })()})),
+    ...bls.map(b => ({s: bIv(b)[0], html: `<li class="ti t"><div class="tm">${b.allDay ? 'Todo el día' : `${esc(b.from)}<br><span class="ad">${esc(b.to)}</span>`}</div>
+        <div><div class="nm">${esc(b.title)}</div><div class="ad">${b.weekly ? 'Se repite cada semana · ' : ''}El bot no dará citas aquí</div></div>
+        <div class="acts">${b.weekly ? `<button type="button" data-bskip="${b.id}">Quitar solo este día</button><button type="button" data-bdel="${b.id}">Quitar siempre</button>` : `<button type="button" data-bdel="${b.id}">Quitar</button>`}</div></li>`})),
+    ...free.map(([f, t]) => ({s: f, html: `<li class="ti f"><div class="tm" style="color:var(--acc)">${hhmm(f)}<br><span class="ad">${hhmm(t)}</span></div>
+        <div><div>Libre · ${Math.floor((t - f) / vm)} hueco${Math.floor((t - f) / vm) > 1 ? 's' : ''} de ${vm} min</div><div class="ad">Aquí el bot puede dar citas</div></div>
+        <div class="acts"><button type="button" data-fadd="${f}">+ Tarea aquí</button></div></li>`}))
+  ].sort((a, b) => a.s - b.s);
+  $('dLine').innerHTML = (wins.length ? '' : `<li class="ti n"><div class="tm">—</div><div>No trabajas este día según tus horarios${calDay >= today ? '. El bot no dará citas.' : '.'}</div></li>`) +
+    (rows.map(r => r.html).join('') || (wins.length ? '<li class="ti n"><div class="tm">—</div><div>Nada este día.</div></li>' : ''));
+  $('dRoute').hidden = !visits.some(([l]) => l.status !== 'visitada' && hasGeo(l));
+  const n = leads.filter(l => l.visit && l.visit.date >= today && l.status !== 'visitada').length;
   $('navA').hidden = !n; $('navA').textContent = n;
 }
-$('aList').addEventListener('click', e => {
-  const t = e.target.closest('[data-day],[data-adone],[data-aun],[data-aficha]'); if (!t) return;
-  if (t.dataset.day) {
-    const ls = leads.filter(l => l.visit && l.visit.date === t.dataset.day && l.status !== 'visitada');
-    vSel = new Set(ls.map(l => l.k)); saveSel();
-    $('rStart').value = hhmm(Math.max(0, Math.min(...ls.map(l => toMin(l.visit.time))) - 20)); $('rDate').value = t.dataset.day;
-    setMode('day'); renderVisits(); window.scrollTo({top: 0, behavior: 'smooth'}); setTimeout(() => $('rGo').click(), 100); return;
-  }
-  e.preventDefault();
-  if (t.dataset.adone != null) return openSheet(+t.dataset.adone, 'visita');
-  if (t.dataset.aficha != null) return openSheet(+t.dataset.aficha);
-  const l = leads[+t.dataset.aun];
-  l.visit = null; l.status = 'pendiente'; toast('Cita anulada');
-  saveLeads(); renderAll();
+const shiftCal = days => { const d = parseYmd(calDay); calDay = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days)); renderAgenda(); };
+$('wPrev').addEventListener('click', () => shiftCal(-7));
+$('wNext').addEventListener('click', () => shiftCal(7));
+$('wToday').addEventListener('click', () => { calDay = ymd(new Date()); renderAgenda(); });
+$('wDays').addEventListener('click', e => { const b = e.target.closest('[data-cd]'); if (b) { calDay = b.dataset.cd; renderAgenda(); } });
+function openBlockForm(from){
+  $('bForm').hidden = false; $('bDate').value = calDay; $('bTitle').value = '';
+  if (from != null) { $('bFrom').value = hhmm(from); $('bTo').value = hhmm(Math.min(from + 60, 1439)); }
+  $('bTitle').focus();
+}
+$('dAdd').addEventListener('click', () => $('bForm').hidden ? openBlockForm() : ($('bForm').hidden = true));
+$('bCancel').addEventListener('click', () => $('bForm').hidden = true);
+$('bAll').addEventListener('change', () => { $('bFrom').disabled = $('bTo').disabled = $('bAll').checked; });
+$('bSave').addEventListener('click', () => {
+  const b = {id: 'b' + Date.now(), title: $('bTitle').value.trim() || 'Ocupado', date: $('bDate').value, from: $('bFrom').value, to: $('bTo').value, allDay: $('bAll').checked, weekly: $('bWeekly').checked, skip: []};
+  if (!b.date) return toast('Elige el día');
+  if (!b.allDay && (!b.from || !b.to || toMin(b.to) <= toMin(b.from))) return toast('La hora de fin debe ser posterior a la de inicio');
+  blocks.push(b); saveBlocks(); $('bForm').hidden = true; $('bAll').checked = $('bWeekly').checked = false; $('bFrom').disabled = $('bTo').disabled = false;
+  calDay = b.date; renderAgenda(); renderSlots(); toast(b.weekly ? 'Tarea guardada cada semana' : 'Tarea guardada');
+});
+$('dLine').addEventListener('click', e => {
+  const t = e.target.closest('[data-af],[data-ar],[data-au],[data-bdel],[data-bskip],[data-fadd]'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.af != null) return openSheet(+ds.af);
+  if (ds.ar != null) return openSheet(+ds.ar, 'visita');
+  if (ds.au != null) { const l = leads[+ds.au]; l.visit = null; l.status = 'pendiente'; saveLeads(); renderAll(); return toast('Cita anulada'); }
+  if (ds.bdel) { blocks = blocks.filter(b => b.id !== ds.bdel); saveBlocks(); renderAgenda(); renderSlots(); return toast('Tarea quitada'); }
+  if (ds.bskip) { const b = blocks.find(x => x.id === ds.bskip); (b.skip ||= []).push(calDay); saveBlocks(); renderAgenda(); renderSlots(); return toast('Quitada solo este día'); }
+  if (ds.fadd != null) return openBlockForm(+ds.fadd);
+});
+$('dRoute').addEventListener('click', () => {
+  const ls = leads.filter(l => l.visit && l.visit.date === calDay && l.status !== 'visitada' && hasGeo(l));
+  if (!ls.length) return;
+  vSel = new Set(ls.map(l => l.k)); saveSel();
+  $('rStart').value = hhmm(Math.max(0, Math.min(...ls.map(l => toMin(l.visit.time))) - 20)); $('rDate').value = calDay;
+  setMode('day'); location.hash = 'visitas'; renderVisits(); setTimeout(() => $('rGo').click(), 100);
 });
 
 // ---------- Plan de varios días ----------
@@ -1571,7 +1693,7 @@ function planDays(startDate, stops){
     let wins = availFor(date);
     if (date === today) wins = wins.map(([f, t]) => [Math.max(f, nowMin), t]).filter(([f, t]) => t - f >= vm);
     if (!wins.length) continue;
-    const busy = leads.filter(l => l.visit && l.visit.date === date).map(l => [toMin(l.visit.time), toMin(l.visit.time) + durOf(l)]);
+    const busy = busyFor(date);
     let cur = pos, t = wins[0][0], km = 0; const list = [];
     while (rem.length) {
       const cand = rem.map(l => ({l, d: dist(cur.lat, cur.lon, l.lat, l.lon)})).sort((a, b) => a.d - b.d).slice(0, 8);
@@ -1581,7 +1703,7 @@ function planDays(startDate, stops){
       list.push({l: pick.l, arrive: pick.a, legKm: pick.d * ROAD, legMin: pick.d * ROAD / KMH * 60});
       km += pick.d * ROAD; t = pick.a + durOf(pick.l); cur = pick.l; rem = rem.filter(x => x !== pick.l);
     }
-    if (list.length) days.push({date, stops: list, km, from: list[0].arrive, to: t, busy: busy.length, booked: false});
+    if (list.length) days.push({date, stops: list, km, from: list[0].arrive, to: t, busy: leads.filter(l => l.visit && l.visit.date === date && l.status !== 'visitada').length, tasks: blocksFor(date).length, booked: false});
   }
   return {days, left: rem};
 }
@@ -1605,7 +1727,7 @@ function renderPlan(){
   $('pDays').innerHTML = days.map((d, i) => `<button type="button" class="dcard" data-pd="${i}" aria-pressed="${i === planDay}">
       <b>${esc(parseYmd(d.date).toLocaleDateString('es-ES', {weekday: 'short', day: 'numeric', month: 'short'}))}</b>
       <span class="n2">${d.stops.length}</span><small>visita${d.stops.length > 1 ? 's' : ''} · ${Math.round(d.km)} km</small>
-      <small>${hhmm(d.from)}–${hhmm(d.to)}</small>${d.booked ? '<small class="ok2">✓ en agenda</small>' : d.busy ? `<small>+${d.busy} cita${d.busy > 1 ? 's' : ''} ya puesta${d.busy > 1 ? 's' : ''}</small>` : ''}</button>`).join('');
+      <small>${hhmm(d.from)}–${hhmm(d.to)}</small>${d.booked ? '<small class="ok2">✓ en agenda</small>' : (d.busy ? `<small>+${d.busy} cita${d.busy > 1 ? 's' : ''} ya puesta${d.busy > 1 ? 's' : ''}</small>` : '') + (d.tasks ? `<small>${d.tasks} tarea${d.tasks > 1 ? 's' : ''}</small>` : '')}</button>`).join('');
   const d = days[planDay];
   $('pList').innerHTML = d.stops.map((s, i) => `<li><span class="num">${i + 1}</span>
       <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}<div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min</div></div>
@@ -1784,7 +1906,7 @@ $('sheet').addEventListener('click', async e => {
   switch (ds.a) {
     case 'close': return closeSheet();
     case 'free': { const s = freeSlots(1, l)[0]; if (!s) return toast('Sin huecos en tus horarios con el negocio abierto'); $('shD').value = s.date; $('shT').value = s.time; return; }
-    case 'visit': { if (!$('shD').value || !$('shT').value) return toast('Pon día y hora'); setVisit(l, $('shD').value, $('shT').value); saveLeads(); toast('Cita guardada (Visitas → Agenda)'); return renderSheet(); }
+    case 'visit': { if (!$('shD').value || !$('shT').value) return toast('Pon día y hora'); setVisit(l, $('shD').value, $('shT').value); saveLeads(); toast('Cita guardada en la Agenda'); return renderSheet(); }
     case 'unvisit': l.visit = null; if (l.status === 'agendada') l.status = 'pendiente'; saveLeads(); toast('Cita anulada'); return renderSheet();
     case 'saveReg': return saveReg(l);
     case 'geo': {
@@ -1843,7 +1965,7 @@ function saveReg(l){
 }
 
 // Copia de seguridad
-const BK_KEYS = ['il-leads','il-vsel','il-avail','il-exc','il-tpls','il-tIdx','il-who','il-voice','il-rStart','il-rM2','il-rA1','il-rMin','il-rEnd','il-rBack','il-csel','il-sel','il-rad','il-src','il-telonly','il-gwide'];
+const BK_KEYS = ['il-leads','il-blocks','il-sub','il-vsel','il-avail','il-exc','il-tpls','il-tIdx','il-who','il-voice','il-rStart','il-rM2','il-rA1','il-rMin','il-rEnd','il-rBack','il-csel','il-sel','il-rad','il-src','il-telonly','il-gwide'];
 $('kBackup').addEventListener('click', () => {
   const data = {app: 'Infinite Leads', v: 1, fecha: new Date().toISOString(), datos: {}};
   BK_KEYS.forEach(k => { const v = store.get(k); if (v != null) data.datos[k] = v; });
@@ -1885,7 +2007,7 @@ function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidde
 function initApp(){
   ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v != null) $(id).value = v; });
   $('rBack').checked = !!store.get('il-rBack');
-  $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day'); setSub(store.get('il-sub') || 'list');
+  $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day'); setSub(store.get('il-sub'));
   renderTpl(); renderAvail(); renderExc(); renderAll(); route();
 }
 
