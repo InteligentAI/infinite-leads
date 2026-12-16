@@ -100,39 +100,34 @@ def main():
     C = {"nav": "#0f2747", "acc": "#0ea5e9", "mu": "#64748b", "bd": "#e2e8f0", "red": "#b42318"}
 
     def sec(titulo, color, cuerpo):
-        return (f'<tr><td style="padding:18px 22px 4px"><div style="font:700 16px/1.3 Arial,sans-serif;color:{C["nav"]};'
-                f'border-left:4px solid {color};padding-left:10px">{titulo}</div></td></tr>'
-                f'<tr><td style="padding:6px 22px 6px">{cuerpo}</td></tr>')
+        return f'<tr><td class="p"><div class="h" style="border-color:{color}">{titulo}</div>{cuerpo}</td></tr>'
 
     def fila(izq, tit, sub, tel="", atr=False):
-        t = (f'<a href="tel:{e(re.sub(r"[^0-9+]", "", tel))}" style="color:{C["acc"]};text-decoration:none;white-space:nowrap">{e(tel)}</a>' if tel else "")
-        return (f'<tr><td style="padding:8px 10px 8px 0;border-bottom:1px solid {C["bd"]};vertical-align:top;width:72px;'
-                f'font:700 13px Arial,sans-serif;color:{C["nav"]}">{e(izq)}</td>'
-                f'<td style="padding:8px 0;border-bottom:1px solid {C["bd"]};font:14px/1.4 Arial,sans-serif;color:#0f172a">'
-                f'{"<span style=\"color:" + C["red"] + ";font-weight:700\">Atrasada · </span>" if atr else ""}<b>{e(tit)}</b>'
-                f'{"<br><span style=\"color:" + C["mu"] + ";font-size:13px\">" + e(sub) + "</span>" if sub else ""}</td>'
-                f'<td style="padding:8px 0 8px 8px;border-bottom:1px solid {C["bd"]};text-align:right;vertical-align:top;font:13px Arial,sans-serif">{t}</td></tr>')
+        t = f'<a href="tel:{e(re.sub(r"[^0-9+]", "", tel))}">{e(tel)}</a>' if tel else ""
+        return (f'<tr><td class="l">{e(izq)}</td><td class="c">{"<i>Atrasada · </i>" if atr else ""}<b>{e(tit)}</b>'
+                f'{"<br><span>" + e(sub) + "</span>" if sub else ""}</td><td class="r">{t}</td></tr>')
 
-    def tabla(filas, vacio, tope=15):
+    def tabla(filas, vacio, tope=10):
         if not filas:
-            return f'<p style="margin:4px 0;font:14px Arial,sans-serif;color:{C["mu"]}">{vacio}</p>'
-        mas = (f'<p style="margin:8px 0 0;font:13px Arial,sans-serif;color:{C["mu"]}">… y {len(filas) - tope} más en el PDF adjunto.</p>' if len(filas) > tope else "")
-        return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0">' + "".join(filas[:tope]) + "</table>" + mas
+            return f'<p class="v">{vacio}</p>'
+        mas = f'<p class="v">… y {len(filas) - tope} más en el PDF adjunto.</p>' if len(filas) > tope else ""
+        return '<table class="t" role="presentation" width="100%" cellspacing="0" cellpadding="0">' + "".join(filas[:tope]) + "</table>" + mas
 
-    kpi = lambda n, l, c: (f'<td align="center" style="padding:10px 4px;background:#f8fafc;border-radius:10px;border-top:3px solid {c}">'
-                           f'<div style="font:800 24px Arial,sans-serif;color:{C["nav"]}">{n}</div>'
-                           f'<div style="font:12px Arial,sans-serif;color:{C["mu"]}">{l}</div></td>')
+    kpi = lambda n, l, c: f'<td class="k" style="border-color:{c}"><b>{n}</b><br>{l}</td>'
+    css = ("body{margin:0;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}.w{max-width:640px;background:#fff;border-radius:14px}"
+           ".hd{background:#0f2747;color:#fff;padding:22px;border-radius:14px 14px 0 0}.hd small{color:#cbd5e1;font-size:13px}.hd b{display:block;font-size:24px;margin:4px 0}"
+           ".p{padding:16px 22px 4px}.h{font-weight:700;font-size:16px;color:#0f2747;border-left:4px solid;padding-left:10px;margin-bottom:6px}"
+           ".t td{border-bottom:1px solid #e2e8f0;padding:8px 0;vertical-align:top;font-size:14px;line-height:1.4}.l{width:76px;font-weight:700;font-size:13px!important;color:#0f2747;padding-right:8px!important}"
+           ".c span{color:#64748b;font-size:13px}.c i{color:#b42318;font-style:normal;font-weight:700}.r{text-align:right;padding-left:8px!important;white-space:nowrap}.r a{color:#0ea5e9;text-decoration:none}"
+           ".k{text-align:center;background:#f8fafc;border-top:3px solid;border-radius:10px;padding:10px 4px;font-size:12px;color:#64748b}.k b{font-size:24px;color:#0f2747}"
+           ".v{margin:6px 0;font-size:13px;color:#64748b}.av{margin:12px 22px 0;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:10px;font-size:13px;color:#9a3412}")
     partes = []
-    partes.append(f'<tr><td style="background:{C["nav"]};padding:22px;border-radius:14px 14px 0 0">'
-                  f'<div style="font:13px Arial,sans-serif;color:#cbd5e1">Resumen diario · {e(plan.get("sem") and "Semana " + plan["sem"] or "")}</div>'
-                  f'<div style="font:800 24px/1.2 Arial,sans-serif;color:#fff;margin-top:4px">Buenos días, Edu</div>'
-                  f'<div style="font:15px Arial,sans-serif;color:#e2e8f0;margin-top:4px;text-transform:capitalize">{e(fdia(hoy))}</div></td></tr>')
-    partes.append('<tr><td style="padding:16px 22px 0"><table role="presentation" width="100%" cellspacing="6" cellpadding="0"><tr>'
+    partes.append(f'<tr><td class="hd"><small>Resumen diario{e(" · Semana " + plan["sem"] if plan.get("sem") else "")}</small><b>Buenos días, Edu</b>{e(fdia(hoy).capitalize())}</td></tr>')
+    partes.append('<tr><td class="p"><table role="presentation" width="100%" cellspacing="6" cellpadding="0"><tr>'
                   + kpi(n_ll, "Llamadas", "#2563eb") + kpi(n_ta, "Tareas y citas", "#db2777") + kpi(n_ren, "Renovaciones", "#ea580c")
                   + kpi(n_atr, "Atrasadas", C["red"]) + "</tr></table></td></tr>")
     if viejo:
-        partes.append(f'<tr><td style="padding:12px 22px 0"><div style="background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:10px;font:13px Arial,sans-serif;color:#9a3412">'
-                      f'Los datos son del {e(gen_txt)}. Abre el panel para que el resumen de mañana esté al día.</div></td></tr>')
+        partes.append(f'<tr><td><div class="av">Los datos son del {e(gen_txt)}. Abre el panel para que el resumen de mañana esté al día.</div></td></tr>')
     if plan.get("b"):
         partes.append(sec("Plan del día" + (" · " + e(plan.get("tit", "")) if plan.get("tit") else ""), "#6366f1",
                           tabla([fila(f'{b["a"]}–{b["b"]}', b["t"], b.get("n", "")) for b in plan["b"]], "", 40)))
@@ -155,14 +150,12 @@ def main():
             dd = date.fromisoformat(d)
             l = prox[d]
             filas.append(fila(f"{DIAS[dd.weekday()][:3]} {dd.day}", f"{len(l)} pendiente" + ("s" if len(l) > 1 else ""),
-                              ", ".join(x["t"] for x in l[:4]) + ("…" if len(l) > 4 else "")))
+                              ", ".join(x["t"] for x in l[:3]) + ("…" if len(l) > 3 else "")))
         partes.append(sec("Próximos 7 días", C["mu"], tabla(filas, "")))
-    partes.append(f'<tr><td style="padding:18px 22px 22px;font:12px Arial,sans-serif;color:{C["mu"]}">Datos del panel «Comisiones — Edu Pons» actualizados el {e(gen_txt)}. '
-                  f'El mismo resumen va en el PDF adjunto.</td></tr>')
-    html = ('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-            f'<body style="margin:0;background:#eef2f7"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f7"><tr><td align="center" style="padding:16px 8px">'
-            f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#fff;border-radius:14px">'
-            + "".join(partes) + "</table></td></tr></table></body></html>")
+    partes.append(f'<tr><td class="p"><p class="v">Datos del panel «Comisiones — Edu Pons» actualizados el {e(gen_txt)}. La lista completa va en el PDF adjunto.</p></td></tr>')
+    html = ('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style></head>'
+            '<body><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:16px 8px">'
+            '<table class="w" role="presentation" width="100%" cellspacing="0" cellpadding="0">' + "".join(partes) + "</table></td></tr></table></body></html>")
     hpath = os.path.join(out, "correo.html")
     open(hpath, "w", encoding="utf-8").write(html)
 
