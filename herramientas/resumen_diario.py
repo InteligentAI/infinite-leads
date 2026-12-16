@@ -113,10 +113,11 @@ def main():
                 f'{"<br><span style=\"color:" + C["mu"] + ";font-size:13px\">" + e(sub) + "</span>" if sub else ""}</td>'
                 f'<td style="padding:8px 0 8px 8px;border-bottom:1px solid {C["bd"]};text-align:right;vertical-align:top;font:13px Arial,sans-serif">{t}</td></tr>')
 
-    def tabla(filas, vacio):
+    def tabla(filas, vacio, tope=15):
         if not filas:
             return f'<p style="margin:4px 0;font:14px Arial,sans-serif;color:{C["mu"]}">{vacio}</p>'
-        return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0">' + "".join(filas) + "</table>"
+        mas = (f'<p style="margin:8px 0 0;font:13px Arial,sans-serif;color:{C["mu"]}">… y {len(filas) - tope} más en el PDF adjunto.</p>' if len(filas) > tope else "")
+        return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0">' + "".join(filas[:tope]) + "</table>" + mas
 
     kpi = lambda n, l, c: (f'<td align="center" style="padding:10px 4px;background:#f8fafc;border-radius:10px;border-top:3px solid {c}">'
                            f'<div style="font:800 24px Arial,sans-serif;color:{C["nav"]}">{n}</div>'
@@ -134,11 +135,11 @@ def main():
                       f'Los datos son del {e(gen_txt)}. Abre el panel para que el resumen de mañana esté al día.</div></td></tr>')
     if plan.get("b"):
         partes.append(sec("Plan del día" + (" · " + e(plan.get("tit", "")) if plan.get("tit") else ""), "#6366f1",
-                          tabla([fila(f'{b["a"]}–{b["b"]}', b["t"], b.get("n", "")) for b in plan["b"]], "")))
+                          tabla([fila(f'{b["a"]}–{b["b"]}', b["t"], b.get("n", "")) for b in plan["b"]], "", 40)))
     partes.append(sec("Agenda del día", "#0b8043", tabla(
         [fila(x["h"] + (("–" + x["he"]) if x.get("he") else ""), x["t"], " · ".join(filter(None, [x["tipo"], x.get("s")])), x.get("tel", ""), x.get("od")) for x in con_hora]
         + [fila("Todo el día", x["t"], " · ".join(filter(None, [x["tipo"], x.get("s")])), "", x.get("od")) for x in todo_dia],
-        "No hay citas con hora para hoy.")))
+        "No hay citas con hora para hoy.", 40)))
     partes.append(sec(f"Llamadas pendientes ({len(llamadas)})", "#2563eb", tabla(
         [fila("Llamar", x["t"].replace("Llamar a ", ""), x.get("s", ""), x.get("tel", ""), x.get("od")) for x in llamadas], "Ninguna llamada pendiente.")))
     if ren:
