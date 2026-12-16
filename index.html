@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v17</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v18</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -242,6 +242,7 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
 <section class="card" aria-labelledby="tr">
   <h2 id="tr">Planificar la ruta</h2>
   <p class="ad" style="margin:-4px 0 10px">Se planifican las visitas marcadas con ✓ en la lista de abajo.</p>
+  <div class="opts" id="tModes" role="radiogroup" aria-label="Cómo te mueves" style="margin-bottom:12px"></div>
   <div class="seg2" role="radiogroup" aria-label="Tipo de plan">
     <button type="button" role="radio" data-mode="day" aria-checked="true">Un día<small>ruta más rápida</small></button>
     <button type="button" role="radio" data-mode="multi" aria-checked="false">Varios días<small>reparte todas las visitas</small></button>
@@ -261,6 +262,7 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   <div id="rStatus" class="ad" role="status" style="margin-top:8px"></div>
   <div id="rOut" hidden>
     <p class="big" id="rSum"></p>
+    <div id="rReco"></div>
     <div id="rmap"></div>
     <ol id="rList"></ol>
     <div class="row" id="rLinks" style="margin-top:10px"></div>
@@ -288,7 +290,7 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
         <button type="button" class="btn" id="pBookDay">Pasar este día a la agenda</button>
         <button type="button" class="btn pri" id="pBookAll">Pasar todo el plan a la agenda</button>
       </div>
-      <p class="ad">Tiempos de coche estimados. Para la ruta exacta por carretera de un día, usa «Un día» o «Ruta de este día» en la Agenda.</p>
+      <p class="ad">Tiempos de desplazamiento estimados según cómo te mueves. Para la ruta exacta por carretera de un día, usa «Un día» o «Ruta de este día» en la Agenda.</p>
     </div>
   </div>
 </section>
@@ -389,6 +391,8 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   <h2 id="th">Mis horarios para visitas</h2>
   <p class="ad" style="margin-top:0">Marca los días que visitas y tus franjas de mañana y tarde. </p>
   <label class="sw" style="flex-wrap:wrap">Duración normal de cada visita <input type="number" id="aMinIn" min="5" max="240" step="5" inputmode="numeric" style="width:90px"> min</label>
+  <label class="sw" style="flex-wrap:wrap">Margen para desplazarte entre citas <input type="number" id="mgIn" min="0" max="120" step="5" inputmode="numeric" style="width:90px"> min</label>
+  <p class="ad" style="margin:0 0 8px">Entre dos visitas la app calcula el tiempo real de ir de una a otra según cómo te mueves. Este margen se usa cuando no se sabe dónde es (tareas, o huecos que aún no son de ningún cliente).</p>
   <p class="ad" style="margin:0 0 8px">Para una empresa concreta puedes poner otra duración en su ficha (toca su nombre → Cita).</p>
   <div id="avail"></div>
   <h3 style="font-size:16px;margin:16px 0 4px">Días sueltos</h3>
@@ -1297,6 +1301,8 @@ function setSub(s){
 }
 document.querySelector('.seg3').addEventListener('click', e => { const b = e.target.closest('button[data-sub]'); if (b) setSub(b.dataset.sub); });
 
+document.addEventListener('click', e => { const b = e.target.closest('[data-tm]'); if (b && (b.closest('#tModes') || b.closest('#rReco'))) setTMode(b.dataset.tm); });
+
 // Un día / Varios días
 function setMode(m){
   document.querySelectorAll('.seg2 button').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === m));
@@ -1310,6 +1316,55 @@ document.querySelector('.seg2').addEventListener('click', e => { const b = e.tar
 let rmap, rlayer, lastRoute = null;
 const visitMin = () => Math.max(5, parseInt($('rMin').value) || 30);
 const durOf = l => Math.max(5, parseInt(l && l.dur) || visitMin());
+// ---------- Cómo te mueves: coche, moto o andando ----------
+const PARK = {car: 5, moto: 2, walk: 0};
+const MODES = {car: {ic: '🚗', n: 'Coche', gm: 'driving'}, moto: {ic: '🛵', n: 'Moto', gm: 'driving'}, walk: {ic: '🚶', n: 'Andando', gm: 'walking'}};
+const tMode = () => MODES[store.get('il-mode')] ? store.get('il-mode') : 'car';
+const baseDur = km => km / 30 * 60;
+function modeMin(km, drv, m = tMode()){ return m === 'walk' ? km / 4.5 * 60 : m === 'moto' ? drv * 0.85 + PARK.moto : drv * 1.1 + PARK.car; }
+const estMin = (dHav, m) => { const km = dHav * 1.35; return modeMin(km, baseDur(km), m); };
+const margin = () => { const v = parseInt(store.get('il-margin')); return isFinite(v) ? Math.max(0, v) : 15; };
+const modeWord = (m = tMode()) => m === 'walk' ? 'andando' : m === 'moto' ? 'en moto' : 'en coche';
+function busyTravel(date, cl){
+  const mg = margin();
+  return leads.filter(l => l.visit && l.visit.date === date && l !== cl && l.status !== 'visitada').map(l => {
+    const s = toMin(l.visit.time), e = s + durOf(l);
+    const tr = cl && hasGeo(cl) && hasGeo(l) ? Math.ceil(estMin(dist(l.lat, l.lon, cl.lat, cl.lon))) : mg;
+    return [s - tr, e + tr];
+  }).concat(blocksFor(date).map(b => b.allDay ? [0, 1440] : [toMin(b.from) - mg, toMin(b.to) + mg]));
+}
+function renderModes(){
+  $('tModes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button type="button" class="chip" data-tm="${k}" aria-pressed="${tMode() === k}">${m.ic} ${m.n}</button>`).join('');
+}
+function setTMode(m){
+  store.set('il-mode', m); renderModes();
+  if (lastArgs && !$('rOut').hidden) showRoute(...lastArgs);
+  if (plan && !$('pOut').hidden) $('pGo').click();
+  renderAgenda();
+}
+function recoHTML(r, seq, back){
+  const legs = r.legs.slice(0, seq.length + (back ? 1 : 0)), kms = legs.map(l => l.distance / 1000);
+  const tot = m => legs.reduce((s, l) => s + modeMin(l.distance / 1000, l.duration / 60, m), 0);
+  const km = kms.reduce((a, b) => a + b, 0), maxLeg = Math.max(0, ...kms);
+  const best = km <= 3 && maxLeg <= 1.2 ? 'walk' : 'car';
+  const rows = Object.entries(MODES).map(([k, m]) => {
+    const extra = k === 'walk' ? '' : ` (${PARK[k] * seq.length} de ellos aparcando)`;
+    return `<button type="button" class="chip" data-tm="${k}" aria-pressed="${tMode() === k}" style="justify-content:flex-start;width:100%;text-align:left">${m.ic} <b style="margin:0 6px">${m.n}</b> ${Math.round(tot(k))} min${extra}${k === best ? ' · <b style="color:var(--acc)">recomendado</b>' : ''}</button>`;
+  }).join('');
+  const tips = [];
+  if (best === 'walk') tips.push(`Todo está cerca (${km.toFixed(1)} km en total, ningún tramo de más de ${maxLeg.toFixed(1)} km): ve andando y te olvidas de aparcar.`);
+  else {
+    tips.push(`Son ${km.toFixed(1)} km. En coche cuenta unos ${PARK.car} min para aparcar en cada parada. Si tienes moto, ahorras unos ${Math.round(tot('car') - tot('moto'))} min.`);
+    const inter = kms.slice(1, seq.length); let i = 0;
+    while (i < inter.length) {
+      if (inter[i] <= 0.5) { let j = i; while (j + 1 < inter.length && inter[j + 1] <= 0.5) j++;
+        if (j - i + 1 >= 2) tips.push(`Las paradas ${i + 1} a ${j + 2} están a menos de 6 min andando entre sí: aparca una vez en la ${i + 1} y haz el resto a pie (te ahorras aparcar ${j - i + 1} veces).`);
+        i = j + 1; } else i++;
+    }
+    if (maxLeg > 15) tips.push(`Hay un tramo de ${maxLeg.toFixed(0)} km: mejor en coche.`);
+  }
+  return `<div class="blk" style="background:#0e2040;border-radius:14px;padding:12px;margin:10px 0"><h3 style="margin:0 0 8px">Cómo hacer este viaje</h3><div style="display:grid;gap:6px">${rows}</div>${tips.map(t => `<p class="ad" style="margin:8px 0 0">💡 ${esc(t)}</p>`).join('')}</div>`;
+}
 function dayOrder(pts, back){
   // orden que respeta horarios de apertura: siempre la parada a la que se puede llegar antes
   const rDay = $('rDate').value || ymd(new Date());
@@ -1320,22 +1375,23 @@ function dayOrder(pts, back){
   while (rem.length) {
     let best = null;
     for (const j of rem) {
-      const d = D(cur, j), tr = d * ROAD / KMH * 60, iv = ohFor(pts[j], rDay);
+      const d = D(cur, j), tr = estMin(d), iv = ohFor(pts[j], rDay);
       const a = fitIn(t + tr, iv ? intersect(wins, iv) : wins, blockIv(rDay), durOf(pts[j]));
       if (a == null) continue;
       if (!best || a + d * 0.5 < best.s) best = {j, a, d, tr, s: a + d * 0.5};
     }
     if (!best) break;
-    ord.push(best.j); legs.push({distance: best.d * ROAD * 1000, duration: best.tr * 60});
+    ord.push(best.j); legs.push({distance: best.d * ROAD * 1000, duration: baseDur(best.d * ROAD) * 60});
     t = best.a + durOf(pts[best.j]); cur = best.j; rem = rem.filter(x => x !== best.j);
   }
-  for (const j of rem) { const d = D(cur, j); ord.push(j); legs.push({distance: d * ROAD * 1000, duration: d * ROAD / KMH * 3600}); cur = j; }
-  if (back) { const d = D(cur, 0); legs.push({distance: d * ROAD * 1000, duration: d * ROAD / KMH * 3600}); }
+  for (const j of rem) { const d = D(cur, j); ord.push(j); legs.push({distance: d * ROAD * 1000, duration: baseDur(d * ROAD) * 60}); cur = j; }
+  if (back) { const d = D(cur, 0); legs.push({distance: d * ROAD * 1000, duration: baseDur(d * ROAD) * 60}); }
   return {order: ord, legs, geometry: ord.map(i => [pts[i].lat, pts[i].lon]).concat(back ? [[pts[0].lat, pts[0].lon]] : []), approx: true, timed: true};
 }
 ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => $(id).addEventListener('change', () => { store.set('il-' + id, $(id).value); renderCalls(); }));
 $('rBack').addEventListener('change', () => store.set('il-rBack', $('rBack').checked));
 $('rDate').addEventListener('change', () => { if (lastArgs) showRoute(...lastArgs); });
+$('mgIn').addEventListener('change', () => { const v = Math.max(0, parseInt($('mgIn').value) || 0); store.set('il-margin', v); renderAvail(); renderAgenda(); toast(`Margen de ${v} min entre citas`); });
 $('aMinIn').addEventListener('change', () => { const v = Math.max(5, parseInt($('aMinIn').value) || 30); $('rMin').value = v; store.set('il-rMin', String(v)); renderAvail(); renderAll(); toast(`Visitas de ${v} min por defecto`); });
 
 function localOrder(pts, back){
@@ -1353,7 +1409,7 @@ function localOrder(pts, back){
     }
   }
   const seq = back ? ord.concat(0) : ord;
-  const legs = seq.slice(1).map((v, i) => { const km = D(seq[i], v) * 1.35; return {distance: km * 1000, duration: km / 35 * 3600}; });
+  const legs = seq.slice(1).map((v, i) => { const km = D(seq[i], v) * 1.35; return {distance: km * 1000, duration: baseDur(km) * 60}; });
   return {order: ord, legs, geometry: seq.map(i => [pts[i].lat, pts[i].lon]), approx: true};
 }
 async function osrmOrder(pts, back){
@@ -1393,8 +1449,8 @@ function showRoute(pts, r, back){
   let t = start, km = 0, drive = 0, breakDone = false;
   const seq = r.order.slice(1).map((pi, i) => {
     const vmi = durOf(pts[pi]);
-    const leg = r.legs[i]; km += leg.distance / 1000; drive += leg.duration / 60;
-    t += leg.duration / 60;
+    const leg = r.legs[i], lm = modeMin(leg.distance / 1000, leg.duration / 60); km += leg.distance / 1000; drive += lm;
+    t += lm;
     let brk = false;
     if (hasBreak && !breakDone && t + vmi > m2) { breakDone = true; if (t < a1) { t = a1; brk = true; } }
     let arrive = t, wait = 0;
@@ -1402,30 +1458,31 @@ function showRoute(pts, r, back){
     if (iv || blk.length) {
       const brkIv = hasBreak ? [[m2, a1]] : [];
       const a = fitIn(t, iv ? intersect([[start, end]], iv) : [[start, end]], brkIv.concat(blk), vmi);
-      if (a == null) return {l: pts[pi], arrive: t, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: false, closed: true, brk, dur: vmi,
+      if (a == null) return {l: pts[pi], arrive: t, leave: t, legKm: leg.distance / 1000, legMin: lm, fits: false, closed: true, brk, dur: vmi,
         why: iv && fitIn(t, intersect([[start, end]], iv), brkIv, vmi) == null ? 'closed' : 'busy'};
       wait = a - t; arrive = a;
     }
     t = arrive + vmi;
-    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: leg.duration / 60, fits: t <= end, brk, wait, dur: vmi};
+    return {l: pts[pi], arrive, leave: t, legKm: leg.distance / 1000, legMin: lm, fits: t <= end, brk, wait, dur: vmi};
   });
-  if (back && r.legs[seq.length]) { const lg = r.legs[seq.length]; km += lg.distance / 1000; drive += lg.duration / 60; t += lg.duration / 60; }
+  if (back && r.legs[seq.length]) { const lg = r.legs[seq.length], lmb = modeMin(lg.distance / 1000, lg.duration / 60); km += lg.distance / 1000; drive += lmb; t += lmb; }
   const fit = seq.filter(s => s.fits).length;
   lastRoute = seq;
   $('rOut').hidden = false;
   const nClosed = seq.filter(s => s.closed).length;
-  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben ${rDay === ymd(new Date()) ? 'hoy' : 'ese día'}${nClosed ? ` · ${nClosed} sin hueco` : ''} · ${km.toFixed(1)} km · ${Math.round(drive)} min conduciendo · fin ${hhmm(t)}</small>`;
+  $('rSum').innerHTML = `${fit} de ${seq.length} <small>visitas caben ${rDay === ymd(new Date()) ? 'hoy' : 'ese día'}${nClosed ? ` · ${nClosed} sin hueco` : ''} · ${km.toFixed(1)} km · ${Math.round(drive)} min ${modeWord()} · fin ${hhmm(t)}</small>`;
+  $('rReco').innerHTML = recoHTML(r, seq, back);
   $('rList').innerHTML = seq.map((s, i) => (s.brk ? `<li style="grid-template-columns:36px minmax(0,1fr) auto"><span class="num" style="background:#0e2040;color:var(--ink)">🍽</span><div class="nm">Pausa para comer</div><div class="eta">${hhmm(m2)}–${hhmm(a1)}</div></li>` : '') + `<li class="${s.fits ? '' : 'out'}">
       <span class="num">${i + 1}</span>
       <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}</div>
       <div class="eta">${hhmm(s.arrive)}</div>
-      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min desde la anterior${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? (s.why === 'busy' ? ' · <b style="color:#ff8fb0">sin hueco por tus tareas de ese día</b>: pásala a otro día' : ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día`) : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
+      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min ${modeWord()} desde la anterior${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? (s.why === 'busy' ? ' · <b style="color:#ff8fb0">sin hueco por tus tareas de ese día</b>: pásala a otro día' : ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día`) : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
   // enlaces a Google Maps en tramos de 9 paradas
   const links = []; let origin = `${pts[0].lat},${pts[0].lon}`;
   for (let i = 0; i < seq.length; i += 10) {
     const part = seq.slice(i, i + 10), dest = part[part.length - 1].l;
     const wp = part.slice(0, -1).map(s => `${s.l.lat},${s.l.lon}`).join('|');
-    links.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${origin}&destination=${dest.lat},${dest.lon}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}">Navegar con Google Maps${seq.length > 10 ? ` (paradas ${i + 1}–${i + part.length})` : ''}</a>`);
+    links.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=${MODES[tMode()].gm}&origin=${origin}&destination=${dest.lat},${dest.lon}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}">Navegar con Google Maps${seq.length > 10 ? ` (paradas ${i + 1}–${i + part.length})` : ''}</a>`);
     origin = `${dest.lat},${dest.lon}`;
   }
   $('rLinks').innerHTML = links.join('');
@@ -1450,7 +1507,7 @@ $('rBook').addEventListener('click', () => {
   if (!lastRoute) return;
   const date = $('rDate').value; if (!date) return toast('Elige el día');
   let n = 0;
-  lastRoute.filter(s => s.fits && !s.closed).forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l) { setVisit(l, date, hhmm(Math.round(s.arrive / 5) * 5)); n++; } });
+  lastRoute.filter(s => s.fits && !s.closed).forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l) { setVisit(l, date, hhmm(Math.ceil(s.arrive / 5) * 5)); n++; } });
   saveLeads(); renderAll(); toast(`${n} visitas pasadas a la Agenda`);
 });
 
@@ -1494,7 +1551,7 @@ $('tPrevBtn').addEventListener('click', () => {
 });
 
 function renderAvail(){
-  $('aMinIn').value = visitMin();
+  $('aMinIn').value = visitMin(); $('mgIn').value = margin();
   $('avail').innerHTML = [1,2,3,4,5,6,0].map(d => { const a = avail[d] || [0,'','','',''];
     return `<div class="day${a[0] ? '' : ' off'}">
       <label class="sw" style="margin:0"><input type="checkbox" data-d="${d}" data-f="0"${a[0] ? ' checked' : ''}><span class="dn">${DIAS[d]}</span></label>
@@ -1515,7 +1572,7 @@ function freeSlots(max, cl){
     const x = exc.find(e => e.date === date);
     const a = x ? (x.type === 'off' ? null : [1, x.f1, x.t1, x.f2, x.t2]) : avail[day.getDay()];
     if (!a || !a[0]) continue;
-    const busy = busyFor(date, cl);
+    const busy = busyTravel(date, cl);
     for (const [f, t] of [[a[1], a[2]], [a[3], a[4]]]) {
       if (!f || !t) continue;
       for (let m = toMin(f); m + vm <= toMin(t) && out.length < max; m += step) {
@@ -1599,18 +1656,21 @@ function renderAgenda(){
   }).join('');
   $('dTitle').textContent = fmtDay(calDay) + (calDay === today ? ' · hoy' : '');
   const wins = availFor(calDay), vm = visitMin();
-  const visits = leads.map((l, i) => [l, i]).filter(([l]) => l.visit && l.visit.date === calDay);
+  const visits = leads.map((l, i) => [l, i]).filter(([l]) => l.visit && l.visit.date === calDay).sort(([a], [b]) => a.visit.time.localeCompare(b.visit.time));
   const bls = blocksFor(calDay);
-  let free = calDay < today ? [] : subtract(wins, busyFor(calDay));
+  let free = calDay < today ? [] : subtract(wins, busyTravel(calDay));
   if (calDay === today) free = free.map(([f, t]) => [Math.max(f, Math.ceil((nowMin + 30) / 15) * 15), t]);
   free = free.filter(([f, t]) => t - f >= vm);
   const rows = [
     ...visits.map(([l, i]) => ({s: toMin(l.visit.time), html: (() => {
       const tel = firstTel(l.tel), e = toMin(l.visit.time) + durOf(l), iv = ohFor(l, calDay), m = toMin(l.visit.time);
       const closed = iv && !iv.some(([f, t]) => m >= f && m + durOf(l) <= t);
+      const nx = visits.map(v => v[0]).find(o => o !== l && toMin(o.visit.time) >= m && o.status !== 'visitada');
+      const trv = nx && hasGeo(l) && hasGeo(nx) ? Math.round(estMin(dist(l.lat, l.lon, nx.lat, nx.lon))) : null;
+      const gapN = nx ? toMin(nx.visit.time) - e : 0;
       return `<li class="ti v"><div class="tm">${esc(l.visit.time)}<br><span class="ad">${hhmm(e)}</span></div>
         <div><div class="nm" data-af="${i}" style="cursor:pointer">${esc(l.name)} ›${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>
-        ${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${closed ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora (${esc(fmtOH(l.oh))})</div>` : ''}</div>
+        ${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${closed ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora (${esc(fmtOH(l.oh))})</div>` : ''}${trv != null ? `<div class="ad">${MODES[tMode()].ic} ${trv} min hasta ${esc(nx.name)}${gapN < trv ? ' · <b style="color:#ff8fb0">⚠️ no da tiempo</b>' : ''}</div>` : ''}</div>
         <div class="acts">${tel ? `<a class="tel" href="tel:${esc(tel.replace(/\s/g, ''))}">📞</a>` : ''}
           ${l.status !== 'visitada' ? `<button type="button" data-ar="${i}">Registrar visita</button>` : ''}
           ${hasGeo(l) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
@@ -1698,9 +1758,9 @@ function planDays(startDate, stops){
     while (rem.length) {
       const cand = rem.map(l => ({l, d: dist(cur.lat, cur.lon, l.lat, l.lon)})).sort((a, b) => a.d - b.d).slice(0, 8);
       let pick = null;
-      for (const c of cand) { const iv = ohFor(c.l, date); const a = fitIn(t + c.d * ROAD / KMH * 60, iv ? intersect(wins, iv) : wins, busy, durOf(c.l)); if (a != null) { pick = {...c, a}; break; } }
+      for (const c of cand) { const iv = ohFor(c.l, date); const a = fitIn(t + estMin(c.d), iv ? intersect(wins, iv) : wins, busyTravel(date, c.l), durOf(c.l)); if (a != null) { pick = {...c, a}; break; } }
       if (!pick) break;
-      list.push({l: pick.l, arrive: pick.a, legKm: pick.d * ROAD, legMin: pick.d * ROAD / KMH * 60});
+      list.push({l: pick.l, arrive: pick.a, legKm: pick.d * ROAD, legMin: estMin(pick.d)});
       km += pick.d * ROAD; t = pick.a + durOf(pick.l); cur = pick.l; rem = rem.filter(x => x !== pick.l);
     }
     if (list.length) days.push({date, stops: list, km, from: list[0].arrive, to: t, busy: leads.filter(l => l.visit && l.visit.date === date && l.status !== 'visitada').length, tasks: blocksFor(date).length, booked: false});
@@ -1730,7 +1790,7 @@ function renderPlan(){
       <small>${hhmm(d.from)}–${hhmm(d.to)}</small>${d.booked ? '<small class="ok2">✓ en agenda</small>' : (d.busy ? `<small>+${d.busy} cita${d.busy > 1 ? 's' : ''} ya puesta${d.busy > 1 ? 's' : ''}</small>` : '') + (d.tasks ? `<small>${d.tasks} tarea${d.tasks > 1 ? 's' : ''}</small>` : '')}</button>`).join('');
   const d = days[planDay];
   $('pList').innerHTML = d.stops.map((s, i) => `<li><span class="num">${i + 1}</span>
-      <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}<div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min</div></div>
+      <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}<div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min ${modeWord()}</div></div>
       <div class="eta">${hhmm(s.arrive)}</div></li>`).join('');
   $('pLinks').innerHTML = mapsLinks({lat: pos.lat, lon: pos.lon}, d.stops.map(s => s.l));
   $('pBookDay').disabled = d.booked; $('pBookDay').textContent = d.booked ? '✓ Este día ya está en la agenda' : 'Pasar este día a la agenda';
@@ -1739,7 +1799,7 @@ function renderPlan(){
 }
 $('pDays').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (!b) return; planDay = +b.dataset.pd; renderPlan(); });
 function bookPlanDay(d){
-  d.stops.forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l && !l.visit) setVisit(l, d.date, hhmm(Math.round(s.arrive / 5) * 5)); });
+  d.stops.forEach(s => { const l = leads.find(x => x.k === s.l.k); if (l && !l.visit) setVisit(l, d.date, hhmm(Math.ceil(s.arrive / 5) * 5)); });
   d.booked = true;
 }
 $('pBookDay').addEventListener('click', () => { const d = plan.days[planDay]; bookPlanDay(d); saveLeads(); renderAll(); renderPlan(); toast(`${d.stops.length} visitas en la agenda`); });
@@ -1749,7 +1809,7 @@ function mapsLinks(origin, list){
   for (let i = 0; i < list.length; i += 10) {
     const part = list.slice(i, i + 10), dest = part[part.length - 1];
     const wp = part.slice(0, -1).map(s => `${s.lat},${s.lon}`).join('|');
-    out.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${o}&destination=${dest.lat},${dest.lon}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}">Navegar con Google Maps${list.length > 10 ? ` (${i + 1}–${i + part.length})` : ''}</a>`);
+    out.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=${MODES[tMode()].gm}&origin=${o}&destination=${dest.lat},${dest.lon}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}">Navegar con Google Maps${list.length > 10 ? ` (${i + 1}–${i + part.length})` : ''}</a>`);
     o = `${dest.lat},${dest.lon}`;
   }
   return out.join('');
@@ -1965,7 +2025,7 @@ function saveReg(l){
 }
 
 // Copia de seguridad
-const BK_KEYS = ['il-leads','il-blocks','il-sub','il-vsel','il-avail','il-exc','il-tpls','il-tIdx','il-who','il-voice','il-rStart','il-rM2','il-rA1','il-rMin','il-rEnd','il-rBack','il-csel','il-sel','il-rad','il-src','il-telonly','il-gwide'];
+const BK_KEYS = ['il-leads','il-blocks','il-sub','il-mode','il-margin','il-vsel','il-avail','il-exc','il-tpls','il-tIdx','il-who','il-voice','il-rStart','il-rM2','il-rA1','il-rMin','il-rEnd','il-rBack','il-csel','il-sel','il-rad','il-src','il-telonly','il-gwide'];
 $('kBackup').addEventListener('click', () => {
   const data = {app: 'Infinite Leads', v: 1, fecha: new Date().toISOString(), datos: {}};
   BK_KEYS.forEach(k => { const v = store.get(k); if (v != null) data.datos[k] = v; });
@@ -2008,6 +2068,7 @@ function initApp(){
   ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v != null) $(id).value = v; });
   $('rBack').checked = !!store.get('il-rBack');
   $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day'); setSub(store.get('il-sub'));
+  renderModes();
   renderTpl(); renderAvail(); renderExc(); renderAll(); route();
 }
 
