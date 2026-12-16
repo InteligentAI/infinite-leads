@@ -153,26 +153,24 @@ def main():
     # ---------------- HTML (todo con estilos en línea: Gmail borra <style> y clases) ----------------
     e = H.escape
     C = {"nav": "#0f2747", "acc": "#0ea5e9", "mu": "#64748b", "bd": "#e8edf3", "red": "#b42318", "ink": "#0f172a"}
-    F = "font-family:Helvetica,Arial,sans-serif;"
+    F = ""
 
     def pill(txt, fg, bg):
-        return (f'<span style="{F}display:inline-block;font-size:11px;font-weight:700;color:{fg};background:{bg};'
-                f'border-radius:10px;padding:2px 8px;margin:0 4px 3px 0;white-space:nowrap">{e(txt)}</span>')
+        return f'<span style="font-size:11px;font-weight:700;color:{fg};background:{bg};border-radius:9px;padding:1px 7px">{e(txt)}</span> '
 
     def item(izq, tit, sub="", tel="", tags="", izq_color=None):
-        izq_html = (f'<td width="64" valign="top" style="{F}padding:10px 8px 10px 0;font-size:13px;font-weight:700;'
-                    f'color:{izq_color or C["nav"]};white-space:nowrap">{e(izq)}</td>') if izq is not None else ""
-        tel_html = (f'<div style="{F}font-size:14px;font-weight:700;color:{C["acc"]};margin-top:3px">&#128222; {e(tel)}</div>') if tel else ""
-        sub_html = f'<div style="{F}font-size:13px;color:{C["mu"]};line-height:1.4;margin-top:2px">{e(sub)}</div>' if sub else ""
-        return (f'<tr>{izq_html}<td valign="top" style="{F}padding:10px 0;border-bottom:1px solid {C["bd"]}">'
-                f'{tags}<div style="{F}font-size:15px;font-weight:700;color:{C["ink"]};line-height:1.35">{e(tit)}</div>{sub_html}{tel_html}</td></tr>')
+        izq_html = (f'<td width="60" valign="top" style="padding:9px 6px 9px 0;font-size:13px;font-weight:700;color:{izq_color or C["nav"]}">{e(izq)}</td>') if izq is not None else ""
+        tel_html = f'<br><b style="color:#0284c7">&#128222; {e(tel)}</b>' if tel else ""
+        sub_html = f'<br><span style="font-size:13px;color:#64748b">{e(sub)}</span>' if sub else ""
+        return (f'<tr>{izq_html}<td style="padding:9px 0;border-bottom:1px solid #e8edf3;font-size:15px;line-height:1.4">'
+                f'{tags + "<br>" if tags else ""}<b>{e(tit)}</b>{sub_html}{tel_html}</td></tr>')
 
     def lista(filas, vacio, tope=12):
         if not filas:
             return f'<p style="{F}margin:6px 0 2px;font-size:14px;color:{C["mu"]}">{e(vacio)}</p>'
         mas = (f'<p style="{F}margin:10px 0 0;font-size:13px;color:{C["mu"]}">+ {len(filas) - tope} más en el PDF adjunto</p>'
                if len(filas) > tope else "")
-        return ('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">' + "".join(filas[:tope]) + "</table>" + mas)
+        return ('<table width="100%" cellspacing="0" cellpadding="0">' + "".join(filas[:tope]) + "</table>" + mas)
 
     def sub_titulo(txt, color):
         return f'<div style="{F}font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:{color};margin:14px 0 0">{e(txt)}</div>'
@@ -180,7 +178,7 @@ def main():
     def seccion(icono, titulo, n, color, cuerpo):
         cnt = (f' <span style="{F}font-size:13px;font-weight:700;color:#fff;background:{color};border-radius:10px;'
                f'padding:1px 8px;vertical-align:2px">{n}</span>') if n is not None else ""
-        return (f'<tr><td style="padding:0 0 14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" '
+        return (f'<tr><td style="padding:0 0 14px"><table width="100%" cellspacing="0" cellpadding="0" '
                 f'style="background:#ffffff;border-radius:12px;border-top:4px solid {color}"><tr><td style="padding:14px 16px 12px">'
                 f'<div style="{F}font-size:17px;font-weight:700;color:{C["nav"]}">{icono}&nbsp; {e(titulo)}{cnt}</div>'
                 f'{cuerpo}</td></tr></table></td></tr>')
@@ -193,13 +191,13 @@ def main():
     ATR = pill("Atrasada", "#ffffff", C["red"])
     partes = []
     partes.append(
-        f'<tr><td style="padding:0 0 14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" '
+        f'<tr><td style="padding:0 0 14px"><table width="100%" cellspacing="0" cellpadding="0" '
         f'style="background:{C["nav"]};border-radius:14px"><tr><td style="padding:22px 20px 20px">'
         f'<div style="{F}font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#93c5fd">Resumen diario'
         f'{e(" · Semana " + plan["sem"]) if plan.get("sem") else ""}</div>'
         f'<div style="{F}font-size:26px;font-weight:700;color:#ffffff;margin:6px 0 2px">Buenos días, Edu</div>'
         f'<div style="{F}font-size:15px;color:#cbd5e1">{e(fdia(hoy).capitalize())}</div>'
-        f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:16px"><tr>'
+        f'<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px"><tr>'
         + kpi(n_ll, "Llamadas", "#2563eb") + kpi(n_ta, "Tareas y citas", "#db2777") + kpi(n_ren, "Renovaciones", "#ea580c")
         + kpi(n_atr, "Atrasadas", C["red"]) + '</tr></table></td></tr></table></td></tr>')
     avisos = []
@@ -236,11 +234,11 @@ def main():
     partes.append(seccion("&#128197;", "Agenda de hoy", len(ag), "#0b8043", lista(ag, "No hay citas con hora para hoy.", 40)))
     partes.append(seccion("&#128222;", "Llamadas pendientes", len(llamadas), "#2563eb", lista(
         [item(None, x["t"].replace("Llamar a ", ""), x.get("s", ""), x.get("tel", ""), ATR if x.get("od") else "") for x in llamadas],
-        "Ninguna llamada pendiente.", 12)))
+        "Ninguna llamada pendiente.", 10)))
     partes.append(seccion("&#9989;", "Tareas pendientes", len(tareas), "#db2777", lista(
         [item(None, g["cli"], " · ".join(g["que"]) if g["que"] else g["tipo"], g["tel"],
               (ATR if g["atr"] else "") + pill(g["tipo"], "#831843", "#fce7f3")) for g in grupos],
-        "Ninguna tarea pendiente.", 12)))
+        "Ninguna tarea pendiente.", 10)))
     if prox:
         filas = []
         for dd_s in sorted(prox):
@@ -252,8 +250,8 @@ def main():
     partes.append(f'<tr><td style="{F}padding:4px 8px 0;font-size:12px;line-height:1.5;color:{C["mu"]};text-align:center">'
                   f'Datos del panel «Comisiones — Edu Pons» del {e(gen_txt)}.<br>La lista completa va en el PDF adjunto.</td></tr>')
     html = ('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-            f'<body style="margin:0;padding:0;background:#eef2f7"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#eef2f7">'
-            '<tr><td align="center" style="padding:12px 8px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px">'
+            f'<body style="margin:0;padding:0;background:#eef2f7;font-family:Helvetica,Arial,sans-serif"><table width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f7">'
+            '<tr><td align="center" style="padding:12px 8px 20px;font-family:Helvetica,Arial,sans-serif"><table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px">'
             + "".join(partes) + "</table></td></tr></table></body></html>")
     hpath = os.path.join(out, "correo.html")
     open(hpath, "w", encoding="utf-8").write(html)
