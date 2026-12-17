@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v18</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v19</small></p>
 </header>
 <main id="v-buscar" class="view">
 
@@ -742,9 +742,9 @@ const fmtR = v => v < 1 ? `${Math.round(v * 1000)} m` : `${String(v).replace('.'
 function setRad(v){
   v = Math.min(20, Math.max(0.25, +v || 2));
   $('rad').value = v; $('radOut').textContent = fmtR(v); store.set('il-rad', v);
-  $('radChips').innerHTML = [0.5, 1, 2, 3, 5, 10].map(x => `<button type="button" class="chip" data-r="${x}" aria-pressed="${x === v}">${fmtR(x)}</button>`).join('');
+  $('radChips').innerHTML = [0.5, 1, 2, 5, 10, 15, 20].map(x => `<button type="button" class="chip" data-r="${x}" aria-pressed="${x === v}">${fmtR(x)}</button>`).join('');
 }
-$('radChips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) setRad(+b.dataset.r); });
+$('radChips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) setRad(+b.dataset.r); b.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('radMinus').addEventListener('click', () => { const v = +$('rad').value; setRad([...RADS].reverse().find(x => x < v) ?? RADS[0]); });
 $('radPlus').addEventListener('click', () => { const v = +$('rad').value; setRad(RADS.find(x => x > v) ?? RADS[RADS.length - 1]); });
 
