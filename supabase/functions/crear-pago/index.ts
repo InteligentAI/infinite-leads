@@ -12,7 +12,7 @@ const json = (data: unknown, status = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const STRIPE_KEY = (Deno.env.get("STRIPE_SECRET_KEY") ?? "").trim();
 const APP_URL = Deno.env.get("APP_URL") ?? "https://inteligentai.github.io/infinite-leads/app/";
 
 const admin = () => createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });

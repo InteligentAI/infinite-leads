@@ -12,7 +12,7 @@ const json = (data: unknown, status = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const STRIPE_KEY = (Deno.env.get("STRIPE_SECRET_KEY") ?? "").trim();
 const APP_URL = Deno.env.get("APP_URL") ?? "https://inteligentai.github.io/infinite-leads/app/";
 
 const admin = () => createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
@@ -56,7 +56,7 @@ async function clienteStripe(userId: string, email: string) {
 // checkout.session.completed, customer.subscription.created, customer.subscription.updated,
 // customer.subscription.deleted, invoice.payment_failed, invoice.paid
 
-const SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+const SECRET = (Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "").trim();
 
 async function firmaValida(payload: string, cabecera: string) {
   const partes = Object.fromEntries(cabecera.split(",").map((x) => x.split("=") as [string, string]));
