@@ -136,7 +136,7 @@ def landing(posts):
      {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#web", "name": BRAND, "url": SITE + "/", "inLanguage": "es-ES", "publisher": {"@id": SITE + "/#org"}},
      {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": BRAND, "applicationCategory": "BusinessApplication", "applicationSubCategory": "Prospección comercial y CRM",
       "operatingSystem": "Web, Android, iOS", "url": APP, "inLanguage": "es-ES", "image": SITE + "/img/og-home.jpg",
-      "description": D, "featureList": ["Buscador de empresas por ubicación y sector", "Rutas comerciales optimizadas", "Agenda con horarios disponibles", "CRM para comerciales", "Llamadas con inteligencia artificial que agendan citas"],
+      "description": D, "featureList": ["Buscador de empresas por ubicación y sector", "Rutas comerciales optimizadas", "Agenda con horarios disponibles", "CRM para comerciales", "Importar contactos desde Excel, Gmail y el móvil", "Completar automáticamente teléfono, email y web de los contactos", "Llamadas con inteligencia artificial que agendan citas"],
       "offers": offers, "publisher": {"@id": SITE + "/#org"}},
      {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
     ]
@@ -170,13 +170,13 @@ def landing(posts):
 <script>try{{if(localStorage.getItem('il-leads'))document.getElementById('yaUsas').hidden=false}}catch(e){{}}</script>
 <span class="pill" style="align-self:flex-start">App para comerciales de calle</span>
 <h1 class="h-xl">Encuentra clientes cerca de ti. <span class="hl">La IA te consigue las citas.</span></h1>
-<p class="lead">Infinite Leads detecta dónde estás, te enseña todas las empresas de los sectores que vendes, crea la ruta más rápida y llama por ti para llenar tu agenda. Sal a la calle sabiendo a quién vas a ver.</p>
+<p class="lead">Infinite Leads detecta dónde estás, te enseña todas las empresas de los sectores que vendes, crea la ruta más rápida y llama por ti para llenar tu agenda. Sube también tus propios contactos y la app completa los datos que les falten. Sal a la calle sabiendo a quién vas a ver.</p>
 <div class="ctas"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-ghost" href="#llamadas-ia">Ver las llamadas con IA</a></div>
 <ul class="stats"><li><b>+130</b><span>sectores para buscar</span></li><li><b>250 m – 20 km</b><span>de radio a tu alrededor</span></li><li><b>0 €</b><span>para empezar hoy</span></li><!--x--><li hidden><b>24/7</b><span>tu asistente de llamadas</span></li></ul>
 </div>
 <div class="hero-v"><div class="glow" aria-hidden="true"></div>{phone("img/app-buscar.jpg", "Infinite Leads: buscar empresas por ubicación, radio y sector", 300, True)}
 <div class="float f1"><b>9 visitas en ruta</b>En coche · de 9:00 a 19:00</div>
-<div class="float f2">Solo empresas con teléfono</div>
+<div class="float f2"><b>✨ 37 contactos completados</b>Teléfono, email y web</div>
 <div class="float f3"><b>Cita agendada por la IA</b>Jueves 10:30 · Clínica Dental</div></div>
 </div></section>
 
@@ -230,6 +230,8 @@ def landing(posts):
 <section class="sec" aria-label="Más funciones"><div class="wrap">
 <h2 class="h-l">Y los detalles que te ahorran horas</h2>
 <div class="grid4" style="margin-top:28px">
+<div class="mini"><span class="ico">{ico("data")}</span><h3>Sube tus contactos</h3><p>Desde Excel, Gmail, el móvil o nuestra plantilla. Entran aparte, en «Importados».</p></div>
+<div class="mini"><span class="ico">{ico("spark")}</span><h3>Completa sus datos sola</h3><p>Teléfono, email, web y dirección de tus contactos, sin buscarlos tú. En los planes de pago.</p></div>
 <div class="mini"><span class="ico">{ico("clock")}</span><h3>Abiertos ahora</h3><p>Horarios de cada negocio y filtro para ver solo los que están abiertos.</p></div>
 <div class="mini"><span class="ico">{ico("phone")}</span><h3>Solo con teléfono</h3><p>Descarta las empresas sin número y llama antes de ir.</p></div>
 <div class="mini"><span class="ico">{ico("data")}</span><h3>Dos fuentes de datos</h3><p>OpenStreetMap gratis, o Google para resultados más completos.</p></div>
