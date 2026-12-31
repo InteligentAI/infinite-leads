@@ -2,7 +2,7 @@
 slug: crm-para-comerciales
 order: 8
 date: 2026-12-09
-cat: Herramientas
+cat: IA y herramientas
 title: CRM para comerciales de calle: qué debe tener y cómo sacarle partido
 short: CRM para comerciales
 seo: CRM para comerciales de calle: qué debe tener y cómo usarlo

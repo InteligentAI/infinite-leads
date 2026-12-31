@@ -277,6 +277,42 @@ def post_card(p, rel):
     return (f'<a class="post-c" href="{rel}blog/{p["slug"]}.html"><img src="{rel}img/blog/{p["slug"]}.jpg" alt="{e(p["alt"])}" width="1200" height="630" loading="lazy" decoding="async">'
             f'<div><span class="cat">{e(p["cat"])}</span><h3>{e(p["title"])}</h3><p>{e(p["desc"])}</p><time datetime="{p["date"]}">{fdate(p["date"])} · {p["mins"]} min de lectura</time></div></a>')
 
+CATS = {
+ "Venta en la calle": "Visitas en frío, primeras palabras y trucos para vender a negocios puerta a puerta, contados de comercial a comercial.",
+ "Técnicas de venta": "Objeciones, preguntas, negociación y cierre: técnicas de venta que puedes aplicar en tu próxima visita comercial.",
+ "Prospección": "Cómo encontrar empresas nuevas en tu zona, llamar en frío y elegir bien a quién dedicar tu tiempo de venta.",
+ "Motivación y hábitos": "Hábitos, objetivos y cabeza fría para seguir vendiendo en la calle cuando el día se llena de «noes».",
+ "Historias reales": "Historias reales de grandes vendedores y lo que un comercial de calle puede aprender hoy de cada una de ellas.",
+ "Organización y rutas": "Rutas, zonas y planificación de la semana para hacer más visitas comerciales con menos kilómetros y menos cansancio.",
+ "Rentabilidad": "Cuánto te cuesta cada venta, qué números mirar cada semana y cómo ganar más con las mismas horas de calle.",
+ "Clientes y renovaciones": "Seguimiento, renovaciones y venta cruzada para no perder clientes y vender más a los que ya confían en ti.",
+ "IA y herramientas": "CRM, automatización e inteligencia artificial para comerciales: qué usar y qué tareas dejar de hacer a mano.",
+ "Agenda": "Citas, bloques de tiempo y agenda comercial: cómo organizar el día para que siempre haya alguien esperándote.",
+}
+
+def cat_nav(posts, cur=""):
+    use = [c for c in CATS if any(p["cat"] == c for p in posts)]
+    def a(href, txt, on):
+        return f'<a href="{href}"' + (' class="on" aria-current="page"' if on else "") + f">{e(txt)}</a>"
+    return ('<nav class="cats" aria-label="Categorías del blog">' + a("index.html", "Todas", not cur)
+            + "".join(a(f"categoria-{slugify(c)}.html", c, c == cur) for c in use) + "</nav>")
+
+def cat_page(posts, c):
+    ps = [p for p in posts if p["cat"] == c]
+    path = f"blog/categoria-{slugify(c)}.html"
+    T, D = f"{c}: artículos para comerciales | {BRAND}", CATS[c]
+    ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": T, "description": D, "url": f"{SITE}/{path}", "inLanguage": "es-ES"},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog/"},
+              {"@type": "ListItem", "position": 3, "name": c, "item": f"{SITE}/{path}"}]}]
+    # con menos de 3 entradas la página aporta poco a Google: se puede visitar, pero no se indexa
+    out = head(T, D, path, "img/og-blog.jpg", "website", ld, "../", robots="index,follow,max-image-preview:large" if len(ps) >= 3 else "noindex,follow") + header("../", "blog")
+    out += ('<main id="contenido"><section class="sec" style="padding-top:48px"><div class="wrap">'
+            f'<nav class="crumbs" aria-label="Migas de pan" style="margin:0 0 20px"><a href="../index.html">Inicio</a> › <a href="index.html">Blog</a> › {e(c)}</nav>'
+            f'<h1 class="h-xl" style="font-size:clamp(32px,4.5vw,48px);max-width:900px">{e(c)}</h1><p class="lead" style="max-width:760px;margin:16px 0 24px">{e(D)}</p>'
+            f'{cat_nav(posts, c)}<div class="posts">{"".join(post_card(p, "../") for p in ps)}</div></div></section></main>\n')
+    return out + footer("../", posts)
+
 def slugify(s):
     import unicodedata
     s = unicodedata.normalize("NFD", s.lower()); s = "".join(c for c in s if unicodedata.category(c) != "Mn")
@@ -325,7 +361,7 @@ def render_post(p, posts):
     out = head(p["seo"], p["desc"], f'blog/{p["slug"]}.html', f'img/blog/{p["slug"]}.jpg', "article", ld, "../", p) + header("../", "blog")
     out += f'''<main id="contenido"><article>
 <div class="art"><nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › <a href="index.html">Blog</a> › {e(p["short"])}</nav>
-<header><span class="pill">{e(p["cat"])}</span><h1>{e(p["title"])}</h1><p class="lead">{e(p["desc"])}</p>
+<header><a class="pill" style="text-decoration:none" href="categoria-{slugify(p["cat"])}.html">{e(p["cat"])}</a><h1>{e(p["title"])}</h1><p class="lead">{e(p["desc"])}</p>
 <div class="meta" style="margin-top:16px"><span>Por <b style="color:var(--tx)">Edu Pons</b></span><time datetime="{p["date"]}">{fdate(p["date"])}</time><span>{p["mins"]} min de lectura</span></div></header></div>
 <img class="cover" src="../img/blog/{p["slug"]}.jpg" alt="{e(p["alt"])}" width="1200" height="630" fetchpriority="high">
 <div class="art">{tocb}<div class="prose">{h}</div>
@@ -369,7 +405,7 @@ def blog_index(posts, n, pages):
         nav = f'<nav class="pager" aria-label="Páginas del blog">{more}<div class="pgs">{nums}</div></nav>'
     if n == 1:
         head_txt = ('<p class="eyebrow">Blog</p><h1 class="h-xl" style="font-size:clamp(36px,5vw,56px);max-width:900px">Técnicas de venta para comerciales de calle</h1>'
-                    f'<p class="lead" style="max-width:760px;margin:18px 0 12px">{D}</p><p class="eyebrow" style="margin:28px 0 20px">Lo más reciente</p>')
+                    f'<p class="lead" style="max-width:760px;margin:18px 0 12px">{D}</p>{cat_nav(posts)}<p class="eyebrow" style="margin:28px 0 20px">Lo más reciente</p>')
         crumb = "Blog"
     else:
         head_txt = (f'<p class="eyebrow">Blog · Página {n} de {pages}</p><h1 class="h-xl" style="font-size:clamp(32px,4.5vw,48px);max-width:900px">'
@@ -388,10 +424,11 @@ def feeds(posts):
     last = posts[0]["date"] if posts else TODAY
     pages = max(1, -(-len(posts) // PER_PAGE))
     urls = [(SITE + "/", lastmod("index.html", open(os.path.join(OUT, "index.html"), encoding="utf-8").read()), "1.0"), (SITE + "/blog/", last, "0.8")] + EXTRA_SM + [(f"{SITE}/blog/{page_name(n)}", last, "0.5") for n in range(2, pages + 1)] + [(f'{SITE}/blog/{p["slug"]}.html', p["date"], "0.7") for p in posts]
+    urls += [(f"{SITE}/blog/categoria-{slugify(c)}.html", max(p["date"] for p in posts if p["cat"] == c), "0.5") for c in CATS if sum(p["cat"] == c for p in posts) >= 3]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
     for u, d, pr in urls:
         m = re.search(r"/blog/([a-z0-9-]+)\.html$", u)
-        img = f"<image:image><image:loc>{SITE}/img/blog/{m.group(1)}.jpg</image:loc></image:image>" if m else ""
+        img = f"<image:image><image:loc>{SITE}/img/blog/{m.group(1)}.jpg</image:loc></image:image>" if m and not m.group(1).startswith(("categoria-", "pagina-")) else ""
         sm += f"<url><loc>{u}</loc><lastmod>{d}</lastmod><priority>{pr}</priority>{img}</url>\n"
     sm += "</urlset>\n"
     rss = f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de {BRAND}</title><link>{SITE}/blog/</link><description>Técnicas de venta para comerciales de calle</description><language>es-es</language>\n'
@@ -540,6 +577,15 @@ def main():
             os.remove(os.path.join(OUT, "blog", old))
     for n in range(1, pages + 1):
         open(os.path.join(OUT, "blog", page_name(n)), "w", encoding="utf-8").write(blog_index(posts, n, pages))
+    malas = [p["slug"] for p in posts if p["cat"] not in CATS]
+    if malas:
+        sys.exit(f"Categoría no válida en: {malas}. Usa una de: {', '.join(CATS)}")
+    for old in os.listdir(os.path.join(OUT, "blog")):
+        if old.startswith("categoria-"):
+            os.remove(os.path.join(OUT, "blog", old))
+    for c in CATS:
+        if any(p["cat"] == c for p in posts):
+            open(os.path.join(OUT, "blog", f"categoria-{slugify(c)}.html"), "w", encoding="utf-8").write(cat_page(posts, c))
     for p in posts:
         open(os.path.join(OUT, "blog", p["slug"] + ".html"), "w", encoding="utf-8").write(render_post(p, posts))
     legal_pages()

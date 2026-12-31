@@ -2,7 +2,7 @@
 slug: ia-para-ventas-llamadas
 order: 10
 date: 2026-12-15
-cat: Inteligencia artificial
+cat: IA y herramientas
 title: IA para ventas: cómo un asistente de llamadas puede llenar tu agenda de citas
 short: IA para ventas y llamadas
 seo: IA para ventas: asistente de llamadas que agenda citas

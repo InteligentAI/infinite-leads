@@ -2,7 +2,7 @@
 slug: seguimiento-comercial
 order: 7
 date: 2026-12-06
-cat: Organización
+cat: Clientes y renovaciones
 title: Seguimiento comercial: cómo hacer que los «ya te diré» se conviertan en ventas
 short: Seguimiento comercial
 seo: Seguimiento comercial: cómo convertir los «ya te diré»

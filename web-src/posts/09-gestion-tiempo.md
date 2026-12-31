@@ -2,7 +2,7 @@
 slug: gestion-del-tiempo-comercial
 order: 9
 date: 2026-12-12
-cat: Organización
+cat: Agenda
 title: Gestión del tiempo para comerciales: cómo organizar tu semana para vender más
 short: Gestión del tiempo del comercial
 seo: Gestión del tiempo para comerciales: organiza tu semana

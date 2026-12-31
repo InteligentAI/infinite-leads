@@ -2,7 +2,7 @@
 slug: como-planificar-ruta-comercial
 order: 2
 date: 2026-11-19
-cat: Organización
+cat: Organización y rutas
 title: Cómo planificar una ruta comercial eficiente y hacer más visitas al día
 short: Cómo planificar una ruta comercial
 seo: Cómo planificar una ruta comercial eficiente | Guía práctica

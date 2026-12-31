@@ -8,7 +8,7 @@ Esta guía la sigue la tarea programada que publica una entrada cada 3 días. Ma
 2. Lee 2 o 3 entradas de `web-src/posts/` para copiar el tono, la estructura y el formato.
 3. Escribe la entrada nueva en `web-src/posts/NN-slug-corto.md` (NN = siguiente número).
 4. Marca el tema como hecho en `TEMAS.md` (`- [x]` y añade la fecha y el slug).
-5. Desde la raíz del repositorio: `python3 web-src/build.py`, después `python3 web-src/covers.py` (portada de la entrada nueva) y `python3 web-src/social_img.py` (imágenes para redes). Vuelve a ejecutar `build.py`.
+5. Desde la raíz del repositorio: `python3 web-src/build.py`, después `python3 web-src/covers.py` (portada de la entrada nueva). Vuelve a ejecutar `build.py`.
 6. Comprueba: que `build.py` dice «portadas que faltan: ninguna», que existe `blog/<slug>.html` y que la entrada aparece la primera en `blog/index.html`.
 7. `git add -A && git commit -m "Blog: <título>" && git push`.
 
@@ -19,7 +19,7 @@ Esta guía la sigue la tarea programada que publica una entrada cada 3 días. Ma
 slug: palabras-clave-separadas-por-guiones
 order: 11
 date: AAAA-MM-DD   (la fecha de hoy)
-cat: una de: Venta en la calle · Técnicas de venta · Prospección · Organización · Productividad · Rentabilidad · Herramientas · Inteligencia artificial
+cat: la que pone entre corchetes en TEMAS.md. Solo valen: Venta en la calle · Técnicas de venta · Prospección · Motivación y hábitos · Historias reales · Organización y rutas · Rentabilidad · Clientes y renovaciones · IA y herramientas · Agenda
 title: Título largo y atractivo con la palabra clave principal (60-75 caracteres)
 short: Título corto para menús (3-6 palabras)
 seo: Título para Google con la palabra clave al principio (máx. 60 caracteres)
@@ -40,7 +40,7 @@ Texto en Markdown…
 - **Llamadas a la acción:** el `[CTA]` a mitad del texto (lo pone la plantilla) + una frase final que invite a hacer algo hoy y enlace a la app con `[…]({{APP}})`. Si el tema toca llamadas, citas o ahorrar tiempo, añade también la lista de espera de las llamadas con IA: `[apúntate a la lista de espera]({{WAIT}})`. La plantilla añade además un recuadro final con los dos botones.
 - Las llamadas con IA **aún no están disponibles**: preséntalas siempre como «muy pronto» o «lista de espera», nunca como algo que ya se puede usar.
 
-## Textos para redes sociales
+## Textos para redes sociales (EN PAUSA: no hacer hasta que Edu abra sus redes)
 
 Por cada entrada nueva crea también `web-src/social/<slug>.md` con este formato exacto:
 
@@ -82,3 +82,10 @@ Las imágenes las crea `python3 web-src/social_img.py` (img/social/<slug>-ig.jpg
   - Distribución y hostelería: `app-comerciales-distribucion-horeca` · Alarmas: `app-comerciales-alarmas-seguridad` · Servicios a empresas: `app-comerciales-servicios-empresas`
   - Rutas: `planificador-rutas-comerciales` · Prospección por zona: `buscador-empresas-por-zona` · Importar y completar contactos: `importar-completar-contactos`
 - Ejemplo: «si vendes luz y gas, mira cómo organizar tus visitas en [la app para comerciales de energía](../soluciones/app-comerciales-energia.html)».
+
+## Categoría «Historias reales» (reglas propias)
+- Solo personas reales y hechos comprobados. Antes de escribir, busca en internet y confirma cada dato en al menos **dos fuentes fiables** (biografías, entrevistas, prensa, web oficial). Enlaza las fuentes al final, en «## Fuentes».
+- Aquí sí se puede nombrar a la persona y su empresa. No inventes escenas, diálogos, cifras ni citas; si las fuentes no coinciden, dilo o quita el dato.
+- Dedica al menos la mitad del texto a lo que un comercial de calle puede aplicar hoy.
+- No des a entender que esa persona usa o recomienda Infinite Leads.
+- Si no puedes comprobar la historia, salta al siguiente tema de la lista.
