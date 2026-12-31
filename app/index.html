@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v22</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v23</small></p>
   <div id="ilAcct"></div>
 </header>
 <main id="v-buscar" class="view">
@@ -140,6 +140,9 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 .tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .tools select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 10px;font-size:16px}
 .tools2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.kf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.kf select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 10px;font-size:15px;min-width:0}
+.kf .sw{grid-column:1/-1;margin:0}
 .tools2 .chip{flex:none}
 #list{list-style:none;margin:10px 0 0;padding:0}
 .it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:12px 8px;border-top:1px solid var(--line);border-radius:12px;cursor:pointer}
@@ -517,6 +520,12 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
   <div class="tools" style="margin-top:8px">
     <input type="search" id="kQ" placeholder="Buscar cliente, contacto, calle…" autocomplete="off">
   </div>
+  <div class="kf" aria-label="Filtros">
+    <select id="kTown" aria-label="Filtrar por pueblo"></select>
+    <select id="kSecF" aria-label="Filtrar por sector"></select>
+    <label class="sw"><input type="checkbox" id="kTel"> Solo con teléfono</label>
+  </div>
+  <button type="button" class="btn pri wide" id="kGroupVis" style="margin-top:8px" hidden></button>
   <div id="kFollow"></div>
   <ul id="kList"></ul>
   <p class="ad" id="kEmpty">Aquí estarán tus clientes: los que añadas desde Buscar y los tuyos propios (botón «Importar»: desde Gmail, Excel, el móvil, nuestra plantilla o escribiendo la lista).</p>
@@ -1325,11 +1334,12 @@ function stBadge(l){
   return '';
 }
 function renderVisits(){
-  const act = leads.filter(l => l.status !== 'visitada' && l.stage !== 'No interesado'), vq = norm($('vQ').value);
+  const fuera = l => l.status === 'visitada' || l.stage === 'No interesado' || l.stage === 'Importados'; // los importados entran en Visitas solo cuando tú los pasas
+  const act = leads.filter(l => !fuera(l)), vq = norm($('vQ').value);
   $('vN').textContent = act.length;
   $('vEmpty').hidden = !!act.length; $('vTools').hidden = !act.length;
   $('vList').innerHTML = leads.map((l, i) => {
-    if (l.status === 'visitada' || l.stage === 'No interesado') return '';
+    if (fuera(l)) return '';
     if (vq && !norm(`${l.name} ${l.addr || ''} ${(l.sec || []).join(' ')}`).includes(vq)) return '';
     const tel = firstTel(l.tel); const on = vSel.has(l.k);
     const d = pos && hasGeo(l) ? dist(pos.lat, pos.lon, l.lat, l.lon) : null;
@@ -1956,7 +1966,7 @@ function moveStage(l, s){
   saveSel(); return true;
 }
 function toVisits(l){
-  if (l.stage === 'No interesado') moveStage(l, 'Por visitar');
+  if (l.stage === 'No interesado' || l.stage === 'Importados') moveStage(l, 'Por visitar');
   if (l.status === 'visitada') l.status = 'pendiente';
   if (hasGeo(l)) vSel.add(l.k);
   saveSel(); return hasGeo(l);
@@ -1977,10 +1987,40 @@ const stgBadge = l => `<span class="stg${l.stage === 'Ganado' ? ' won' : l.stage
 const heatDot = l => l.heat !== '' && l.heat != null ? `<span class="heat h${+l.heat}" title="${esc(HEAT[+l.heat])}"></span>` : '';
 let kSelMode = false; const kSel = new Set();
 const fmtD = d => parseYmd(d).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'});
-function kFiltered(){
-  const q = norm($('kQ').value);
+// Pueblo de un cliente a partir de su dirección («C/ Mayor 12, 07001 Palma» → «Palma»)
+function townOf(l){
+  const a = (l.addr || '').split(',').map(x => x.trim()).filter(Boolean);
+  let t = (a.length ? a[a.length - 1] : '').replace(/\b\d{5}\b/g, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+  if (/^(españa|spain|illes balears|islas baleares|baleares|granada|mallorca)$/i.test(t) && a.length > 1) t = a[a.length - 2].replace(/\b\d{5}\b/g, '').trim();
+  if (/\d/.test(t) && a.length === 1) return '';
+  return t ? t[0].toUpperCase() + t.slice(1) : '';
+}
+const hasTel = l => !!(l.tel || l.contact?.phone);
+function kFiltered(opts = {}){
+  const q = norm($('kQ').value), town = opts.noTown ? '' : $('kTown').value, sec = opts.noSec ? '' : $('kSecF').value, tel = $('kTel').checked;
   return leads.map((l, i) => [l, i]).filter(([l]) => (!kStage || l.stage === kStage) &&
+    (!town || norm(townOf(l)) === norm(town)) && (!sec || (l.sec || []).includes(sec)) && (!tel || hasTel(l)) &&
     (!q || norm([l.name, l.addr, l.contact?.name, l.tel, l.mail, (l.sec || []).join(' ')].join(' ')).includes(q)));
+}
+function renderFiltros(){
+  const opt = (sel, label, pairs) => {
+    const v = sel.value;
+    sel.innerHTML = `<option value="">${label}</option>` + pairs.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
+    sel.value = pairs.some(([k]) => k === v) ? v : '';
+  };
+  const cuenta = (arr, f) => { const m = new Map(); arr.forEach(([l]) => [].concat(f(l)).filter(Boolean).forEach(k => m.set(k, (m.get(k) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')); };
+  const towns = new Map(); kFiltered({noTown: true}).forEach(([l]) => { const t = townOf(l); if (t) { const k = norm(t); towns.set(k, [towns.get(k)?.[0] || t, (towns.get(k)?.[1] || 0) + 1]); } });
+  opt($('kTown'), '📍 Todos los pueblos', [...towns.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')));
+  opt($('kSecF'), '🏷️ Todos los sectores', cuenta(kFiltered({noSec: true}), l => l.sec || []));
+}
+// Pasar a Visitas de una vez el grupo filtrado
+function grupoVisitas(){ return kFiltered().map(([l]) => l).filter(l => !['No interesado', 'Ganado'].includes(l.stage) && !(vSel.has(l.k) && l.status !== 'visitada')); }
+let kGroupConfirm = 0;
+function renderGrupo(){
+  const b = $('kGroupVis'), filtrando = $('kTown').value || $('kSecF').value || $('kTel').checked || $('kQ').value.trim() || kStage === 'Importados';
+  const g = filtrando ? grupoVisitas() : [];
+  b.hidden = !g.length; kGroupConfirm = 0;
+  b.textContent = `📍 Pasar ${g.length === 1 ? 'este cliente' : `estos ${g.length} clientes`} a Visitas`;
 }
 function renderClients(){
   const today = ymd(new Date());
@@ -1991,6 +2031,7 @@ function renderClients(){
   const due = leads.map((l, i) => [l, i]).filter(([l]) => l.next?.date && l.next.date <= today && !['Ganado','No interesado'].includes(l.stage));
   $('kFollow').innerHTML = due.length ? `<div class="follow"><h3>Seguimientos para hoy o atrasados (${due.length})</h3>${due.map(([l, i]) =>
     `<div><a href="#" data-k="${i}"><b>${esc(l.name)}</b> · ${esc(l.next.text || 'Seguimiento')} <span class="ad">(${esc(fmtD(l.next.date))})</span></a></div>`).join('')}</div>` : '';
+  renderFiltros();
   const list = kFiltered().sort(([a], [b]) => (a.next?.date || '9999').localeCompare(b.next?.date || '9999') || a.name.localeCompare(b.name, 'es'));
   $('kList').innerHTML = list.map(([l, i]) => {
     const lastLog = [...l.log].reverse().find(g => g.type !== 'estado'), st = stgOf(l.stage), on = kSel.has(l.k);
@@ -2009,7 +2050,7 @@ function renderClients(){
         <select data-mvsel="${i}" aria-label="Mover a otra etapa"><option value="">Mover a…</option>${STAGES.filter(n => n !== l.stage).map(n => `<option>${esc(n)}</option>`).join('')}</select></div>`}
     </li>`;
   }).join('') || (leads.length ? `<li class="ad">${kStage === 'Importados' ? 'Todavía no has importado clientes. Pulsa «Importar» para traerlos desde tu Excel, Gmail, el móvil o nuestra plantilla.' : 'Ningún cliente en esta etapa.'}</li>` : '');
-  renderBulk();
+  renderBulk(); renderGrupo();
 }
 function renderBulk(){
   $('kBulk').hidden = !kSelMode;
@@ -2021,7 +2062,15 @@ function renderBulk(){
 const selLeads = () => leads.filter(l => kSel.has(l.k));
 function stageToast(l, s){ toast(`${l.name} → ${s}`); }
 $('kQ').addEventListener('input', renderClients);
-$('kStages').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; kStage = b.dataset.st || null; renderClients(); });
+['kTown', 'kSecF', 'kTel'].forEach(id => $(id).addEventListener('change', renderClients));
+$('kStages').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; kStage = b.dataset.st || null; $('kTown').value = ''; $('kSecF').value = ''; renderClients(); });
+$('kGroupVis').addEventListener('click', e => {
+  const g = grupoVisitas(); if (!g.length) return;
+  if (g.length > 20 && !kGroupConfirm) { kGroupConfirm = 1; e.currentTarget.textContent = `¿Seguro? Toca otra vez para pasar ${g.length} a Visitas`; return; }
+  let ok = 0, no = 0; g.forEach(l => toVisits(l) ? ok++ : no++); saveLeads();
+  toast(no ? `${ok} pasados a Visitas · ${no} sin ubicación (ábrelos para situarlos en el mapa)` : `${ok} pasados a Visitas, listos para tu ruta`);
+  renderAll(); renderClients();
+});
 $('kList').addEventListener('click', e => {
   const t = e.target.closest('[data-kck],[data-mv],[data-vis],[data-open],select'); if (!t || t.tagName === 'SELECT') return;
   const ds = t.dataset;
