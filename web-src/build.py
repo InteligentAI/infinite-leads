@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+"""Genera la web de Infinite Leads (portada + blog) en ../out.
+Uso: python3 build.py [URL_BASE]
+Variables: APP_URL (enlace a la app), CONTACT_EMAIL (correo público de contacto; si no hay, no se muestra)."""
+import json, os, re, shutil, sys, html, datetime
+import markdown
+
+SRC = os.path.dirname(os.path.abspath(__file__))
+OUT = os.environ.get("OUT_DIR", os.path.dirname(SRC))  # por defecto, la raíz del repositorio (GitHub Pages)
+PER_PAGE = 9
+SITE = (sys.argv[1] if len(sys.argv) > 1 else "https://inteligentai.github.io/infinite-leads").rstrip("/")
+APP = os.environ.get("APP_URL", "https://inteligentai.github.io/infinite-leads/app/")
+MAIL = os.environ.get("CONTACT_EMAIL", "")
+BRAND = "Infinite Leads"
+TODAY = datetime.date.today().isoformat()
+e = html.escape
+CONTACT = ("mailto:" + MAIL) if MAIL else APP
+
+PLANS = [
+ ("Gratis", "0 €", "Para probarla en tu zona", ["Hasta <b>50 contactos</b> al mes por ubicación", "Hasta 3 sectores por búsqueda", "Radio de hasta 2 km", "Ruta de un día", "Hasta 25 clientes guardados"], "Empezar gratis", "", ""),
+ ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "Más de 130 sectores", "Radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados"], "Elegir Starter", "", ""),
+ ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "Radio de hasta 20 km", "Rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos", "Copia de seguridad"], "Elegir Pro", "", "Recomendado"),
+ ("Pro + IA", "79,90 €", "Tu asistente llama y te llena la agenda", ["<b>Todo lo del plan Pro</b>", "Asistente de <b>llamadas con IA</b>", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Elegir Pro + IA", "dark", "Llamadas con IA"),
+ ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Llamadas con IA opcionales por usuario", "Soporte prioritario"], "Hablar con nosotros", "", ""),
+]
+FAQ = [
+ ("¿De dónde salen las empresas que encuentra Infinite Leads?", "De OpenStreetMap, el mapa abierto y colaborativo, y opcionalmente de Google, que suele traer más teléfonos, webs y horarios. Tú eliges la fuente en cada búsqueda."),
+ ("¿Cómo funcionan las llamadas con IA?", "Eliges una plantilla (por ejemplo, «Concertar visita»), la voz y a quién llamar. El asistente se presenta en tu nombre, explica tu servicio, resuelve las dudas básicas y solo ofrece citas dentro de los horarios que tú marcas. Cada cita aceptada entra sola en tu Agenda con un resumen de la conversación."),
+ ("¿Qué cuenta como un contacto?", "Cada empresa nueva que obtienes en una búsqueda por ubicación. Repetir la misma búsqueda o volver a abrir una empresa que ya tenías no gasta contactos."),
+ ("¿Necesito instalar algo?", "No. Infinite Leads funciona en el navegador del móvil y del ordenador. Puedes añadirla a la pantalla de inicio para abrirla como una app más."),
+ ("¿Sirve para cualquier sector?", "Sí. Está pensada para comerciales de telecomunicaciones, energía, seguros, distribución, servicios a empresas o inmobiliarias: cualquiera que visite negocios en persona."),
+ ("¿Puedo cambiar de plan cuando quiera?", "Sí. Puedes subir o bajar de plan cuando lo necesites, sin permanencia."),
+]
+
+def ico(name, size=24):
+    P = {
+     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+     "phone": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+     "data": '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+     "device": '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/>',
+     "spark": '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>',
+    }
+    return f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{P[name]}</svg>'
+
+LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#C8F53B"/><path d="M9.5 16c0-2.6 2-4.5 4.4-4.5 3.9 0 5.1 9 9 9 2.4 0 4.1-1.9 4.1-4.5s-1.7-4.5-4.1-4.5c-3.9 0-5.1 9-9 9-2.4 0-4.4-1.9-4.4-4.5z" fill="none" stroke="#0A1530" stroke-width="2.6" stroke-linecap="round"/></svg>'
+
+def head(title, desc, path, img, typ="website", extra_ld=(), rel="", article=None):
+    url = SITE + "/" + path if path else SITE + "/"
+    ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("<", "\\u003c") + "</script>\n" for x in extra_ld)
+    art = ""
+    if article:
+        art = f'<meta property="article:published_time" content="{article["date"]}">\n<meta property="article:author" content="Edu Pons">\n<meta property="article:section" content="{e(article["cat"])}">\n'
+    return f'''<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0A1530">
+<link rel="alternate" hreflang="es-ES" href="{url}">
+<link rel="icon" href="{rel}favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{rel}img/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Blog de {BRAND}" href="{SITE}/blog/feed.xml">
+<meta property="og:type" content="{typ}">
+<meta property="og:site_name" content="{BRAND}">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/{img}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{SITE}/{img}">
+{art}<link rel="preload" href="{rel}fonts/hk-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{rel}styles.css">
+{ld}</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+'''
+
+def header(rel, cur):
+    def a(href, txt, key, cls=""):
+        c = ' aria-current="page"' if key == cur else ""
+        k = f' class="{cls}"' if cls else ""
+        return f'<a href="{href}"{c}{k}>{txt}</a>'
+    return f'''<header class="top"><div class="wrap">
+<a class="logo" href="{rel}index.html" aria-label="{BRAND}, inicio">{LOGO}Infinite <span>Leads</span></a>
+<nav class="menu" aria-label="Principal">
+{a(rel + "index.html#funciones", "Funciones", "f", "hide-s")}
+{a(rel + "index.html#llamadas-ia", "Llamadas IA", "ia")}
+{a(rel + "index.html#precios", "Precios", "p")}
+{a(rel + "blog/index.html", "Blog", "blog")}
+<a class="btn btn-lime" href="{APP}">Probar gratis</a>
+</nav></div></header>
+'''
+
+def footer(rel, posts):
+    lp = "".join(f'<li><a href="{rel}blog/{p["slug"]}.html">{e(p["short"])}</a></li>' for p in posts[:5])
+    contact = f'<li><a href="mailto:{MAIL}">{MAIL}</a></li>' if MAIL else ""
+    return f'''<footer class="foot"><div class="wrap">
+<div><a class="logo" href="{rel}index.html">{LOGO}Infinite <span>Leads</span></a><p style="margin:14px 0 0;max-width:340px">La app para comerciales de calle: encuentra empresas cerca de ti, planifica la ruta y deja que la IA te llene la agenda.</p></div>
+<div><h2>Producto</h2><ul><li><a href="{rel}index.html#funciones">Funciones</a></li><li><a href="{rel}index.html#llamadas-ia">Llamadas con IA</a></li><li><a href="{rel}index.html#precios">Precios</a></li><li><a href="{rel}index.html#preguntas">Preguntas frecuentes</a></li><li><a href="{APP}">Abrir la app</a></li></ul></div>
+<div><h2>Blog</h2><ul>{lp}<li><a href="{rel}blog/index.html">Ver todos</a></li></ul></div>
+<div><h2>Contacto</h2><ul>{contact}<li><a href="{rel}blog/feed.xml">RSS del blog</a></li></ul></div>
+</div><div class="wrap copy">© 2026 {BRAND} · Tu equipo comercial inteligente</div></footer>
+</body>
+</html>
+'''
+
+def phone(src, alt, w=300, eager=False):
+    ld = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return f'<div class="phone" style="width:{w}px"><img src="{src}" alt="{e(alt)}" width="390" height="844" {ld} decoding="async"></div>'
+
+def landing(posts):
+    T = "App para comerciales de calle con IA | Infinite Leads"
+    D = "Encuentra empresas cerca de ti por sector, crea la ruta más rápida y deja que la IA llame y te consiga citas. Prueba gratis la app para comerciales."
+    offers = [{"@type": "Offer", "name": n, "price": p.replace(" €", "").replace(".", "").replace(",", "."), "priceCurrency": "EUR",
+               "description": re.sub("<[^>]+>", "", "; ".join(f)), "url": SITE + "/#precios"} for n, p, _, f, *_ in PLANS]
+    org = {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": BRAND, "url": SITE + "/", "logo": SITE + "/img/logo.png"}
+    if MAIL: org["email"] = MAIL
+    ld = [org,
+     {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#web", "name": BRAND, "url": SITE + "/", "inLanguage": "es-ES", "publisher": {"@id": SITE + "/#org"}},
+     {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": BRAND, "applicationCategory": "BusinessApplication", "applicationSubCategory": "Prospección comercial y CRM",
+      "operatingSystem": "Web, Android, iOS", "url": APP, "inLanguage": "es-ES", "image": SITE + "/img/og-home.jpg",
+      "description": D, "featureList": ["Buscador de empresas por ubicación y sector", "Rutas comerciales optimizadas", "Agenda con horarios disponibles", "CRM para comerciales", "Llamadas con inteligencia artificial que agendan citas"],
+      "offers": offers, "publisher": {"@id": SITE + "/#org"}},
+     {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
+    ]
+    plans = ""
+    for n, p, f, feats, b, cls, badge in PLANS:
+        href = CONTACT if n == "Team" else APP
+        bcls = "btn-lime" if cls == "dark" else ("btn-ink" if badge else "btn-line")
+        per = "" if p == "0 €" else '<small> /mes + IVA</small>'
+        bd = f'<span class="badge">{badge}</span>' if badge else ""
+        lis = "".join(f"<li>{x}</li>" for x in feats)
+        extra = " ai" if n == "Pro + IA" else ""
+        plans += f'<article class="plan {cls}{extra}">{bd}<div><h3>{n}</h3><p class="for">{f}</p></div><div class="price">{p}{per}</div><ul>{lis}</ul><a class="btn {bcls}" href="{href}">{b}</a></article>'
+    rows = [("Contactos al mes por ubicación", "50", "500", "2.000", "2.000", "6.000"), ("Sectores", "3 por búsqueda", "+130", "+130", "+130", "+130"),
+            ("Radio de búsqueda", "2 km", "10 km", "20 km", "20 km", "20 km"), ("Rutas", "1 día", "1 día", "Varios días", "Varios días", "Varios días"),
+            ("Clientes (CRM)", "25", "Ilimitados", "Ilimitados", "Ilimitados", "Ilimitados"), ("Agenda y horarios", "—", "Sí", "Sí", "Sí", "Sí"),
+            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Llamadas con IA", "—", "—", "—", "300 min/mes", "Opcional"), ("Usuarios", "1", "1", "1", "1", "3")]
+    table = ('<div class="compare" role="region" aria-label="Comparativa de planes" tabindex="0"><table><thead><tr><th scope="col">Qué incluye</th>'
+             + "".join(f'<th scope="col">{x[0]}</th>' for x in PLANS) + "</tr></thead><tbody>"
+             + "".join('<tr><th scope="row">' + r[0] + "</th>" + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>" for r in rows) + "</tbody></table></div>")
+    faq = "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{e(a)}</p></details>' for i, (q, a) in enumerate(FAQ))
+    cards = "".join(post_card(p, "") for p in posts[:3])
+    wave = "".join(f'<i style="height:{h}px"></i>' for h in (8, 18, 26, 14, 22, 10, 20, 12))
+    more = f'<p class="note">¿Necesitas más minutos de llamadas o más usuarios? <a href="{CONTACT}" style="color:#3B5A00;font-weight:700">Escríbenos</a> y te preparamos un plan a medida.</p>'
+    body = f'''{header("", "")}
+<main id="contenido">
+<section class="hero"><div class="wrap hero-g">
+<div class="hero-t">
+<a class="pill" id="yaUsas" href="{APP}" hidden style="align-self:flex-start;text-decoration:none">¿Ya usas la app? Entra aquí →</a>
+<script>try{{if(localStorage.getItem('il-leads'))document.getElementById('yaUsas').hidden=false}}catch(e){{}}</script>
+<span class="pill" style="align-self:flex-start">App para comerciales de calle</span>
+<h1 class="h-xl">Encuentra clientes cerca de ti. <span class="hl">La IA te consigue las citas.</span></h1>
+<p class="lead">Infinite Leads detecta dónde estás, te enseña todas las empresas de los sectores que vendes, crea la ruta más rápida y llama por ti para llenar tu agenda. Sal a la calle sabiendo a quién vas a ver.</p>
+<div class="ctas"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-ghost" href="#llamadas-ia">Ver las llamadas con IA</a></div>
+<ul class="stats"><li><b>+130</b><span>sectores para buscar</span></li><li><b>250 m – 20 km</b><span>de radio a tu alrededor</span></li><li><b>24/7</b><span>tu asistente de llamadas</span></li></ul>
+</div>
+<div class="hero-v"><div class="glow" aria-hidden="true"></div>{phone("img/app-buscar.jpg", "Infinite Leads: buscar empresas por ubicación, radio y sector", 300, True)}
+<div class="float f1"><b>9 visitas en ruta</b>En coche · de 9:00 a 19:00</div>
+<div class="float f2">Solo empresas con teléfono</div>
+<div class="float f3"><b>Cita agendada por la IA</b>Jueves 10:30 · Clínica Dental</div></div>
+</div></section>
+
+<section class="strip" aria-label="Sectores"><div class="wrap"><b>Para quien vende en la calle:</b><span>Telecomunicaciones</span><span>Energía</span><span>Seguros</span><span>Distribución</span><span>Inmobiliarias</span><span>Servicios a empresas</span></div></section>
+
+<section class="sec" id="como"><div class="wrap">
+<p class="eyebrow">Cómo funciona</p>
+<h2 class="h-l" style="max-width:780px">De «¿a quién visito hoy?» a la agenda llena, en tres pasos.</h2>
+<div class="grid3" style="margin-top:36px">
+<div class="card"><div class="num">1</div><h3>Elige zona y sectores</h3><p>Detecta tu ubicación con el GPS o escribe un código postal, una dirección o un enlace de Google Maps. Marca uno o varios de los más de 130 sectores y el radio, de 250 metros a 20 km.</p></div>
+<div class="card"><div class="num">2</div><h3>Planifica la ruta</h3><p>Marca las empresas que te interesan e Infinite Leads las ordena en la ruta más rápida, respetando sus horarios de apertura y tu hora de comer.</p></div>
+<div class="card"><div class="num">3</div><h3>Deja que la IA llame</h3><p>El asistente llama a los negocios que elijas, presenta tu servicio y agenda las citas en tus huecos libres. Tú solo tienes que ir.</p></div>
+</div></div></section>
+
+<section id="funciones" aria-label="Funciones"><div class="wrap">
+<div class="feat"><div class="feat-v">{phone("img/app-visitas.jpg", "Planificador de rutas comerciales en coche, moto o andando", 280)}</div>
+<div><p class="eyebrow">Rutas comerciales</p><h2>La ruta más rápida, sin dar vueltas.</h2><p>Un día o varios: reparte tus visitas según tus horarios, con turno de mañana y de tarde. Siempre cuenta el tiempo de desplazamiento entre clientes y te recomienda cómo moverte.</p>
+<ul class="checks"><li>Coche, moto o andando, con el tiempo real entre visitas</li><li>Respeta el horario de apertura de cada negocio</li><li>Minutos por visita a tu medida, también por empresa</li></ul></div></div>
+<div class="feat rev"><div><p class="eyebrow">Agenda</p><h2>Tu semana, con los huecos libres a la vista.</h2><p>Visitas, tareas y bloqueos en un solo calendario. Marca tus horarios disponibles y ni tú ni la IA pondréis nunca una cita encima de otra.</p>
+<ul class="checks"><li>Ruta de cada día desde la propia agenda</li><li>Horarios semanales y días sueltos</li><li>Llamar, cómo llegar y registrar la visita en un toque</li></ul></div>
+<div class="feat-v">{phone("img/app-agenda.jpg", "Agenda del comercial con visitas y huecos libres", 280)}</div></div>
+<div class="feat"><div class="feat-v">{phone("img/app-clientes.jpg", "CRM para comerciales con etapas de venta", 280)}</div>
+<div><p class="eyebrow">CRM para comerciales</p><h2>Cada visita suma. Nada se queda en el aire.</h2><p>Una ficha por cliente con su etapa, el interés, la persona de contacto, el historial y la próxima acción. De «Nuevo» a «Ganado», siempre sabes en qué punto está cada uno.</p>
+<ul class="checks"><li>Etapas: Nuevo, Contactado, Visita agendada, Propuesta enviada, Ganado</li><li>Notas e historial de cada visita y llamada</li><li>Copia de seguridad para no perder nada</li></ul></div></div>
+</div></section>
+
+<section class="sec" id="llamadas-ia" style="background:radial-gradient(800px 400px at 80% 20%,rgba(124,245,208,.10),transparent),var(--bg2);border-top:1px solid #1C2D5A;border-bottom:1px solid #1C2D5A"><div class="wrap">
+<div class="feat rev" style="padding:0">
+<div><span class="tag-ai">{ico("spark", 16)} Llamadas con IA</span><h2>Tu asistente llama, convence y te agenda la visita.</h2>
+<p>Elige una plantilla, la voz y a qué empresas llamar. El asistente se presenta en tu nombre, explica tu servicio con naturalidad, responde a las dudas habituales y solo ofrece citas dentro de tus horarios. Cada cita aceptada entra sola en tu Agenda.</p>
+<ul class="checks"><li>Voces naturales en español, en nombre de tu empresa</li><li>Plantillas listas: concertar visita, seguimiento, renovación</li><li>Resumen, resultado y próxima acción de cada llamada en el CRM</li><li>Nunca agenda fuera de tus horarios ni encima de otra cita</li></ul>
+<div class="ctas" style="margin-top:22px"><a class="btn btn-lime" href="#precios">Ver plan Pro + IA</a></div></div>
+<div class="feat-v"><div class="call" role="img" aria-label="Ejemplo de llamada del asistente de IA que termina con una cita agendada">
+<div class="call-h"><span class="ico">{ico("phone")}</span><div><b>Clínica dental del centro</b><small>Llamada del asistente · 1:42</small></div><div class="wave" aria-hidden="true">{wave}</div></div>
+<p class="bub ai">Hola, buenos días. Le llamo de parte de Edu Pons: estamos ayudando a clínicas de la zona a pagar menos en telefonía. ¿Le vendría bien una visita de 20 minutos esta semana?</p>
+<p class="bub cl">Sí, pero solo por la mañana.</p>
+<p class="bub ai">Perfecto. Tengo el jueves a las 10:30 o el viernes a las 9:30. ¿Cuál prefiere?</p>
+<p class="bub cl">El jueves a las 10:30.</p>
+<div class="booked">✓ Cita agendada · Jueves 10:30 · añadida a tu ruta</div></div></div>
+</div></div></section>
+
+<section class="sec" aria-label="Más funciones"><div class="wrap">
+<h2 class="h-l">Y los detalles que te ahorran horas</h2>
+<div class="grid4" style="margin-top:28px">
+<div class="mini"><span class="ico">{ico("clock")}</span><h3>Abiertos ahora</h3><p>Horarios de cada negocio y filtro para ver solo los que están abiertos.</p></div>
+<div class="mini"><span class="ico">{ico("phone")}</span><h3>Solo con teléfono</h3><p>Descarta las empresas sin número y llama antes de ir.</p></div>
+<div class="mini"><span class="ico">{ico("data")}</span><h3>Dos fuentes de datos</h3><p>OpenStreetMap gratis, o Google para resultados más completos.</p></div>
+<div class="mini"><span class="ico">{ico("device")}</span><h3>Sin instalar nada</h3><p>Funciona en el navegador del móvil y del ordenador.</p></div>
+</div></div></section>
+
+<section class="sec pricing" id="precios"><div class="wrap">
+<p class="eyebrow">Precios</p><h2 class="h-l">Empieza gratis. Añade la IA cuando quieras.</h2>
+<p class="lead">Un contacto es cada empresa nueva que obtienes en tus búsquedas por ubicación. Precios mensuales, más IVA.</p>
+<div class="plans">{plans}</div>
+{table}
+{more}
+</div></section>
+
+<section class="sec" id="preguntas"><div class="wrap"><h2 class="h-l" style="text-align:center">Preguntas frecuentes</h2><div class="faq" style="margin-top:28px">{faq}</div></div></section>
+
+<section class="sec" style="padding-top:0" aria-label="Del blog"><div class="wrap">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:28px"><div><p class="eyebrow">Blog</p><h2 class="h-l" style="margin:0">Trucos para vender más en la calle</h2></div><a class="btn btn-ghost" href="blog/index.html">Ver todos los artículos</a></div>
+<div class="posts">{cards}</div></div></section>
+
+<section style="padding:0 0 96px"><div class="wrap"><div class="cta"><div style="flex:1 1 460px"><h2>Sal a la calle sabiendo a quién vas a ver.</h2><p>Prueba Infinite Leads gratis en tu zona. Sin tarjeta.</p></div><a class="btn btn-ink" href="{APP}">Empieza gratis</a></div></div></section>
+</main>
+'''
+    return head(T, D, "", "img/og-home.jpg", "website", ld) + body + footer("", posts)
+
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+def fdate(d):
+    y, m, dd = map(int, d.split("-")); return f"{dd} de {MESES[m-1]} de {y}"
+
+def post_card(p, rel):
+    return (f'<a class="post-c" href="{rel}blog/{p["slug"]}.html"><img src="{rel}img/blog/{p["slug"]}.jpg" alt="{e(p["alt"])}" width="1200" height="630" loading="lazy" decoding="async">'
+            f'<div><span class="cat">{e(p["cat"])}</span><h3>{e(p["title"])}</h3><p>{e(p["desc"])}</p><time datetime="{p["date"]}">{fdate(p["date"])} · {p["mins"]} min de lectura</time></div></a>')
+
+def slugify(s):
+    import unicodedata
+    s = unicodedata.normalize("NFD", s.lower()); s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+def load_posts():
+    posts = []
+    for fn in sorted(os.listdir(os.path.join(SRC, "posts"))):
+        if not fn.endswith(".md"): continue
+        raw = open(os.path.join(SRC, "posts", fn), encoding="utf-8").read()
+        fm, body = raw.split("\n---\n", 1)
+        meta = {}
+        for line in fm.strip().strip("-").strip().splitlines():
+            k, v = line.split(":", 1); meta[k.strip()] = v.strip()
+        meta["body"] = body
+        meta["words"] = len(re.findall(r"\w+", body))
+        meta["mins"] = max(3, round(meta["words"] / 200))
+        meta["related"] = [x.strip() for x in meta.get("related", "").split(",") if x.strip()]
+        posts.append(meta)
+    posts.sort(key=lambda p: (p["date"], p["order"]), reverse=True)
+    return posts
+
+def render_post(p, posts):
+    md = markdown.Markdown(extensions=["tables", "sane_lists"])
+    by = {x["slug"]: x for x in posts}
+    body = re.sub(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]", lambda m: f'[{m.group(2) or by[m.group(1)]["short"]}]({m.group(1)}.html)', p["body"])
+    body = body.replace("{{APP}}", APP)
+    h = md.convert(body)
+    toc = []
+    def addid(m):
+        t = re.sub("<[^>]+>", "", m.group(1)); sid = slugify(t); toc.append((sid, t))
+        return f'<h2 id="{sid}">{m.group(1)}</h2>'
+    h = re.sub(r"<h2>(.*?)</h2>", addid, h)
+    h = h.replace("<p>[CTA]</p>", f'<div class="boxcta"><p><b>Encuentra hoy las empresas de tu zona.</b> Infinite Leads te enseña los negocios de tu sector a tu alrededor, crea la ruta y su IA te consigue citas.</p><a class="btn btn-lime" href="{APP}">Probar gratis</a></div>')
+    h = re.sub(r'<p><img alt="([^"]*)" src="([^"]+)" /></p>', lambda m: f'<figure><img src="../{m.group(2)}" alt="{m.group(1)}" width="390" height="844" loading="lazy" decoding="async"><figcaption>{m.group(1)}</figcaption></figure>', h)
+    tocb = '<nav class="toc" aria-label="Índice"><b>En este artículo</b><ol>' + "".join(f'<li><a href="#{a}">{e(b)}</a></li>' for a, b in toc) + "</ol></nav>"
+    rel_posts = [by[s] for s in p["related"] if s in by][:3]
+    url = f'{SITE}/blog/{p["slug"]}.html'
+    ld = [{"@context": "https://schema.org", "@type": "BlogPosting", "headline": p["title"], "description": p["desc"], "image": f'{SITE}/img/blog/{p["slug"]}.jpg',
+           "datePublished": p["date"], "dateModified": p["date"], "inLanguage": "es-ES", "mainEntityOfPage": url, "keywords": p["kw"], "wordCount": p["words"],
+           "articleSection": p["cat"], "author": {"@type": "Person", "name": "Edu Pons", "url": SITE + "/"},
+           "publisher": {"@type": "Organization", "name": BRAND, "logo": {"@type": "ImageObject", "url": SITE + "/img/logo.png"}}},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog/"},
+              {"@type": "ListItem", "position": 3, "name": p["short"], "item": url}]}]
+    out = head(p["seo"], p["desc"], f'blog/{p["slug"]}.html', f'img/blog/{p["slug"]}.jpg', "article", ld, "../", p) + header("../", "blog")
+    out += f'''<main id="contenido"><article>
+<div class="art"><nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › <a href="index.html">Blog</a> › {e(p["short"])}</nav>
+<header><span class="pill">{e(p["cat"])}</span><h1>{e(p["title"])}</h1><p class="lead">{e(p["desc"])}</p>
+<div class="meta" style="margin-top:16px"><span>Por <b style="color:var(--tx)">Edu Pons</b></span><time datetime="{p["date"]}">{fdate(p["date"])}</time><span>{p["mins"]} min de lectura</span></div></header></div>
+<img class="cover" src="../img/blog/{p["slug"]}.jpg" alt="{e(p["alt"])}" width="1200" height="630" fetchpriority="high">
+<div class="art">{tocb}<div class="prose">{h}</div>
+<div class="author"><div class="av" aria-hidden="true">EP</div><div><b>Edu Pons</b><p>Comercial de telecomunicaciones y energía para empresas y creador de Infinite Leads. Escribe sobre lo que funciona en la venta a pie de calle.</p></div></div>
+</div></article>
+<section class="sec" aria-label="Artículos relacionados"><div class="wrap"><h2 class="h-l" style="font-size:32px">Sigue leyendo</h2><div class="posts" style="margin-top:24px">{"".join(post_card(x, "../") for x in rel_posts)}</div></div></section>
+</main>
+'''
+    return out + footer("../", posts)
+
+def page_name(n):
+    return "index.html" if n == 1 else f"pagina-{n}.html"
+
+def blog_index(posts, n, pages):
+    chunk = posts[(n - 1) * PER_PAGE: n * PER_PAGE]
+    T = "Blog de ventas: técnicas para comerciales | Infinite Leads" if n == 1 else f"Blog de ventas para comerciales · Página {n} | Infinite Leads"
+    D = "Técnicas de venta, prospección, rutas comerciales, objeciones y cierre: guías prácticas para comerciales de calle que quieren vender más."
+    if n > 1:
+        D = f"Página {n} del blog de Infinite Leads: más técnicas y trucos de venta para comerciales de calle."
+    path = "blog/" if n == 1 else f"blog/{page_name(n)}"
+    ld = [{"@context": "https://schema.org", "@type": "Blog", "name": f"Blog de {BRAND}", "url": SITE + "/blog/", "inLanguage": "es-ES", "description": D,
+           "blogPost": [{"@type": "BlogPosting", "headline": p["title"], "url": f'{SITE}/blog/{p["slug"]}.html', "datePublished": p["date"]} for p in chunk]}]
+    out = head(T, D, path, "img/og-blog.jpg", "website", ld, "../")
+    links = []
+    if n > 1:
+        links.append(f'<link rel="prev" href="{SITE}/blog/{"" if n == 2 else page_name(n - 1)}">')
+    if n < pages:
+        links.append(f'<link rel="next" href="{SITE}/blog/{page_name(n + 1)}">')
+    out = out.replace('</head>', "\n".join(links) + '\n</head>') + header("../", "blog")
+    nav = ""
+    if pages > 1:
+        nums = ""
+        for i in range(1, pages + 1):
+            cur = ' aria-current="page"' if i == n else ""
+            nums += f'<a class="pg{" on" if i == n else ""}" href="{page_name(i)}"{cur}>{i}</a>'
+        if n < pages:
+            more = f'<a class="btn btn-lime" href="{page_name(n + 1)}">Ver más artículos</a>'
+        else:
+            more = '<a class="btn btn-ghost" href="index.html">Ver los más recientes</a>'
+        nav = f'<nav class="pager" aria-label="Páginas del blog">{more}<div class="pgs">{nums}</div></nav>'
+    if n == 1:
+        head_txt = ('<p class="eyebrow">Blog</p><h1 class="h-xl" style="font-size:clamp(36px,5vw,56px);max-width:900px">Técnicas de venta para comerciales de calle</h1>'
+                    f'<p class="lead" style="max-width:760px;margin:18px 0 12px">{D}</p><p class="eyebrow" style="margin:28px 0 20px">Lo más reciente</p>')
+        crumb = "Blog"
+    else:
+        head_txt = (f'<p class="eyebrow">Blog · Página {n} de {pages}</p><h1 class="h-xl" style="font-size:clamp(32px,4.5vw,48px);max-width:900px">'
+                    'Más técnicas de venta para comerciales</h1><div style="height:32px"></div>')
+        crumb = f'<a href="index.html">Blog</a> › Página {n}'
+    cards = "".join(post_card(p, "../") for p in chunk)
+    out += ('<main id="contenido"><section class="sec" style="padding-top:48px"><div class="wrap">'
+            f'<nav class="crumbs" aria-label="Migas de pan" style="margin:0 0 20px"><a href="../index.html">Inicio</a> › {crumb}</nav>'
+            f'{head_txt}<div class="posts">{cards}</div>{nav}</div></section>'
+            '<section style="padding:0 0 96px"><div class="wrap"><div class="cta"><div style="flex:1 1 460px"><h2>Pon en práctica lo que lees.</h2>'
+            '<p>Encuentra las empresas de tu zona, crea la ruta y deja que la IA te consiga las citas.</p></div>'
+            f'<a class="btn btn-ink" href="{APP}">Probar gratis</a></div></div></section></main>\n')
+    return out + footer("../", posts)
+
+def feeds(posts):
+    last = posts[0]["date"] if posts else TODAY
+    pages = max(1, -(-len(posts) // PER_PAGE))
+    urls = [(SITE + "/", last, "1.0"), (SITE + "/blog/", last, "0.8")] + [(f"{SITE}/blog/{page_name(n)}", last, "0.5") for n in range(2, pages + 1)] + [(f'{SITE}/blog/{p["slug"]}.html', p["date"], "0.7") for p in posts]
+    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+    for u, d, pr in urls:
+        m = re.search(r"/blog/([a-z0-9-]+)\.html$", u)
+        img = f"<image:image><image:loc>{SITE}/img/blog/{m.group(1)}.jpg</image:loc></image:image>" if m else ""
+        sm += f"<url><loc>{u}</loc><lastmod>{d}</lastmod><priority>{pr}</priority>{img}</url>\n"
+    sm += "</urlset>\n"
+    rss = f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Blog de {BRAND}</title><link>{SITE}/blog/</link><description>Técnicas de venta para comerciales de calle</description><language>es-es</language>\n'
+    for p in posts:
+        y, m_, d = map(int, p["date"].split("-"))
+        pd = datetime.datetime(y, m_, d, 9, 0).strftime("%a, %d %b %Y 09:00:00 +0100")
+        rss += f'<item><title>{e(p["title"])}</title><link>{SITE}/blog/{p["slug"]}.html</link><guid>{SITE}/blog/{p["slug"]}.html</guid><pubDate>{pd}</pubDate><description>{e(p["desc"])}</description></item>\n'
+    rss += "</channel></rss>\n"
+    return sm, rss, f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n"
+
+def main():
+    posts = load_posts()
+    for d in ("blog", "img/blog", "fonts"):
+        os.makedirs(os.path.join(OUT, d), exist_ok=True)
+    shutil.copy(os.path.join(SRC, "styles.css"), os.path.join(OUT, "styles.css"))
+    for sub, dest in (("fonts", "fonts"), ("img", "img")):
+        for f in os.listdir(os.path.join(SRC, "assets", sub)):
+            shutil.copy(os.path.join(SRC, "assets", sub, f), os.path.join(OUT, dest, f))
+    open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(landing(posts))
+    pages = max(1, -(-len(posts) // PER_PAGE))
+    for old in os.listdir(os.path.join(OUT, "blog")):
+        if re.match(r"pagina-\d+\.html$", old):
+            os.remove(os.path.join(OUT, "blog", old))
+    for n in range(1, pages + 1):
+        open(os.path.join(OUT, "blog", page_name(n)), "w", encoding="utf-8").write(blog_index(posts, n, pages))
+    for p in posts:
+        open(os.path.join(OUT, "blog", p["slug"] + ".html"), "w", encoding="utf-8").write(render_post(p, posts))
+    sm, rss, robots = feeds(posts)
+    open(os.path.join(OUT, "sitemap.xml"), "w").write(sm)
+    open(os.path.join(OUT, "blog", "feed.xml"), "w").write(rss)
+    open(os.path.join(OUT, "robots.txt"), "w").write(robots)
+    open(os.path.join(OUT, "favicon.svg"), "w").write(LOGO.replace('aria-hidden="true"', 'xmlns="http://www.w3.org/2000/svg"'))
+    json.dump([{k: p[k] for k in ("slug", "title", "short", "cat", "kw", "motif", "alt", "date")} for p in posts],
+              open(os.path.join(SRC, "posts.json"), "w"), ensure_ascii=False, indent=0)
+    missing = [p["slug"] for p in posts if not os.path.exists(os.path.join(OUT, "img", "blog", p["slug"] + ".jpg"))]
+    print("OK", len(posts), "artículos,", pages, "páginas de blog ->", OUT, "| portadas que faltan:", missing or "ninguna")
+
+if __name__ == "__main__":
+    main()

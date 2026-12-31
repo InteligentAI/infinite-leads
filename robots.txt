@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://inteligentai.github.io/infinite-leads/sitemap.xml
