@@ -75,6 +75,12 @@ async function planDePrecio(priceId: string | undefined) {
   return data?.id ?? null;
 }
 
+// Las versiones recientes de Stripe guardan el fin de periodo en cada línea de la suscripción
+function finPeriodo(sub: any) {
+  const t = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? sub.cancel_at;
+  return t ? new Date(t * 1000).toISOString() : null;
+}
+
 async function aplicarSuscripcion(sub: any) {
   const db = admin();
   let userId = sub.metadata?.user_id;
@@ -90,7 +96,7 @@ async function aplicarSuscripcion(sub: any) {
     stripe_customer_id: sub.customer,
     stripe_subscription_id: activa ? sub.id : null,
     suscripcion_estado: sub.status,
-    plan_hasta: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+    plan_hasta: finPeriodo(sub),
   }).eq("id", userId);
   if (!activa) await db.from("eventos").insert({ user_id: userId, tipo: "baja", de: sub.metadata?.plan, a: "gratis", origen: "stripe", detalle: sub.status });
 }
