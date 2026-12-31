@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1a33">
+<meta name="robots" content="noindex">
 <title>Infinite Leads · Buscador</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Infinite Leads">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
@@ -41,8 +47,9 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v23</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v24</small></p>
   <div id="ilAcct"></div>
+  <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
 <main id="v-buscar" class="view">
 
@@ -452,6 +459,7 @@ input[type=email],input[type=tel],input[type=url]{width:100%;min-height:48px;bor
 .mv button,.mv select{min-height:40px;border-radius:999px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 12px;font-size:14px}
 .mv button.go2{border-color:var(--c,var(--acc));color:var(--ink);font-weight:700}
 .mv select{max-width:150px}
+.mv a.kq{display:inline-flex;align-items:center;min-height:40px;border-radius:999px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 12px;font-size:14px;text-decoration:none}
 .kbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .kbar .btn{min-height:44px;padding:0 8px;font-size:14px}
 #kBulk{position:fixed;left:0;right:0;bottom:0;z-index:1300;background:#06101f;border-top:2px solid var(--acc);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1173,11 +1181,19 @@ function visible(){
   if (s === 'tel') list = [...list].sort((a,b) => (!!b.tel - !!a.tel) || a.km - b.km);
   return list;
 }
+// ¿Este resultado ya es cliente tuyo? Mismo registro, mismo teléfono, o mismo nombre a menos de 300 m
+const ult9 = t => String(t || '').split(/[;,/]/).map(x => x.replace(/\D/g, '').slice(-9)).filter(d => d.length === 9);
+function clienteDe(x){
+  const n = norm(x.name), tels = new Set(ult9(x.tel));
+  return leads.find(l => l.k === x.k ||
+    (tels.size && [l.tel, l.contact?.phone].some(t => ult9(t).some(d => tels.has(d)))) ||
+    (n && norm(l.name) === n && (!hasGeo(l) || x.lat == null || dist(l.lat, l.lon, x.lat, x.lon) < 0.3)));
+}
 function itemHTML(x){
   const tel = firstTel(x.tel);
   const web = x.web && (/^https?:/.test(x.web) ? x.web : 'https://' + x.web);
   const on = picked.has(x.k);
-  const saved = leads.some(l => l.k === x.k);
+  const saved = !!clienteDe(x);
   return `<li class="it${on?' on':''}" data-k="${esc(x.k)}" role="checkbox" aria-checked="${on}" tabindex="0">
     <span class="ck" aria-hidden="true">${on?'✓':''}</span>
     <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">ya es cliente</span>':''}</div>
@@ -1290,16 +1306,23 @@ leads.forEach(l => { l.status ||= 'pendiente'; });
 
 // ---------- Añadir desde Buscar ----------
 $('pickSave').addEventListener('click', () => {
-  const have = new Set(leads.map(l => l.k)); let added = 0;
+  let added = 0, merged = 0;
+  const elegidos = results.filter(x => picked.has(x.k)), nuevos = elegidos.filter(x => !clienteDe(x));
   const lim = planLim();
-  if (lim && lim.max_clientes != null && leads.length + results.filter(x => picked.has(x.k) && !have.has(x.k)).length > lim.max_clientes)
+  if (lim && lim.max_clientes != null && leads.length + nuevos.length > lim.max_clientes)
     return gate('mejorar', `Tu plan ${lim.nombre} guarda hasta ${lim.max_clientes} clientes y ya tienes ${leads.length}. Con Starter son ilimitados.`);
-  results.filter(x => picked.has(x.k) && !have.has(x.k)).forEach(x => {
+  elegidos.forEach(x => {
+    const l = clienteDe(x);
+    if (l) { // ya era cliente (por ejemplo, importado): completamos lo que le falte y lo pasamos a Visitas
+      ['addr', 'tel', 'web'].forEach(f => { if (!l[f] && x[f]) l[f] = x[f]; });
+      if (!hasGeo(l) && x.lat != null) { l.lat = x.lat; l.lon = x.lon; }
+      toVisits(l); merged++; return;
+    }
     leads.push(normL({...x, status: 'pendiente', visit: null, savedAt: new Date().toLocaleString('es-ES')}));
     vSel.add(x.k); added++;
   });
-  saveLeads();
-  toast(added ? `${added} añadida${added===1?'':'s'} a Próximas visitas` : 'Ya estaban en Próximas visitas');
+  saveLeads(); saveSel();
+  toast([added && `${added} añadida${added === 1 ? '' : 's'} a Próximas visitas`, merged && `${merged} ya ${merged === 1 ? 'era cliente' : 'eran clientes'}: pasado${merged === 1 ? '' : 's'} a Visitas`].filter(Boolean).join(' · ') || 'Ya estaban en Próximas visitas');
   picked.clear(); showResults(); renderAll();
 });
 
@@ -2045,7 +2068,7 @@ function renderClients(){
       ${l.visit && l.status === 'agendada' ? `<div class="ad">📅 Cita: ${esc(fmtD(l.visit.date))} ${esc(l.visit.time)}</div>` : ''}
       ${l.next?.text || l.next?.date ? `<div class="ad">➜ ${esc(l.next.text || 'Seguimiento')}${l.next.date ? ' · ' + esc(fmtD(l.next.date)) : ''}</div>` : ''}
       ${lastLog ? `<div class="ad">Último: ${esc(lastLog.result || lastLog.type)} · ${esc(lastLog.date)}</div>` : ''}</div>
-      ${kSelMode ? '' : `<div class="mv">${quick}
+      ${kSelMode ? '' : `<div class="mv">${(t => t ? `<a class="kq" href="tel:${esc(t.replace(/\s/g, ''))}" aria-label="Llamar a ${esc(l.name)}">📞</a>` + (waLink(t) ? `<a class="kq" href="${esc(waLink(t))}" target="_blank" rel="noopener" aria-label="WhatsApp a ${esc(l.name)}">💬</a>` : '') : '')(firstTel(l.tel) || l.contact?.phone || '')}${quick}
         ${l.stage !== 'No interesado' && l.stage !== 'Ganado' ? `<button type="button" data-vis="${i}">${inVis ? '✓ En visitas' : '📍 A visitas'}</button>` : ''}
         <select data-mvsel="${i}" aria-label="Mover a otra etapa"><option value="">Mover a…</option>${STAGES.filter(n => n !== l.stage).map(n => `<option>${esc(n)}</option>`).join('')}</select></div>`}
     </li>`;
@@ -2550,6 +2573,19 @@ $('kBulkFill').addEventListener('click', async () => {
   toast('✨ Buscando los datos que faltan…');
   await completarClientes(selLeads(), t => toast(t));
 });
+
+// ---------- Instalar la app y abrirla sin conexión ----------
+let avisoInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); avisoInstalar = e; $('instalar').hidden = false; });
+window.addEventListener('appinstalled', () => { $('instalar').hidden = true; toast('App instalada: ya la tienes en tu pantalla de inicio'); });
+$('instalar').addEventListener('click', async () => {
+  if (avisoInstalar) { avisoInstalar.prompt(); await avisoInstalar.userChoice; avisoInstalar = null; $('instalar').hidden = true; }
+  else toast('En iPhone: botón Compartir → «Añadir a pantalla de inicio»');
+});
+if (/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) $('instalar').hidden = false;
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidden) renderCalls(); if (!$('v-clientes').hidden) renderClients(); }
 function initApp(){
