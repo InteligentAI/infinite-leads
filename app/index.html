@@ -1356,7 +1356,7 @@ function renderVisits(){
 }
 function setVisit(l, date, time){
   l.visit = {date, time}; l.status = 'agendada';
-  if (['Por visitar', 'Visitado', 'No interesado'].includes(l.stage)) l.stage = 'Cita';
+  if (['Importados', 'Por visitar', 'Visitado', 'No interesado'].includes(l.stage)) l.stage = 'Cita';
 }
 $('vList').addEventListener('click', e => {
   const t = e.target.closest('[data-tog],[data-sch],[data-done],[data-ficha],[data-free],[data-ok],[data-unsch]');
@@ -1931,6 +1931,7 @@ async function drawPlanMap(d){
 
 // ---------- Clientes (ficha, historial, notas) ----------
 const STG = [
+  {n: 'Importados', ic: '📥', c: '#38bdf8', d: 'De tu base de datos'},
   {n: 'Por visitar', ic: '📍', c: '#5b8def', d: 'Pendientes de ir'},
   {n: 'Cita', ic: '📅', c: '#7cf5d0', d: 'Con cita puesta'},
   {n: 'Visitado', ic: '🚪', c: '#9db0d1', d: 'Ya has ido'},
@@ -1938,9 +1939,9 @@ const STG = [
   {n: 'Propuesta', ic: '📄', c: '#ff9f43', d: 'Oferta enviada'},
   {n: 'Ganado', ic: '🏆', c: '#c6ff3d', d: 'Ya son clientes'},
   {n: 'No interesado', ic: '✕', c: '#ff5c8a', d: 'Descartados'}];
-const STAGES = STG.map(s => s.n), stgOf = n => STG.find(s => s.n === n) || STG[0];
+const STAGES = STG.map(s => s.n), stgOf = n => STG.find(s => s.n === n) || STG[1];
 const OLDSTG = {'Nuevo': 'Por visitar', 'Contactado': 'Por visitar', 'Visita agendada': 'Cita', 'Propuesta enviada': 'Propuesta', 'Perdido': 'No interesado'};
-const NEXTSTG = {'Por visitar': ['Visitado', 'Interesado', 'No interesado'], 'Cita': ['Visitado', 'Interesado', 'No interesado'], 'Visitado': ['Interesado', 'No interesado'],
+const NEXTSTG = {'Importados': ['Por visitar', 'Interesado', 'No interesado'], 'Por visitar': ['Visitado', 'Interesado', 'No interesado'], 'Cita': ['Visitado', 'Interesado', 'No interesado'], 'Visitado': ['Interesado', 'No interesado'],
   'Interesado': ['Propuesta', 'No interesado'], 'Propuesta': ['Ganado', 'No interesado'], 'Ganado': [], 'No interesado': ['Por visitar']};
 const nowStr = () => { const n = new Date(); return `${n.toLocaleDateString('es-ES')} ${pad(n.getHours())}:${pad(n.getMinutes())}`; };
 function moveStage(l, s){
@@ -1976,16 +1977,14 @@ let kSelMode = false; const kSel = new Set();
 const fmtD = d => parseYmd(d).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'});
 function kFiltered(){
   const q = norm($('kQ').value);
-  return leads.map((l, i) => [l, i]).filter(([l]) => (!kStage || (kStage === '__imp' ? l.src === 'importado' : l.stage === kStage)) &&
+  return leads.map((l, i) => [l, i]).filter(([l]) => (!kStage || l.stage === kStage) &&
     (!q || norm([l.name, l.addr, l.contact?.name, l.tel, l.mail, (l.sec || []).join(' ')].join(' ')).includes(q)));
 }
 function renderClients(){
   const today = ymd(new Date());
   $('kN').textContent = leads.length; $('kEmpty').hidden = !!leads.length;
   const counts = {}; leads.forEach(l => counts[l.stage] = (counts[l.stage] || 0) + 1);
-  const nImp = leads.filter(l => l.src === 'importado').length;
   $('kStages').innerHTML = `<button type="button" class="fstep" data-st="" aria-pressed="${!kStage}"><b>Todos</b><div class="n2">${leads.length}</div><small>Tu cartera</small></button>` +
-    `<button type="button" class="fstep" data-st="__imp" aria-pressed="${kStage === '__imp'}" style="--c:#38bdf8"><b>📥 Importados</b><div class="n2">${nImp}</div><small>De tu propia base de datos</small></button>` +
     STG.map(s => `<button type="button" class="fstep" data-st="${esc(s.n)}" aria-pressed="${kStage === s.n}" style="--c:${s.c}"><b>${s.ic} ${esc(s.n)}</b><div class="n2">${counts[s.n] || 0}</div><small>${esc(s.d)}</small></button>`).join('');
   const due = leads.map((l, i) => [l, i]).filter(([l]) => l.next?.date && l.next.date <= today && !['Ganado','No interesado'].includes(l.stage));
   $('kFollow').innerHTML = due.length ? `<div class="follow"><h3>Seguimientos para hoy o atrasados (${due.length})</h3>${due.map(([l, i]) =>
@@ -2007,7 +2006,7 @@ function renderClients(){
         ${l.stage !== 'No interesado' && l.stage !== 'Ganado' ? `<button type="button" data-vis="${i}">${inVis ? '✓ En visitas' : '📍 A visitas'}</button>` : ''}
         <select data-mvsel="${i}" aria-label="Mover a otra etapa"><option value="">Mover a…</option>${STAGES.filter(n => n !== l.stage).map(n => `<option>${esc(n)}</option>`).join('')}</select></div>`}
     </li>`;
-  }).join('') || (leads.length ? `<li class="ad">${kStage === '__imp' ? 'Todavía no has importado clientes. Pulsa «Importar» para traerlos desde tu Excel, Gmail, el móvil o nuestra plantilla.' : 'Ningún cliente en esta etapa.'}</li>` : '');
+  }).join('') || (leads.length ? `<li class="ad">${kStage === 'Importados' ? 'Todavía no has importado clientes. Pulsa «Importar» para traerlos desde tu Excel, Gmail, el móvil o nuestra plantilla.' : 'Ningún cliente en esta etapa.'}</li>` : '');
   renderBulk();
 }
 function renderBulk(){
@@ -2194,7 +2193,7 @@ function saveReg(l){
   const before = l.stage, go = st => { if (st !== l.stage) { l.log.push({date: nowStr(), type: 'estado', result: `${l.stage} → ${st}`, text: ''}); l.stage = st; } };
   if (regType === 'visita') {
     if (['Volver a visitar', 'No estaba'].includes(res)) { l.status = 'pendiente'; l.visit = null; if (before === 'Cita') go('Por visitar'); vSel.add(l.k); saveSel(); }
-    else { l.status = 'visitada'; vSel.delete(l.k); saveSel(); if (['Por visitar', 'Cita'].includes(before)) go('Visitado'); }
+    else { l.status = 'visitada'; vSel.delete(l.k); saveSel(); if (['Importados', 'Por visitar', 'Cita'].includes(before)) go('Visitado'); }
     if (res === 'Interesado') go('Interesado');
     if (res === 'Pide propuesta') { go('Interesado'); if (!nx && !l.next.text) l.next = {text: 'Preparar y enviar propuesta', date: nd || ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2))}; }
     if (res === 'No interesado') go('No interesado');
@@ -2390,7 +2389,7 @@ $('imp').addEventListener('click', e => {
       return l;
     });
     const fill = $('impFill')?.checked;
-    leads.push(...added); saveLeads(); kStage = '__imp'; renderAll(); renderClients();
+    leads.push(...added); saveLeads(); kStage = st; renderAll(); renderClients();
     toast(`${added.length} cliente${added.length === 1 ? '' : 's'} importado${added.length === 1 ? '' : 's'}`);
     b.disabled = true; b.textContent = `✓ ${added.length} importados`;
     (async () => {
