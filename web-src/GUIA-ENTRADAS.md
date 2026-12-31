@@ -75,3 +75,10 @@ Las imágenes las crea `python3 web-src/social_img.py` (img/social/<slug>-ig.jpg
 - **Nunca inventes estadísticas, estudios, porcentajes, nombres de empresas reales ni citas.** Usa ejemplos genéricos («una clínica dental», «un taller»).
 - Nada de promesas exageradas. Consejos aplicables mañana mismo.
 - Autor: Edu Pons (lo pone la plantilla, no hace falta escribirlo).
+
+## Enlaces a las páginas de soluciones (SEO)
+- En cada entrada, enlaza al menos una vez a la página de soluciones que mejor encaje, con un texto natural. Desde `web-src/posts/` el enlace es relativo a `blog/`, así que usa `../soluciones/<slug>.html`:
+  - Telecomunicaciones: `app-comerciales-telecomunicaciones` · Energía: `app-comerciales-energia` · Seguros: `app-comerciales-seguros`
+  - Distribución y hostelería: `app-comerciales-distribucion-horeca` · Alarmas: `app-comerciales-alarmas-seguridad` · Servicios a empresas: `app-comerciales-servicios-empresas`
+  - Rutas: `planificador-rutas-comerciales` · Prospección por zona: `buscador-empresas-por-zona` · Importar y completar contactos: `importar-completar-contactos`
+- Ejemplo: «si vendes luz y gas, mira cómo organizar tus visitas en [la app para comerciales de energía](../soluciones/app-comerciales-energia.html)».
