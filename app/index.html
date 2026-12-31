@@ -562,6 +562,8 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
     <div id="impFileBox" class="blk" hidden>
       <div class="howto"><b>Con nuestra plantilla (lo más fácil)</b><ol><li>Descárgala y ábrela con Excel o Google Sheets.</li><li>Rellena una fila por cliente. Si no tienes algún dato, déjalo en blanco.</li><li>Guárdala (como Excel o CSV) y súbela aquí.</li></ol>
         <button type="button" class="btn wide" data-ia="tpl">⬇️ Descargar plantilla</button></div>
+      <div class="howto" id="impPickBox" hidden><b>Desde los contactos de tu móvil</b><br>Elige directamente los contactos que quieras, también los de tu cuenta de Gmail si la tienes en el móvil.
+        <button type="button" class="btn pri wide" data-ia="pick" style="margin-top:8px">📱 Elegir contactos del móvil</button></div>
       <div class="howto"><b>Desde Gmail (Google Contactos)</b><ol><li>Entra en <b>contacts.google.com</b> desde el ordenador.</li><li>Si quieres solo unos pocos, márcalos (o elige una etiqueta).</li><li>Pulsa <b>Exportar</b> → <b>CSV de Google</b> → Exportar.</li><li>Sube aquí el archivo descargado.</li></ol></div>
       <div class="howto"><b>Desde tu Excel:</b> sube el archivo tal cual (.xlsx o .csv). La primera fila debe tener los títulos (Empresa, Dirección, Teléfono, Email…).<br><b>Desde los contactos del móvil:</b> comparte o exporta los contactos como <b>vCard (.vcf)</b>.</div>
       <label class="btn pri wide" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Elegir archivo (.xlsx, .csv, .vcf)<input type="file" id="impFile" accept=".csv,.vcf,.txt,.xlsx,.xls,text/csv,text/vcard,text/x-vcard,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label>
@@ -2344,7 +2346,8 @@ function renderImp(){
     <label>¿En qué etapa los pongo?<select id="impStage">${STG.map(s => `<option value="${esc(s.n)}">${s.ic} ${esc(s.n)}</option>`).join('')}</select></label>
     <label>Sector o grupo (opcional)<input type="text" id="impSec" placeholder="Ej.: Mis clientes, Restaurantes…"></label>
   </div>
-  <label class="sw" style="margin-top:10px"><input type="checkbox" id="impVis" checked> Añadirlos a Visitas para poder incluirlos en tus rutas</label>
+  <label class="sw" style="margin-top:10px"><input type="checkbox" id="impVis"> Añadirlos también ya a Visitas (para meterlos en tus rutas)</label>
+  <p class="ad" style="margin:4px 0 0">Mejor déjalo sin marcar si son muchos: luego, en Clientes → Importados, pasa a Visitas solo los que te interesen (uno a uno o con «Varios»).</p>
   ${falt ? `<label class="sw" style="margin-top:10px"><input type="checkbox" id="impFill" ${impFill ? 'checked' : ''}> ✨ Completar solo los datos que faltan (${falt} sin teléfono, email, web o dirección)${cupo && cupo.limite ? ` · te quedan ${Math.max(0, cupo.limite - cupo.usados)} este mes` : ' · <b>planes de pago</b>'}</label>` : ''}
   <button type="button" class="btn pri wide" data-ia="go" style="margin-top:12px" ${n ? '' : 'disabled'}>Importar ${n} cliente${n === 1 ? '' : 's'}</button>
   <p class="ad" id="impMsg">${noAddr ? `${noAddr} no tienen dirección: podrás ponérsela después en su ficha.` : 'Los situaré en el mapa por su dirección para que entren en tus rutas.'}</p>`;
@@ -2377,6 +2380,7 @@ $('imp').addEventListener('click', e => {
   if (a === 'close') return closeImp();
   if (a === 'tab') { document.querySelectorAll('#imp [data-ia=tab]').forEach(x => x.setAttribute('aria-checked', x === b)); $('impTxtBox').hidden = b.dataset.t !== 'txt'; $('impFileBox').hidden = b.dataset.t !== 'file'; return; }
   if (a === 'tpl') return plantilla();
+  if (a === 'pick') return elegirContactos();
   if (a === 'read') { const t = $('impTxt').value.trim(); if (!t) return toast('Escribe o pega la lista'); return showImp(rowsToItems(splitRows(t))); }
   if (a === 'go') {
     const st = $('impStage').value, sec = $('impSec').value.trim(), vis = $('impVis').checked, now = Date.now();
@@ -2414,6 +2418,22 @@ $('impFile').addEventListener('change', async e => {
   showImp(/BEGIN:VCARD/i.test(t) ? parseVcf(t) : rowsToItems(splitRows(t)));
 });
 
+// Elegir contactos del móvil (Chrome en Android): incluye los de la cuenta de Gmail del móvil
+const puedeElegir = 'contacts' in navigator && 'ContactsManager' in window;
+if (puedeElegir) $('impPickBox').hidden = false;
+async function elegirContactos(){
+  try {
+    const ok = await navigator.contacts.getProperties();
+    const props = ['name', 'tel', 'email', 'address'].filter(p => ok.includes(p));
+    const cs = await navigator.contacts.select(props, {multiple: true});
+    if (!cs.length) return;
+    showImp(cs.map(c => {
+      const a = (c.address || [])[0], addr = a ? [(a.addressLine || []).join(' '), [a.postalCode, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') : '';
+      const name = (c.name || [])[0] || '', tel = (c.tel || [])[0] || '', mail = (c.email || [])[0] || '';
+      return {name: name || mail || tel, contact: '', addr, tel, mail, web: '', sec: '', notes: ''};
+    }).filter(it => it.name));
+  } catch (err) { toast('No he podido abrir tus contactos'); }
+}
 // Plantilla para importar clientes
 function plantilla(){
   const q = v => `"${String(v).replace(/"/g, '""')}"`;

@@ -28,7 +28,7 @@ PLANS = [
  ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "Más de 130 sectores", "Radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados", "Importa tus clientes y <b>completa solos</b> sus datos: 100 al mes"], "Elegir Starter", "", ""),
  ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "Radio de hasta 20 km", "Rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos", "<b>Completa solos</b> teléfono, email y web: 500 clientes al mes", "Copia de seguridad"], "Elegir Pro", "", "Recomendado"),
  ("Pro + IA", "79,90 €", "Tu asistente llama y te llena la agenda", ["<b>Todo lo del plan Pro</b>", "Asistente de <b>llamadas con IA</b>", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Apúntate a la lista de espera", "dark", "Próximamente"),
- ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Completa datos de 1.500 clientes al mes", "Llamadas con IA opcionales (próximamente)", "Soporte prioritario"], "Hablar con nosotros", "", ""),
+ ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Completa datos de 1.500 clientes al mes", "Conexión con vuestro ERP o CRM (bajo consulta)", "Llamadas con IA opcionales (próximamente)", "Soporte prioritario"], "Hablar con nosotros", "", ""),
 ]
 FAQ = [
  ("¿Puedo subir mis propios clientes?", "Sí, en todos los planes. Súbelos desde un Excel, desde Google Contactos (Gmail), desde los contactos del móvil o rellenando nuestra plantilla. En los planes de pago, la app completa sola los datos que falten de cada cliente: dirección, teléfono, web y email, buscándolos en mapas y en la propia web de la empresa."),
@@ -152,7 +152,7 @@ def landing(posts):
     rows = [("Contactos al mes por ubicación", "50", "500", "2.000", "2.000", "6.000"), ("Sectores", "3 por búsqueda", "+130", "+130", "+130", "+130"),
             ("Radio de búsqueda", "2 km", "10 km", "20 km", "20 km", "20 km"), ("Rutas", "1 día", "1 día", "Varios días", "Varios días", "Varios días"),
             ("Clientes (CRM)", "25", "Ilimitados", "Ilimitados", "Ilimitados", "Ilimitados"), ("Agenda y horarios", "—", "Sí", "Sí", "Sí", "Sí"),
-            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Importar tus clientes (Excel, Gmail, móvil, plantilla)", "Sí", "Sí", "Sí", "Sí", "Sí"), ("Completar datos que faltan (dirección, teléfono, email, web)", "—", "100/mes", "500/mes", "500/mes", "1.500/mes"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
+            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Importar tus clientes (Excel, Gmail, móvil, plantilla)", "Sí", "Sí", "Sí", "Sí", "Sí"), ("Completar datos que faltan (dirección, teléfono, email, web)", "—", "100/mes", "500/mes", "500/mes", "1.500/mes"), ("Conexión con tu ERP o CRM", "—", "—", "Bajo consulta", "Bajo consulta", "Bajo consulta"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
     table = ('<div class="compare" role="region" aria-label="Comparativa de planes" tabindex="0"><table><thead><tr><th scope="col">Qué incluye</th>'
              + "".join(f'<th scope="col">{x[0]}</th>' for x in PLANS) + "</tr></thead><tbody>"
              + "".join('<tr><th scope="row">' + r[0] + "</th>" + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>" for r in rows) + "</tbody></table></div>")
@@ -199,8 +199,17 @@ def landing(posts):
 <ul class="checks"><li>Ruta de cada día desde la propia agenda</li><li>Horarios semanales y días sueltos</li><li>Llamar, cómo llegar y registrar la visita en un toque</li></ul></div>
 <div class="feat-v">{phone("img/app-agenda.jpg", "Agenda del comercial con visitas y huecos libres", 280)}</div></div>
 <div class="feat"><div class="feat-v">{phone("img/app-clientes.jpg", "CRM para comerciales con etapas de venta", 280)}</div>
-<div><p class="eyebrow">CRM para comerciales</p><h2>Cada visita suma. Nada se queda en el aire.</h2><p>Una ficha por cliente con su etapa, el interés, la persona de contacto, el historial y la próxima acción. De «Nuevo» a «Ganado», siempre sabes en qué punto está cada uno.</p>
-<ul class="checks"><li>Etapas: Nuevo, Contactado, Visita agendada, Propuesta enviada, Ganado</li><li>Notas e historial de cada visita y llamada</li><li>Copia de seguridad para no perder nada</li></ul></div></div>
+<div><p class="eyebrow">CRM para comerciales</p><h2>Cada visita suma. Nada se queda en el aire.</h2><p>Una ficha por cliente con su etapa, el interés, la persona de contacto, el historial y la próxima acción. De «Importados» a «Ganado», siempre sabes en qué punto está cada uno.</p>
+<ul class="checks"><li>Etapas: Importados, Por visitar, Cita, Visitado, Interesado, Propuesta, Ganado</li><li>Notas e historial de cada visita y llamada</li><li>Tus clientes en la nube: en el móvil y en el ordenador</li></ul></div></div>
+<div class="feat rev"><div><p class="eyebrow">Tus clientes</p><h2>Trae tu cartera en un minuto. Los datos que falten, los pone la app.</h2>
+<p>Sube los clientes que ya tienes desde un Excel, desde Google Contactos (Gmail), desde los contactos del móvil o rellenando nuestra plantilla. Entran en «Importados», aparte de los nuevos, y tú decides cuáles pasan a tus rutas.</p>
+<ul class="checks"><li><b>Todos los planes:</b> importa desde Excel (.xlsx o .csv), Gmail, vCard del móvil o con la plantilla</li><li><b>Planes de pago:</b> la app completa sola la dirección, el teléfono, la web y el email que falten (Starter 100, Pro 500 y Team 1.500 clientes al mes)</li><li>Nunca cambia un dato que ya tengas: solo rellena los huecos</li><li>¿Usas un ERP o un CRM en tu empresa? Te lo conectamos (servicio a medida, bajo consulta)</li></ul></div>
+<div class="feat-v"><div class="call" role="img" aria-label="Ejemplo: importar 248 clientes desde Excel y completar sus datos">
+<div class="call-h"><span class="ico">{ico("spark")}</span><div><b>Importar mis clientes</b><small>Ejemplo · clientes-2026.xlsx · 248 filas</small></div></div>
+<p class="bub cl">📥 248 clientes en «Importados»</p>
+<p class="bub ai">✨ Datos completados: 196 teléfonos, 171 webs, 133 emails y 58 direcciones.</p>
+<p class="bub cl">📍 32 pasados a Visitas para la ruta del lunes</p>
+</div></div></div>
 </div></section>
 
 <section class="sec" id="llamadas-ia" style="background:radial-gradient(800px 400px at 80% 20%,rgba(124,245,208,.10),transparent),var(--bg2);border-top:1px solid #1C2D5A;border-bottom:1px solid #1C2D5A"><div class="wrap">
