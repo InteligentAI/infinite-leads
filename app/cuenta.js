@@ -67,7 +67,8 @@
         <label>¿Qué vendes? (opcional)<input type="text" id="ilSec" placeholder="Telecos, energía, seguros…"></label>` : ''}
         <label>Correo<input type="email" id="ilMail" autocomplete="email" required></label>
         <label>Contraseña<input type="password" id="ilPass" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="8" required></label>
-        ${reg ? `<label class="ilChk"><input type="checkbox" id="ilOk"> <span>Acepto las <a href="${LEGAL}condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="${LEGAL}privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>` : ''}
+        ${reg ? `<label class="ilChk"><input type="checkbox" id="ilOk"> <span>Acepto las <a href="${LEGAL}condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="${LEGAL}privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
+        <label class="ilChk"><input type="checkbox" id="ilNews"> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera. (Opcional)</span></label>` : ''}
         <button class="btn pri" type="submit">${reg ? 'Crear cuenta gratis' : 'Entrar'}</button>
         ${reg ? '' : '<button class="btn" type="button" data-il="reset">He olvidado la contraseña</button>'}
         <div class="ilMsg" id="ilMsg" role="status"></div>
@@ -82,7 +83,7 @@
         if (!$('ilOk').checked) return msg('Tienes que aceptar las condiciones y la privacidad', 'err');
         msg('Creando tu cuenta…');
         const {data, error} = await sb.auth.signUp({email, password, options: {emailRedirectTo: location.origin + location.pathname,
-          data: {nombre: $('ilNom').value.trim(), empresa: $('ilEmp').value.trim(), telefono: $('ilTel').value.trim(), sector: $('ilSec').value.trim()}}});
+          data: {nombre: $('ilNom').value.trim(), empresa: $('ilEmp').value.trim(), telefono: $('ilTel').value.trim(), sector: $('ilSec').value.trim(), newsletter: $('ilNews').checked}}});
         if (error) return msg(traduce(error.message), 'err');
         if (!data.session) return showLogin('in', `Te hemos enviado un correo a <b>${esc(email)}</b>. Abre el enlace para confirmar tu cuenta y después entra aquí.`);
         return entrar(data.session);
@@ -113,6 +114,22 @@
   function pintarBoton() {
     $('ilAcct').innerHTML = `<button type="button" data-il="cuenta">👤 ${esc(acct.perfil.nombre || acct.perfil.email)} · Plan <b>${esc(acct.plan.nombre)}</b></button>`;
   }
+  // ---------- Boletín por correo ----------
+  async function guardarNews(v) {
+    const {error} = await sb.from('perfiles').update({newsletter: v}).eq('id', acct.perfil.id);
+    if (error) { msg('No se ha podido guardar. Inténtalo otra vez.', 'err'); return false; }
+    acct.perfil.newsletter = v; return true;
+  }
+  // A quien ya tenía cuenta se le pregunta una sola vez
+  function preguntarNews() {
+    forced = false;
+    open(`<h2>📬 ¿Te mandamos lo mejor por correo?</h2>
+      <p>Consejos de venta en la calle, novedades de la app y ofertas de Infinite Leads. Puedes darte de baja cuando quieras, desde cada correo o en «Mi cuenta».</p>
+      <button class="btn pri" type="button" data-il="news-si">Sí, quiero recibirlos</button>
+      <button class="btn" type="button" data-il="news-no">No, gracias</button>
+      <div class="ilMsg" id="ilMsg" role="status"></div>
+      <p style="font-size:13px;margin-top:12px"><a href="${LEGAL}privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>`);
+  }
   function showCuenta(nota = '') {
     forced = false;
     const p = acct.perfil, l = acct.plan, u = acct.uso, pct = Math.min(100, Math.round(100 * u.contactos / Math.max(1, l.contactos_mes)));
@@ -128,11 +145,13 @@
         <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${x.usuarios > 1 ? ' · ' + x.usuarios + ' usuarios' : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
         <div class="ilPlan"><b>Pro + IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
+      ${'newsletter' in p ? `<label class="ilChk"><input type="checkbox" id="ilNewsC"${p.newsletter ? ' checked' : ''}> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera.</span></label>` : ''}
       ${p.stripe_customer_id ? '<button class="btn" type="button" data-il="portal">Facturas, tarjeta o darme de baja</button>' : ''}
       <button class="btn" type="button" data-il="salir">Cerrar sesión</button>
       <button class="btn" type="button" data-il="cerrar">Volver a la app</button>
       <div class="ilMsg" id="ilMsg" role="status"></div>
       <p style="font-size:13px;margin-top:12px"><a href="${LEGAL}condiciones.html" target="_blank" rel="noopener">Condiciones</a> · <a href="${LEGAL}privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="${LEGAL}aviso-legal.html" target="_blank" rel="noopener">Aviso legal</a></p>`);
+    $('ilNewsC')?.addEventListener('change', async ev => { const v = ev.target.checked; if (await guardarNews(v)) msg(v ? 'Apuntado: te llegará el próximo boletín' : 'Hecho: ya no recibirás el boletín', 'ok'); else ev.target.checked = !v; });
   }
   async function irAPago(fn, body) {
     msg('Abriendo el pago seguro…');
@@ -239,6 +258,7 @@
     if (a === 'tab-up') return showLogin('up');
     if (a === 'cuenta') { try { await cargarCuenta(); } catch (err) {} return showCuenta(); }
     if (a === 'cerrar') return close();
+    if (a === 'news-si' || a === 'news-no') { if (await guardarNews(a === 'news-si')) close(); return; }
     if (a === 'pagar') return irAPago('crear-pago', {plan: b.dataset.plan});
     if (a === 'portal') return irAPago('portal');
     if (a === 'recargar') return location.reload();
@@ -272,7 +292,7 @@
         if (h.includes('pago=ok')) { setTimeout(async () => { await cargarCuenta(); showCuenta('✅ ¡Pago recibido! Tu plan ya está activo. Si aún no ves el cambio, espera unos segundos y vuelve a abrir Mi cuenta.'); }, 2500); }
         else showCuenta(h.includes('pago=cancelado') ? 'Has cancelado el pago. No se te ha cobrado nada.' : '');
         history.replaceState(null, '', location.pathname + '#buscar');
-      }
+      } else if (acct.perfil.newsletter === null) preguntarNews();
     } catch (err) { forced = true; open(`<h2>No se pudo conectar</h2><p>${esc(err.message)}</p><button class="btn pri" type="button" data-il="recargar">Reintentar</button>`); }
   }
   function cargarLibreria() {

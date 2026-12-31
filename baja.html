@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Darme de baja del boletín | Infinite Leads</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
+<body><main class="sec"><div class="wrap" style="max-width:620px;text-align:center">
+<h1 class="h-l" id="t">¿Quieres dejar de recibir el boletín?</h1>
+<p class="lead" id="p">Tu cuenta y tus datos no cambian: solo dejaremos de enviarte consejos y novedades por correo.</p>
+<div class="ctas" style="justify-content:center;margin-top:24px"><button class="btn btn-lime" id="b" type="button">Sí, darme de baja</button><a class="btn btn-ghost" href="index.html">No, seguir recibiéndolo</a></div>
+</div></main>
+<script src="app/config.js"></script>
+<script>
+(() => {
+  const t = new URLSearchParams(location.search).get('t') || '', $ = id => document.getElementById(id);
+  const fin = (a, b) => { $('t').textContent = a; $('p').textContent = b; };
+  if (!/^[0-9a-f-]{36}$/i.test(t)) { $('b').hidden = true; fin('Enlace de baja incompleto', 'Abre la app, entra en «Mi cuenta» y desmarca la casilla del boletín.'); return; }
+  $('b').addEventListener('click', async () => {
+    $('b').disabled = true;
+    try {
+      const c = window.IL_CFG, r = await fetch(c.supabaseUrl + '/rest/v1/rpc/baja_newsletter', {method: 'POST', headers: {apikey: c.supabaseKey, 'Content-Type': 'application/json'}, body: JSON.stringify({t})});
+      if (!r.ok || !(await r.json())) throw 0;
+      document.querySelector('.ctas').hidden = true; document.querySelector('.ctas').style.display = 'none';
+      fin('Hecho: ya no recibirás el boletín', 'Si cambias de idea, puedes volver a apuntarte en la app, en «Mi cuenta».');
+    } catch (e) { $('b').disabled = false; $('p').textContent = 'No se ha podido hacer la baja. Inténtalo otra vez o desmarca la casilla en la app, en «Mi cuenta».'; }
+  });
+})();
+</script></body></html>

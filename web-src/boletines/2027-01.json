@@ -1,0 +1,20 @@
+{
+ "asunto": "Empieza 2027 con la agenda llena",
+ "previo": "Un plan de 5 pasos para tu primera semana y lo nuevo de la app.",
+ "fecha": "Enero de 2027",
+ "titulo": "Empieza 2027 con la agenda llena",
+ "intro": "La primera semana del año marca el ritmo de las siguientes. Mientras muchos esperan a que pasen las fiestas, tú puedes dejar las visitas de enero preparadas en una mañana.",
+ "destacado": {"slug": "gestion-del-tiempo-comercial", "texto": "Bloques de prospección, visitas y seguimiento: así se organiza una semana para pasar más horas delante de clientes y menos apagando fuegos."},
+ "plan_titulo": "Tu primera semana, en 5 pasos",
+ "plan": [
+  ["Elige una sola zona", "Un polígono, un barrio o un pueblo. Concentrarte te ahorra kilómetros."],
+  ["Recupera los «ya te diré»", "Llama primero a quien te dijo «después de Reyes». Ya te conoce."],
+  ["Reserva las mañanas para visitar", "Deja correos y presupuestos para última hora de la tarde."],
+  ["Sal siempre con fecha", "Antes de despedirte, acuerda el día y la hora del siguiente paso."],
+  ["Revisa el viernes", "Diez minutos: qué ha funcionado y a quién toca volver a llamar."]
+ ],
+ "novedad": {"titulo": "Sube tus clientes y completa lo que falta", "texto": "Importa tu lista desde Excel o desde tus contactos y decide a quién pasas a Visitas. En los planes de pago, la app busca la dirección, el teléfono y el correo que te falten.", "imagen": "img/app-clientes.jpg"},
+ "mas": ["seguimiento-comercial", "como-planificar-ruta-comercial"],
+ "cierre_titulo": "¿Qué zona trabajas esta semana?",
+ "cierre": "Abre la app, elige el sector y mira qué empresas tienes alrededor."
+}

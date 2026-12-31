@@ -70,6 +70,7 @@ tr.u{cursor:pointer}tr.u:hover{background:#16305a}
         <input type="search" id="q" placeholder="Buscar nombre, empresa, correo, teléfono…">
         <select id="fPlan"><option value="">Todos los planes</option></select>
         <select id="fEst"><option value="">Todos los estados</option><option value="pendiente">Pendientes</option><option value="activo">Activos</option><option value="bloqueado">Bloqueados</option></select>
+        <select id="fNews"><option value="">Boletín: todos</option><option value="si">Aceptan el boletín</option><option value="no">No lo aceptan</option></select>
         <button class="btn" id="csv">Exportar CSV</button>
       </div>
       <div style="overflow-x:auto"><table><thead><tr><th>Usuario</th><th>Plan</th><th>Estado</th><th class="hide-m">Uso del mes</th><th class="hide-m">Alta</th><th class="hide-m">Último acceso</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -139,9 +140,11 @@ function kpis(){
     <div class="kpi" style="--c:#ffc94d"><b>${users.filter(u => u.estado === 'pendiente').length}</b><small>Pendientes de aprobar</small></div>
     <div class="kpi" style="--c:var(--warn)"><b>${users.filter(u => u.suscripcion_estado === 'past_due').length}</b><small>Pagos fallidos</small></div>` + porPlan;
 }
+// Recibe el boletín: lo ha aceptado, no está bloqueado y ha entrado alguna vez (correo confirmado)
+const suscrito = u => u.newsletter === true && u.estado !== 'bloqueado' && !!u.ultimo_acceso;
 function filtered(){
-  const q = $('q').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), fp = $('fPlan').value, fe = $('fEst').value;
-  return users.filter(u => (!fp || u.plan === fp) && (!fe || u.estado === fe) &&
+  const q = $('q').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), fp = $('fPlan').value, fe = $('fEst').value, fn = $('fNews').value;
+  return users.filter(u => (!fp || u.plan === fp) && (!fe || u.estado === fe) && (!fn || (fn === 'si') === suscrito(u)) &&
     (!q || [u.nombre, u.empresa, u.email, u.telefono, u.sector].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)));
 }
 function rows(){
@@ -153,7 +156,7 @@ function rows(){
       <td class="hide-m">${u.contactos_mes_usados} / ${u.contactos_mes_limite}<div class="bar"><i style="width:${pct}%"></i></div></td>
       <td class="hide-m">${fd(u.creado)}</td><td class="hide-m">${fdt(u.ultimo_acceso)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="mute">No hay usuarios con ese filtro.</td></tr>';
 }
-['q', 'fPlan', 'fEst'].forEach(id => $(id).addEventListener('input', rows));
+['q', 'fPlan', 'fEst', 'fNews'].forEach(id => $(id).addEventListener('input', rows));
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openUser(tr.dataset.id); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t;
   document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -165,7 +168,7 @@ async function openUser(id){
   const {data: ev} = await sb.from('eventos').select('*').eq('user_id', id).order('creado', {ascending: false}).limit(50);
   $('side').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px"><div><h2>${esc(u.nombre || u.email)}</h2><div class="mute">${esc(u.empresa || '')}</div></div><button class="btn" id="x">✕</button></div>
     <p>${esc(u.email)}${u.telefono ? ' · <a style="color:var(--acc)" href="tel:' + esc(u.telefono) + '">' + esc(u.telefono) + '</a>' : ''}${u.sector ? '<br>Vende: ' + esc(u.sector) : ''}</p>
-    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Contactos este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}
+    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Boletín: ${u.newsletter === true ? '✓ acepta desde ' + fd(u.newsletter_fecha) : u.newsletter === false ? 'no quiere' : 'sin preguntar'}<br>Contactos este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}
     ${u.stripe_subscription_id ? `<br>Suscripción Stripe: ${esc(u.suscripcion_estado)} · renueva ${fd(u.plan_hasta)}` : ''}</p>
     <div class="grid2">
       <label>Plan<select id="sPlan">${planes.map(p => `<option value="${p.id}"${p.id === u.plan ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
@@ -194,7 +197,7 @@ $('ov').addEventListener('click', e => { if (e.target === $('ov')) $('ov').hidde
 const pn = id => planes.find(p => p.id === id)?.nombre || id || '—';
 function evTxt(x){
   return ({alta: `Se registró (plan ${esc(pn(x.a))})`, plan: `Plan: ${esc(pn(x.de))} → ${esc(pn(x.a))}`, estado: `Estado: ${esc(x.de)} → ${esc(x.a)}`,
-    pago: '💶 Pago recibido', pago_fallido: '⚠️ Pago fallido', baja: `Baja de la suscripción (pasa a ${esc(pn(x.a))})`})[x.tipo] || esc(x.tipo);
+    newsletter: x.a === 'si' ? '📬 Acepta el boletín' : 'No quiere el boletín', pago: '💶 Pago recibido', pago_fallido: '⚠️ Pago fallido', baja: `Baja de la suscripción (pasa a ${esc(pn(x.a))})`})[x.tipo] || esc(x.tipo);
 }
 async function feed(){
   const {data} = await sb.from('eventos').select('*').order('creado', {ascending: false}).limit(100);
@@ -214,8 +217,8 @@ $('prows').addEventListener('click', async e => { const b = e.target.closest('[d
   $('pmsg').textContent = error ? error.message : 'Guardado'; $('pmsg').className = 'msg ' + (error ? 'err' : 'ok'); if (!error) load(); });
 $('csv').addEventListener('click', () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Contactos mes','Alta','Último acceso']]
-    .concat(filtered().map(u => [u.nombre, u.empresa, u.email, u.telefono, u.sector, u.plan_nombre, u.estado, u.suscripcion_estado, u.plan_hasta?.slice(0, 10), u.contactos_mes_usados, u.creado?.slice(0, 10), u.ultimo_acceso?.slice(0, 16)]));
+  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Contactos mes','Alta','Último acceso','Boletín','Fecha boletín','Enlace de baja']]
+    .concat(filtered().map(u => [u.nombre, u.empresa, u.email, u.telefono, u.sector, u.plan_nombre, u.estado, u.suscripcion_estado, u.plan_hasta?.slice(0, 10), u.contactos_mes_usados, u.creado?.slice(0, 10), u.ultimo_acceso?.slice(0, 16), suscrito(u) ? 'sí' : 'no', u.newsletter_fecha?.slice(0, 16), suscrito(u) ? new URL('../baja.html?t=' + u.baja_token, location.href).href : '']));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + r.map(x => x.map(q).join(';')).join('\n')], {type: 'text/csv;charset=utf-8'}));
   a.download = `usuarios-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 });

@@ -57,6 +57,12 @@ create table if not exists public.perfiles (
   ultimo_acceso timestamptz
 );
 
+-- Boletín por correo: null = todavía no se le ha preguntado, true = lo ha aceptado, false = no quiere
+alter table public.perfiles add column if not exists newsletter boolean;
+alter table public.perfiles add column if not exists newsletter_fecha timestamptz;
+alter table public.perfiles add column if not exists baja_token uuid not null default gen_random_uuid();
+create unique index if not exists perfiles_baja_token on public.perfiles(baja_token);
+
 -- ---------- Historial de cambios de plan/estado ----------
 create table if not exists public.eventos (
   id       bigserial primary key,
@@ -98,12 +104,16 @@ $$;
 create or replace function public.nuevo_usuario() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.perfiles (id, email, nombre, empresa, telefono, sector)
+  insert into public.perfiles (id, email, nombre, empresa, telefono, sector, newsletter, newsletter_fecha)
   values (new.id, new.email,
           new.raw_user_meta_data->>'nombre', new.raw_user_meta_data->>'empresa',
-          new.raw_user_meta_data->>'telefono', new.raw_user_meta_data->>'sector')
+          new.raw_user_meta_data->>'telefono', new.raw_user_meta_data->>'sector',
+          (new.raw_user_meta_data->>'newsletter') = 'true', case when new.raw_user_meta_data ? 'newsletter' then now() end)
   on conflict (id) do nothing;
   insert into public.eventos (user_id, tipo, a, origen) values (new.id, 'alta', 'gratis', 'usuario');
+  if (new.raw_user_meta_data->>'newsletter') = 'true' then
+    insert into public.eventos (user_id, tipo, a, origen, detalle) values (new.id, 'newsletter', 'si', 'usuario', 'casilla del registro');
+  end if;
   return new;
 end $$;
 drop trigger if exists al_registrarse on auth.users;
@@ -117,7 +127,15 @@ begin
     new.plan := old.plan; new.estado := old.estado; new.rol := old.rol;
     new.stripe_customer_id := old.stripe_customer_id; new.stripe_subscription_id := old.stripe_subscription_id;
     new.suscripcion_estado := old.suscripcion_estado; new.plan_hasta := old.plan_hasta; new.notas_admin := old.notas_admin;
-    new.email := old.email;
+    new.email := old.email; new.baja_token := old.baja_token;
+  end if;
+  -- Solo la propia persona puede aceptar el boletín (el admin puede darla de baja, nunca de alta)
+  if new.newsletter is true and old.newsletter is distinct from true and auth.uid() is distinct from old.id then new.newsletter := old.newsletter; end if;
+  if new.newsletter is distinct from old.newsletter then
+    new.newsletter_fecha := now();
+    insert into public.eventos (user_id, tipo, de, a, origen) values (new.id, 'newsletter', case old.newsletter when true then 'si' when false then 'no' end, case when new.newsletter then 'si' else 'no' end,
+      case when auth.uid() is null then 'enlace de baja' when auth.uid() = old.id then 'usuario' else 'admin' end);
+  else new.newsletter_fecha := old.newsletter_fecha;
   end if;
   if new.plan is distinct from old.plan then
     insert into public.eventos (user_id, tipo, de, a, origen) values (new.id, 'plan', old.plan, new.plan, case when auth.uid() is null then 'stripe' else 'admin' end);
@@ -129,6 +147,20 @@ begin
 end $$;
 drop trigger if exists proteger on public.perfiles;
 create trigger proteger before update on public.perfiles for each row execute function public.proteger_perfil();
+
+-- Quien marcó o no la casilla del boletín antes de existir esta columna: recuperamos lo que eligió al registrarse
+alter table public.perfiles disable trigger proteger;
+update public.perfiles p set newsletter = (u.raw_user_meta_data->>'newsletter') = 'true', newsletter_fecha = u.created_at
+  from auth.users u where u.id = p.id and p.newsletter is null and u.raw_user_meta_data ? 'newsletter';
+alter table public.perfiles enable trigger proteger;
+
+-- Baja del boletín desde el enlace del correo (sin iniciar sesión)
+create or replace function public.baja_newsletter(t uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.perfiles set newsletter = false where baja_token = t;
+  return found;
+end $$;
 
 -- Mi plan y mi uso de este mes (lo llama la app al entrar)
 create or replace function public.mi_cuenta() returns json
@@ -190,7 +222,8 @@ drop policy if exists datos_admin_ver on public.datos;
 -- El admin NO ve los clientes de cada usuario (protección de datos). Solo ve perfil, plan y uso.
 
 -- ---------- Vista para la zona admin ----------
-create or replace view public.admin_usuarios with (security_invoker = on) as
+drop view if exists public.admin_usuarios;
+create view public.admin_usuarios with (security_invoker = on) as
   select p.*, l.nombre as plan_nombre, l.precio_mes,
          coalesce(u.contactos,0) as contactos_mes_usados, l.contactos_mes as contactos_mes_limite
   from public.perfiles p
@@ -212,6 +245,7 @@ grant usage, select on all sequences in schema public to service_role;
 grant execute on function public.mi_cuenta() to authenticated;
 grant execute on function public.usar_contactos(int) to authenticated;
 grant execute on function public.es_admin() to authenticated;
+grant execute on function public.baja_newsletter(uuid) to anon, authenticated;
 
 -- ---------- Para hacerte admin a ti mismo (después de registrarte en la app) ----------
 -- update public.perfiles set rol = 'admin' where email = 'TU_CORREO_AQUI';
