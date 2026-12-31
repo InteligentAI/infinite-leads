@@ -10,22 +10,29 @@ OUT = os.environ.get("OUT_DIR", os.path.dirname(SRC))  # por defecto, la raíz d
 PER_PAGE = 9
 SITE = (sys.argv[1] if len(sys.argv) > 1 else "https://inteligentai.github.io/infinite-leads").rstrip("/")
 APP = os.environ.get("APP_URL", "https://inteligentai.github.io/infinite-leads/app/")
-MAIL = os.environ.get("CONTACT_EMAIL", "")
+try:
+    CFG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"), encoding="utf-8"))
+except Exception:
+    CFG = {}
+MAIL = os.environ.get("CONTACT_EMAIL", CFG.get("contact_email", ""))
 BRAND = "Infinite Leads"
 TODAY = datetime.date.today().isoformat()
 e = html.escape
 CONTACT = ("mailto:" + MAIL) if MAIL else APP
+WAIT = os.environ.get("WAITLIST_URL") or CFG.get("waitlist_url") or (("mailto:" + MAIL + "?subject=") if MAIL else "")
+WAIT = WAIT if not WAIT.endswith("?subject=") else WAIT + "Lista%20de%20espera%20-%20Llamadas%20con%20IA" + "&body=" + "Hola%2C%20quiero%20apuntarme%20a%20la%20lista%20de%20espera%20de%20las%20llamadas%20con%20IA%20de%20Infinite%20Leads.%0A%0ANombre%3A%0AEmpresa%3A%0ATel%C3%A9fono%3A%0ASector%3A"
+WAIT = WAIT or "#lista-espera"
 
 PLANS = [
  ("Gratis", "0 €", "Para probarla en tu zona", ["Hasta <b>50 contactos</b> al mes por ubicación", "Hasta 3 sectores por búsqueda", "Radio de hasta 2 km", "Ruta de un día", "Hasta 25 clientes guardados"], "Empezar gratis", "", ""),
  ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "Más de 130 sectores", "Radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados"], "Elegir Starter", "", ""),
  ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "Radio de hasta 20 km", "Rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos", "Copia de seguridad"], "Elegir Pro", "", "Recomendado"),
- ("Pro + IA", "79,90 €", "Tu asistente llama y te llena la agenda", ["<b>Todo lo del plan Pro</b>", "Asistente de <b>llamadas con IA</b>", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Elegir Pro + IA", "dark", "Llamadas con IA"),
- ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Llamadas con IA opcionales por usuario", "Soporte prioritario"], "Hablar con nosotros", "", ""),
+ ("Pro + IA", "79,90 €", "Tu asistente llama y te llena la agenda", ["<b>Todo lo del plan Pro</b>", "Asistente de <b>llamadas con IA</b>", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Apúntate a la lista de espera", "dark", "Próximamente"),
+ ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Llamadas con IA opcionales (próximamente)", "Soporte prioritario"], "Hablar con nosotros", "", ""),
 ]
 FAQ = [
  ("¿De dónde salen las empresas que encuentra Infinite Leads?", "De OpenStreetMap, el mapa abierto y colaborativo, y opcionalmente de Google, que suele traer más teléfonos, webs y horarios. Tú eliges la fuente en cada búsqueda."),
- ("¿Cómo funcionan las llamadas con IA?", "Eliges una plantilla (por ejemplo, «Concertar visita»), la voz y a quién llamar. El asistente se presenta en tu nombre, explica tu servicio, resuelve las dudas básicas y solo ofrece citas dentro de los horarios que tú marcas. Cada cita aceptada entra sola en tu Agenda con un resumen de la conversación."),
+ ("¿Cómo funcionan las llamadas con IA?", "Eliges una plantilla (por ejemplo, «Concertar visita»), la voz y a quién llamar. El asistente se presenta en tu nombre, explica tu servicio, resuelve las dudas básicas y solo ofrece citas dentro de los horarios que tú marcas. Cada cita aceptada entra sola en tu Agenda con un resumen de la conversación. Llegan muy pronto: apúntate a la lista de espera y serás de los primeros en probarlas."),
  ("¿Qué cuenta como un contacto?", "Cada empresa nueva que obtienes en una búsqueda por ubicación. Repetir la misma búsqueda o volver a abrir una empresa que ya tenías no gasta contactos."),
  ("¿Necesito instalar algo?", "No. Infinite Leads funciona en el navegador del móvil y del ordenador. Puedes añadirla a la pantalla de inicio para abrirla como una app más."),
  ("¿Sirve para cualquier sector?", "Sí. Está pensada para comerciales de telecomunicaciones, energía, seguros, distribución, servicios a empresas o inmobiliarias: cualquiera que visite negocios en persona."),
@@ -121,7 +128,7 @@ def landing(posts):
     T = "App para comerciales de calle con IA | Infinite Leads"
     D = "Encuentra empresas cerca de ti por sector, crea la ruta más rápida y deja que la IA llame y te consiga citas. Prueba gratis la app para comerciales."
     offers = [{"@type": "Offer", "name": n, "price": p.replace(" €", "").replace(".", "").replace(",", "."), "priceCurrency": "EUR",
-               "description": re.sub("<[^>]+>", "", "; ".join(f)), "url": SITE + "/#precios"} for n, p, _, f, *_ in PLANS]
+               "description": re.sub("<[^>]+>", "", "; ".join(f)), "url": SITE + "/#precios", **({"availability": "https://schema.org/PreOrder"} if n == "Pro + IA" else {})} for n, p, _, f, *_ in PLANS]
     org = {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": BRAND, "url": SITE + "/", "logo": SITE + "/img/logo.png"}
     if MAIL: org["email"] = MAIL
     ld = [org,
@@ -134,7 +141,7 @@ def landing(posts):
     ]
     plans = ""
     for n, p, f, feats, b, cls, badge in PLANS:
-        href = CONTACT if n == "Team" else APP
+        href = CONTACT if n == "Team" else WAIT if n == "Pro + IA" else APP
         bcls = "btn-lime" if cls == "dark" else ("btn-ink" if badge else "btn-line")
         per = "" if p == "0 €" else '<small> /mes + IVA</small>'
         bd = f'<span class="badge">{badge}</span>' if badge else ""
@@ -144,7 +151,7 @@ def landing(posts):
     rows = [("Contactos al mes por ubicación", "50", "500", "2.000", "2.000", "6.000"), ("Sectores", "3 por búsqueda", "+130", "+130", "+130", "+130"),
             ("Radio de búsqueda", "2 km", "10 km", "20 km", "20 km", "20 km"), ("Rutas", "1 día", "1 día", "Varios días", "Varios días", "Varios días"),
             ("Clientes (CRM)", "25", "Ilimitados", "Ilimitados", "Ilimitados", "Ilimitados"), ("Agenda y horarios", "—", "Sí", "Sí", "Sí", "Sí"),
-            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Llamadas con IA", "—", "—", "—", "300 min/mes", "Opcional"), ("Usuarios", "1", "1", "1", "1", "3")]
+            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
     table = ('<div class="compare" role="region" aria-label="Comparativa de planes" tabindex="0"><table><thead><tr><th scope="col">Qué incluye</th>'
              + "".join(f'<th scope="col">{x[0]}</th>' for x in PLANS) + "</tr></thead><tbody>"
              + "".join('<tr><th scope="row">' + r[0] + "</th>" + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>" for r in rows) + "</tbody></table></div>")
@@ -152,6 +159,8 @@ def landing(posts):
     cards = "".join(post_card(p, "") for p in posts[:3])
     wave = "".join(f'<i style="height:{h}px"></i>' for h in (8, 18, 26, 14, 22, 10, 20, 12))
     more = f'<p class="note">¿Necesitas más minutos de llamadas o más usuarios? <a href="{CONTACT}" style="color:#3B5A00;font-weight:700">Escríbenos</a> y te preparamos un plan a medida.</p>'
+    wait_btn = (f'<a class="btn btn-lime" href="{WAIT}">Apúntate a la lista de espera</a>' if WAIT != "#lista-espera"
+                else '<span class="btn btn-ghost" aria-disabled="true">Abrimos la lista muy pronto</span>')
     body = f'''{header("", "")}
 <main id="contenido">
 <section class="hero"><div class="wrap hero-g">
@@ -162,7 +171,7 @@ def landing(posts):
 <h1 class="h-xl">Encuentra clientes cerca de ti. <span class="hl">La IA te consigue las citas.</span></h1>
 <p class="lead">Infinite Leads detecta dónde estás, te enseña todas las empresas de los sectores que vendes, crea la ruta más rápida y llama por ti para llenar tu agenda. Sal a la calle sabiendo a quién vas a ver.</p>
 <div class="ctas"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-ghost" href="#llamadas-ia">Ver las llamadas con IA</a></div>
-<ul class="stats"><li><b>+130</b><span>sectores para buscar</span></li><li><b>250 m – 20 km</b><span>de radio a tu alrededor</span></li><li><b>24/7</b><span>tu asistente de llamadas</span></li></ul>
+<ul class="stats"><li><b>+130</b><span>sectores para buscar</span></li><li><b>250 m – 20 km</b><span>de radio a tu alrededor</span></li><li><b>0 €</b><span>para empezar hoy</span></li><!--x--><li hidden><b>24/7</b><span>tu asistente de llamadas</span></li></ul>
 </div>
 <div class="hero-v"><div class="glow" aria-hidden="true"></div>{phone("img/app-buscar.jpg", "Infinite Leads: buscar empresas por ubicación, radio y sector", 300, True)}
 <div class="float f1"><b>9 visitas en ruta</b>En coche · de 9:00 a 19:00</div>
@@ -195,10 +204,10 @@ def landing(posts):
 
 <section class="sec" id="llamadas-ia" style="background:radial-gradient(800px 400px at 80% 20%,rgba(124,245,208,.10),transparent),var(--bg2);border-top:1px solid #1C2D5A;border-bottom:1px solid #1C2D5A"><div class="wrap">
 <div class="feat rev" style="padding:0">
-<div><span class="tag-ai">{ico("spark", 16)} Llamadas con IA</span><h2>Tu asistente llama, convence y te agenda la visita.</h2>
+<div><span class="tag-ai">{ico("spark", 16)} Llamadas con IA · Próximamente</span><h2>Tu asistente llama, convence y te agenda la visita.</h2>
 <p>Elige una plantilla, la voz y a qué empresas llamar. El asistente se presenta en tu nombre, explica tu servicio con naturalidad, responde a las dudas habituales y solo ofrece citas dentro de tus horarios. Cada cita aceptada entra sola en tu Agenda.</p>
 <ul class="checks"><li>Voces naturales en español, en nombre de tu empresa</li><li>Plantillas listas: concertar visita, seguimiento, renovación</li><li>Resumen, resultado y próxima acción de cada llamada en el CRM</li><li>Nunca agenda fuera de tus horarios ni encima de otra cita</li></ul>
-<div class="ctas" style="margin-top:22px"><a class="btn btn-lime" href="#precios">Ver plan Pro + IA</a></div></div>
+<div class="ctas" style="margin-top:22px"><a class="btn btn-lime" href="{WAIT}">Apúntate a la lista de espera</a><a class="btn btn-ghost" href="#precios">Ver el plan Pro + IA</a></div><p class="note" style="margin-top:10px;color:var(--mu)">Llegan muy pronto. Los primeros de la lista las probarán antes que nadie.</p></div>
 <div class="feat-v"><div class="call" role="img" aria-label="Ejemplo de llamada del asistente de IA que termina con una cita agendada">
 <div class="call-h"><span class="ico">{ico("phone")}</span><div><b>Clínica dental del centro</b><small>Llamada del asistente · 1:42</small></div><div class="wave" aria-hidden="true">{wave}</div></div>
 <p class="bub ai">Hola, buenos días. Le llamo de parte de Edu Pons: estamos ayudando a clínicas de la zona a pagar menos en telefonía. ¿Le vendría bien una visita de 20 minutos esta semana?</p>
@@ -224,6 +233,8 @@ def landing(posts):
 {table}
 {more}
 </div></section>
+
+<section class="sec" id="lista-espera" style="padding-top:0"><div class="wrap"><div class="cta" style="background:var(--bg2);border:1px solid #1C2D5A;color:var(--tx)"><div style="flex:1 1 460px"><span class="tag-ai">{ico("spark", 16)} Próximamente</span><h2 style="color:var(--tx)">Sé de los primeros en tener las llamadas con IA.</h2><p style="color:var(--mu)">Apúntate a la lista de espera: te avisamos el primer día y los primeros de la lista las probarán antes que nadie.</p></div>{wait_btn}</div></div></section>
 
 <section class="sec" id="preguntas"><div class="wrap"><h2 class="h-l" style="text-align:center">Preguntas frecuentes</h2><div class="faq" style="margin-top:28px">{faq}</div></div></section>
 
@@ -270,14 +281,14 @@ def render_post(p, posts):
     md = markdown.Markdown(extensions=["tables", "sane_lists"])
     by = {x["slug"]: x for x in posts}
     body = re.sub(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]", lambda m: f'[{m.group(2) or by[m.group(1)]["short"]}]({m.group(1)}.html)', p["body"])
-    body = body.replace("{{APP}}", APP)
+    body = body.replace("{{APP}}", APP).replace("{{WAIT}}", WAIT)
     h = md.convert(body)
     toc = []
     def addid(m):
         t = re.sub("<[^>]+>", "", m.group(1)); sid = slugify(t); toc.append((sid, t))
         return f'<h2 id="{sid}">{m.group(1)}</h2>'
     h = re.sub(r"<h2>(.*?)</h2>", addid, h)
-    h = h.replace("<p>[CTA]</p>", f'<div class="boxcta"><p><b>Encuentra hoy las empresas de tu zona.</b> Infinite Leads te enseña los negocios de tu sector a tu alrededor, crea la ruta y su IA te consigue citas.</p><a class="btn btn-lime" href="{APP}">Probar gratis</a></div>')
+    h = h.replace("<p>[CTA]</p>", f'<div class="boxcta"><p><b>¿Cuántas puertas tocaste ayer sin saber si había alguien que decidiera?</b> Con Infinite Leads ves todas las empresas de tu sector a tu alrededor, con teléfono y horario, y te ordena la ruta en segundos.</p><a class="btn btn-lime" href="{APP}">Probar gratis</a></div>')
     h = re.sub(r'<p><img alt="([^"]*)" src="([^"]+)" /></p>', lambda m: f'<figure><img src="../{m.group(2)}" alt="{m.group(1)}" width="390" height="844" loading="lazy" decoding="async"><figcaption>{m.group(1)}</figcaption></figure>', h)
     tocb = '<nav class="toc" aria-label="Índice"><b>En este artículo</b><ol>' + "".join(f'<li><a href="#{a}">{e(b)}</a></li>' for a, b in toc) + "</ol></nav>"
     rel_posts = [by[s] for s in p["related"] if s in by][:3]
@@ -296,6 +307,7 @@ def render_post(p, posts):
 <div class="meta" style="margin-top:16px"><span>Por <b style="color:var(--tx)">Edu Pons</b></span><time datetime="{p["date"]}">{fdate(p["date"])}</time><span>{p["mins"]} min de lectura</span></div></header></div>
 <img class="cover" src="../img/blog/{p["slug"]}.jpg" alt="{e(p["alt"])}" width="1200" height="630" fetchpriority="high">
 <div class="art">{tocb}<div class="prose">{h}</div>
+<div class="boxcta endcta"><p><b>Mañana sales a la calle. Que sea con un plan.</b> Abre Infinite Leads, elige zona y sector, y en dos minutos tienes la lista de empresas y la ruta del día. Es gratis para empezar.</p><div class="ctas"><a class="btn btn-lime" href="{APP}">Empieza gratis ahora</a><a class="btn btn-ghost" href="{WAIT}">Lista de espera: llamadas con IA</a></div></div>
 <div class="author"><div class="av" aria-hidden="true">EP</div><div><b>Edu Pons</b><p>Comercial de telecomunicaciones y energía para empresas y creador de Infinite Leads. Escribe sobre lo que funciona en la venta a pie de calle.</p></div></div>
 </div></article>
 <section class="sec" aria-label="Artículos relacionados"><div class="wrap"><h2 class="h-l" style="font-size:32px">Sigue leyendo</h2><div class="posts" style="margin-top:24px">{"".join(post_card(x, "../") for x in rel_posts)}</div></div></section>

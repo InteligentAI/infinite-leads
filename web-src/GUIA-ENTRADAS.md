@@ -8,7 +8,7 @@ Esta guía la sigue la tarea programada que publica una entrada cada 3 días. Ma
 2. Lee 2 o 3 entradas de `web-src/posts/` para copiar el tono, la estructura y el formato.
 3. Escribe la entrada nueva en `web-src/posts/NN-slug-corto.md` (NN = siguiente número).
 4. Marca el tema como hecho en `TEMAS.md` (`- [x]` y añade la fecha y el slug).
-5. Desde la raíz del repositorio: `python3 web-src/build.py` y después `python3 web-src/covers.py` (crea la portada de la entrada nueva).
+5. Desde la raíz del repositorio: `python3 web-src/build.py`, después `python3 web-src/covers.py` (portada de la entrada nueva) y `python3 web-src/social_img.py` (imágenes para redes). Vuelve a ejecutar `build.py`.
 6. Comprueba: que `build.py` dice «portadas que faltan: ninguna», que existe `blog/<slug>.html` y que la entrada aparece la primera en `blog/index.html`.
 7. `git add -A && git commit -m "Blog: <título>" && git push`.
 
@@ -31,6 +31,35 @@ related: slug-1, slug-2, slug-3   (tres entradas existentes relacionadas)
 ---
 Texto en Markdown…
 ```
+
+## Enganche y llamadas a la acción (obligatorio en todas las publicaciones)
+
+- **Primera frase = gancho.** Abre con una escena de la calle que el comercial reconozca, una pregunta incómoda o una afirmación que rompa lo que todos creen. Ejemplos de estilo: «Son las 12:30, llevas seis puertas y ninguna firma.» · «¿Y si el problema no es el precio, sino a quién se lo estás diciendo?». Nunca empieces con «En este artículo…» ni con definiciones.
+- Usa **títulos con promesa concreta** (número, resultado o error que evitar).
+- Mete **micro‑ganchos** al empezar algunas secciones («Aquí es donde la mayoría falla.», «Este truco cambia el día entero.»).
+- **Llamadas a la acción:** el `[CTA]` a mitad del texto (lo pone la plantilla) + una frase final que invite a hacer algo hoy y enlace a la app con `[…]({{APP}})`. Si el tema toca llamadas, citas o ahorrar tiempo, añade también la lista de espera de las llamadas con IA: `[apúntate a la lista de espera]({{WAIT}})`. La plantilla añade además un recuadro final con los dos botones.
+- Las llamadas con IA **aún no están disponibles**: preséntalas siempre como «muy pronto» o «lista de espera», nunca como algo que ya se puede usar.
+
+## Textos para redes sociales
+
+Por cada entrada nueva crea también `web-src/social/<slug>.md` con este formato exacto:
+
+```
+## LinkedIn
+(1.ª línea: gancho fuerte, máx. 15 palabras)
+(3-6 párrafos muy cortos con la idea principal y 3 consejos prácticos, en primera persona como Edu Pons, comercial de calle)
+(Pregunta final para que comenten)
+👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/<slug>.html
+#ventas #comerciales #(3 hashtags más del tema)
+
+## Instagram
+(1.ª línea: gancho, máx. 10 palabras, con un emoji)
+(3-5 líneas cortas con los consejos en lista con emojis)
+(CTA: «Guárdalo para tu próxima ruta 📌» o similar y «Artículo completo: enlace en la bio»)
+(8-12 hashtags en español: #ventas #comercial #ventasB2B #emprendedores #autonomos …)
+```
+
+Las imágenes las crea `python3 web-src/social_img.py` (img/social/<slug>-ig.jpg para Instagram y <slug>-li.jpg para LinkedIn).
 
 ## Reglas de contenido
 

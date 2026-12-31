@@ -72,14 +72,14 @@ Las llamadas para pedir cita ocupan horas cada semana: buscar el teléfono, marc
 
 ## Las llamadas con IA en Infinite Leads
 
-En Infinite Leads el asistente de llamadas está integrado con todo lo demás:
+En Infinite Leads el asistente de llamadas llega muy pronto, integrado con todo lo demás:
 
 - Encuentras las empresas en el **buscador por ubicación y sector**.
 - Eliges a cuáles llamar y la **plantilla**.
 - El asistente llama y **solo ofrece citas en tus horarios disponibles**.
 - Las citas entran en tu **Agenda** y en tu **ruta**, y el resumen queda en la ficha del cliente.
 
-Está incluido en el plan **Pro + IA**. [Consulta los precios](../index.html#precios) o [prueba Infinite Leads gratis]({{APP}}).
+Llegará con el plan **Pro + IA**. **[Apúntate a la lista de espera]({{WAIT}})** y serás de los primeros en probarlo. Mientras tanto, [prueba gratis Infinite Leads]({{APP}}) para encontrar empresas y planificar tus rutas.
 
 ## En resumen
 
