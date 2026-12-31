@@ -41,7 +41,8 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v20</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v21</small></p>
+  <div id="ilAcct"></div>
 </header>
 <main id="v-buscar" class="view">
 
@@ -708,7 +709,10 @@ for (const [grp, arr] of Object.entries(G)) for (const [name, q] of arr)
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} if (window.ilOnSet) window.ilOnSet(k);}};
+window.ilStore = store;
+const gate = (f, c) => !window.ilGate || window.ilGate(f, c);
+const planLim = () => (window.ilPlan ? window.ilPlan() : null);
 
 let pos = null, posLabel = '', selected = new Set(store.get('il-sel') || []), results = [], activeFilter = null, map, layer;
 
@@ -859,8 +863,15 @@ async function ask(url, q){
 }
 
 $('search').addEventListener('click', async () => {
-  const r = Math.round(parseFloat($('rad').value) * 1000);
+  let r = Math.round(parseFloat($('rad').value) * 1000);
   const secs = SECT.filter(s => selected.has(s.id));
+  if (!gate('buscar')) return;
+  const lim = planLim();
+  if (lim) {
+    if (secs.length > lim.max_sectores) { status(`Tu plan ${lim.nombre} permite ${lim.max_sectores} sectores por búsqueda. Quita alguno o mejora tu plan.`, true); return gate('mejorar', `Busca en hasta 130 sectores a la vez con el plan Starter.`); }
+    if (r > lim.radio_km * 1000) { r = lim.radio_km * 1000; status(`Tu plan ${lim.nombre} busca hasta ${String(lim.radio_km).replace('.', ',')} km. Busco con ese radio.`); }
+    if (dataSrc() === 'google' && !lim.google) { status('La búsqueda con Google está en el plan Pro. Busco con OpenStreetMap.'); store.set('il-src', 'osm'); }
+  }
   $('search').disabled = true;
   if (dataSrc() === 'google') {
     try { results = await searchGoogle(secs, r); }
@@ -902,11 +913,12 @@ $('search').addEventListener('click', async () => {
   }
   finishSearch();
 });
-function finishSearch(){
+async function finishSearch(){
   const before = results.length;
   if ($('telOnly').checked) results = results.filter(x => x.tel);
   const hiddenN = before - results.length;
   results.forEach(x => x.k = x.gid ? 'g:' + x.gid : keyOf(x));
+  if (window.ilContactos) results = await window.ilContactos(results);
   results.sort((a,b) => a.km - b.km);
   activeFilter = null; picked.clear(); shown = PAGE; $('q').value = '';
   status(results.length ? (hiddenN ? `${hiddenN} empresas sin teléfono no se muestran.` : '') : (hiddenN ? `Hay ${hiddenN} empresas, pero ninguna con teléfono. Desmarca «solo con teléfono» o amplía el radio.` : 'No hay empresas en ese radio. Amplía el radio o añade sectores.'));
@@ -1264,6 +1276,9 @@ leads.forEach(l => { l.status ||= 'pendiente'; });
 // ---------- Añadir desde Buscar ----------
 $('pickSave').addEventListener('click', () => {
   const have = new Set(leads.map(l => l.k)); let added = 0;
+  const lim = planLim();
+  if (lim && lim.max_clientes != null && leads.length + results.filter(x => picked.has(x.k) && !have.has(x.k)).length > lim.max_clientes)
+    return gate('mejorar', `Tu plan ${lim.nombre} guarda hasta ${lim.max_clientes} clientes y ya tienes ${leads.length}. Con Starter son ilimitados.`);
   results.filter(x => picked.has(x.k) && !have.has(x.k)).forEach(x => {
     leads.push(normL({...x, status: 'pendiente', visit: null, savedAt: new Date().toLocaleString('es-ES')}));
     vSel.add(x.k); added++;
@@ -1279,6 +1294,7 @@ function route(){
   const hs = location.hash.slice(1);
   if (hs === 'horarios') setSub('hours');
   const v = VIEWS.includes(hs) ? hs : hs === 'horarios' ? 'agenda' : 'buscar';
+  if (v === 'agenda' && planLim() && !planLim().agenda) { gate('mejorar', 'La Agenda con tus horarios está en el plan Starter.'); history.replaceState(null, '', '#buscar'); return route(); }
   VIEWS.forEach(n => $('v-' + n).hidden = n !== v);
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
   $('pick').hidden = v !== 'buscar' || !picked.size;
@@ -1378,6 +1394,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tm]'
 
 // Un día / Varios días
 function setMode(m){
+  if (m === 'multi' && planLim() && !planLim().rutas_varios_dias) { gate('mejorar', 'Las rutas de varios días están en el plan Pro.'); m = 'day'; }
   document.querySelectorAll('.seg2 button').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === m));
   $('modeDay').hidden = m !== 'day'; $('modeMulti').hidden = m !== 'multi';
   store.set('il-pmode', m);
@@ -2401,5 +2418,7 @@ initApp();
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
 </script>
+<script src="config.js"></script>
+<script src="cuenta.js"></script>
 </body>
 </html>

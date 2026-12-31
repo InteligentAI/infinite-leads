@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · Infinite Leads</title>
+<style>
+:root{--bg:#0b1a33;--panel:#122647;--line:#23406e;--ink:#f2f6ff;--mute:#9db0d1;--acc:#c6ff3d;--acc-ink:#0b1a33;--warn:#ff6b6b;--ok:#7cf5d0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{margin:0;font-size:20px}h1 b{color:var(--acc)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.btn{min-height:42px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 14px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border:0;font-weight:800}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+input,select,textarea{min-height:42px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 12px;font-size:15px;font-family:inherit}
+textarea{padding:8px 12px;width:100%;min-height:70px}
+.card{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border-radius:14px;padding:12px 14px;border-top:3px solid var(--c,var(--acc))}
+.kpi b{display:block;font-size:28px;line-height:1.1}.kpi small{color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tools input[type=search]{flex:1 1 220px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px;white-space:nowrap}
+tr.u{cursor:pointer}tr.u:hover{background:#16305a}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.e-activo{color:var(--ok);border-color:var(--ok)}.e-pendiente{color:#ffc94d;border-color:#ffc94d}.e-bloqueado{color:var(--warn);border-color:var(--warn)}
+.p-gratis{color:var(--mute)}.p-starter{color:#5b8def;border-color:#5b8def}.p-pro{color:var(--acc);border-color:var(--acc)}.p-team{color:#ff9f43;border-color:#ff9f43}.p-pro_ia{color:#ff5c8a;border-color:#ff5c8a}
+.mute{color:var(--mute)}
+.bar{height:6px;background:#0e2040;border-radius:9px;overflow:hidden;margin-top:4px;min-width:80px}.bar i{display:block;height:100%;background:var(--acc)}
+.ov{position:fixed;inset:0;background:rgba(3,8,18,.75);z-index:20;display:flex;justify-content:flex-end}
+.ov[hidden]{display:none}
+.side{background:var(--panel);width:min(520px,100%);height:100%;overflow:auto;padding:18px}
+.side h2{margin:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side label{display:block;font-size:13px;color:var(--mute);margin-top:10px}
+.side label select,.side label input{width:100%;margin-top:3px}
+.ev{border-left:3px solid var(--line);padding:2px 0 10px 10px;margin-left:4px;font-size:14px}
+.ev small{color:var(--mute)}
+.msg{min-height:20px;margin-top:8px;font-size:14px}.msg.err{color:var(--warn)}.msg.ok{color:var(--ok)}
+#login{max-width:400px;margin:10vh auto}
+#login input{width:100%;margin-top:8px}
+.warn{background:#3a2a10;border:1px solid #ffc94d;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+@media(max-width:760px){.hide-m{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Infinite <b>Leads</b> · Admin</h1><div id="who" class="mute"></div></header>
+<main>
+  <div id="login" class="card" hidden>
+    <h2 style="margin-top:0">Zona de administración</h2>
+    <p class="mute">Entra con tu cuenta de administrador.</p>
+    <form id="lf"><input type="email" id="lm" placeholder="Correo" autocomplete="email" required><input type="password" id="lp" placeholder="Contraseña" autocomplete="current-password" required>
+    <button class="btn pri" style="width:100%;margin-top:10px">Entrar</button><div class="msg" id="lmsg"></div></form>
+  </div>
+  <div id="app" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs" id="tabs">
+      <button class="btn" data-t="usuarios" aria-pressed="true">Usuarios</button>
+      <button class="btn" data-t="actividad" aria-pressed="false">Actividad</button>
+      <button class="btn" data-t="planes" aria-pressed="false">Planes y precios</button>
+    </div>
+    <section id="t-usuarios" class="card">
+      <div class="tools">
+        <input type="search" id="q" placeholder="Buscar nombre, empresa, correo, teléfono…">
+        <select id="fPlan"><option value="">Todos los planes</option></select>
+        <select id="fEst"><option value="">Todos los estados</option><option value="pendiente">Pendientes</option><option value="activo">Activos</option><option value="bloqueado">Bloqueados</option></select>
+        <button class="btn" id="csv">Exportar CSV</button>
+      </div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Usuario</th><th>Plan</th><th>Estado</th><th class="hide-m">Uso del mes</th><th class="hide-m">Alta</th><th class="hide-m">Último acceso</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <section id="t-actividad" class="card" hidden><h2 style="margin-top:0">Últimos movimientos</h2><div id="feed"></div></section>
+    <section id="t-planes" class="card" hidden>
+      <h2 style="margin-top:0">Planes y precios</h2>
+      <p class="mute">Pega aquí el identificador del precio de cada plan en Stripe (empieza por <b>price_</b>). Sin él, ese plan no se puede contratar desde la app.</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Plan</th><th>Precio/mes</th><th>Contactos/mes</th><th>A la venta</th><th>Precio de Stripe</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
+      <div class="msg" id="pmsg"></div>
+    </section>
+  </div>
+</main>
+<div class="ov" id="ov" hidden><div class="side" id="side"></div></div>
+<script src="../app/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd = d => d ? new Date(d).toLocaleDateString('es-ES', {day: '2-digit', month: 'short', year: '2-digit'}) : '—';
+const fdt = d => d ? new Date(d).toLocaleString('es-ES', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) : '—';
+const eur = n => Number(n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+const CFG = window.IL_CFG || {};
+let sb, users = [], planes = [], tab = 'usuarios';
+
+if (!CFG.supabaseUrl || !CFG.supabaseKey) {
+  document.querySelector('main').innerHTML = '<div class="card"><h2 style="margin-top:0">Falta configurar</h2><p class="mute">Rellena <b>app/config.js</b> con los datos de Supabase para usar la zona admin (ver GUIA-PAGOS.md).</p></div>';
+} else {
+  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+  init();
+}
+async function init(){
+  const {data} = await sb.auth.getSession();
+  if (!data.session) { $('login').hidden = false; return; }
+  const {data: me} = await sb.from('perfiles').select('rol,email,nombre').eq('id', data.session.user.id).single();
+  if (me?.rol !== 'admin') { $('login').hidden = false; $('lmsg').textContent = 'Esta cuenta no es administradora.'; $('lmsg').className = 'msg err'; await sb.auth.signOut(); return; }
+  $('who').innerHTML = `${esc(me.nombre || me.email)} · <button class="btn sm" id="out">Salir</button>`;
+  $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('login').hidden = true; $('app').hidden = false;
+  await load();
+}
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault(); $('lmsg').textContent = 'Entrando…'; $('lmsg').className = 'msg';
+  const {error} = await sb.auth.signInWithPassword({email: $('lm').value.trim(), password: $('lp').value});
+  if (error) { $('lmsg').textContent = 'Correo o contraseña incorrectos'; $('lmsg').className = 'msg err'; return; }
+  init();
+});
+async function load(){
+  const [u, p] = await Promise.all([sb.from('admin_usuarios').select('*').order('creado', {ascending: false}), sb.from('planes').select('*').order('precio_mes')]);
+  if (u.error) { alertBox(u.error.message); return; }
+  users = u.data || []; planes = p.data || [];
+  if ($('fPlan').options.length < 2) $('fPlan').innerHTML += planes.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+  kpis(); rows();
+  if (tab === 'actividad') feed();
+  if (tab === 'planes') prows();
+}
+function alertBox(m){ document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="warn">${esc(m)}</div>`); }
+function kpis(){
+  const pagos = users.filter(u => u.stripe_subscription_id && ['active','trialing','past_due'].includes(u.suscripcion_estado));
+  const mrr = pagos.reduce((a, u) => a + Number(u.precio_mes || 0), 0);
+  const semana = users.filter(u => Date.now() - new Date(u.creado) < 7 * 864e5).length;
+  const porPlan = planes.map(p => `<div class="kpi" style="--c:var(--line)"><b>${users.filter(u => u.plan === p.id).length}</b><small>Plan ${esc(p.nombre)}</small></div>`).join('');
+  $('kpis').innerHTML = `<div class="kpi"><b>${users.length}</b><small>Usuarios en total</small></div>
+    <div class="kpi" style="--c:var(--ok)"><b>${pagos.length}</b><small>Pagando ahora</small></div>
+    <div class="kpi" style="--c:var(--acc)"><b>${eur(mrr)}</b><small>Ingresos al mes (sin IVA)</small></div>
+    <div class="kpi" style="--c:#5b8def"><b>${semana}</b><small>Altas últimos 7 días</small></div>
+    <div class="kpi" style="--c:#ffc94d"><b>${users.filter(u => u.estado === 'pendiente').length}</b><small>Pendientes de aprobar</small></div>
+    <div class="kpi" style="--c:var(--warn)"><b>${users.filter(u => u.suscripcion_estado === 'past_due').length}</b><small>Pagos fallidos</small></div>` + porPlan;
+}
+function filtered(){
+  const q = $('q').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), fp = $('fPlan').value, fe = $('fEst').value;
+  return users.filter(u => (!fp || u.plan === fp) && (!fe || u.estado === fe) &&
+    (!q || [u.nombre, u.empresa, u.email, u.telefono, u.sector].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)));
+}
+function rows(){
+  const list = filtered();
+  $('rows').innerHTML = list.map(u => { const pct = Math.min(100, Math.round(100 * u.contactos_mes_usados / Math.max(1, u.contactos_mes_limite)));
+    return `<tr class="u" data-id="${u.id}"><td><b>${esc(u.nombre || '—')}</b>${u.rol === 'admin' ? ' <span class="tag">admin</span>' : ''}<br><span class="mute">${esc(u.empresa || '')}${u.empresa ? ' · ' : ''}${esc(u.email)}</span></td>
+      <td><span class="tag p-${u.plan}">${esc(u.plan_nombre)}</span>${u.suscripcion_estado === 'past_due' ? '<br><span class="tag e-bloqueado">pago fallido</span>' : ''}${u.plan !== 'gratis' && !u.stripe_subscription_id ? '<br><span class="mute" style="font-size:12px">sin pago (manual)</span>' : ''}</td>
+      <td><span class="tag e-${u.estado}">${u.estado}</span></td>
+      <td class="hide-m">${u.contactos_mes_usados} / ${u.contactos_mes_limite}<div class="bar"><i style="width:${pct}%"></i></div></td>
+      <td class="hide-m">${fd(u.creado)}</td><td class="hide-m">${fdt(u.ultimo_acceso)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="mute">No hay usuarios con ese filtro.</td></tr>';
+}
+['q', 'fPlan', 'fEst'].forEach(id => $(id).addEventListener('input', rows));
+$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openUser(tr.dataset.id); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t;
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  ['usuarios', 'actividad', 'planes'].forEach(t => $('t-' + t).hidden = t !== tab);
+  if (tab === 'actividad') feed(); if (tab === 'planes') prows(); });
+
+async function openUser(id){
+  const u = users.find(x => x.id === id); if (!u) return;
+  const {data: ev} = await sb.from('eventos').select('*').eq('user_id', id).order('creado', {ascending: false}).limit(50);
+  $('side').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px"><div><h2>${esc(u.nombre || u.email)}</h2><div class="mute">${esc(u.empresa || '')}</div></div><button class="btn" id="x">✕</button></div>
+    <p>${esc(u.email)}${u.telefono ? ' · <a style="color:var(--acc)" href="tel:' + esc(u.telefono) + '">' + esc(u.telefono) + '</a>' : ''}${u.sector ? '<br>Vende: ' + esc(u.sector) : ''}</p>
+    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Contactos este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}
+    ${u.stripe_subscription_id ? `<br>Suscripción Stripe: ${esc(u.suscripcion_estado)} · renueva ${fd(u.plan_hasta)}` : ''}</p>
+    <div class="grid2">
+      <label>Plan<select id="sPlan">${planes.map(p => `<option value="${p.id}"${p.id === u.plan ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
+      <label>Estado<select id="sEst">${['activo', 'pendiente', 'bloqueado'].map(s => `<option${s === u.estado ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+    </div>
+    ${u.stripe_subscription_id ? '<div class="warn">Este usuario paga con Stripe. Si le cambias el plan aquí, Stripe le seguirá cobrando el plan que contrató. Para cambiarle el precio, hazlo en Stripe (o que lo haga él desde «Mi cuenta»).</div>' : ''}
+    <label>Notas internas<textarea id="sNotas">${esc(u.notas_admin || '')}</textarea></label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sAdm" style="min-height:0;width:20px;height:20px"${u.rol === 'admin' ? ' checked' : ''}> Es administrador</label>
+    <button class="btn pri" id="save" style="width:100%;margin-top:12px">Guardar cambios</button>
+    ${u.estado === 'pendiente' ? '<button class="btn" id="aprobar" style="width:100%;margin-top:8px">✓ Aprobar ahora</button>' : ''}
+    <div class="msg" id="smsg"></div>
+    <h3>Historial</h3>${(ev || []).map(x => `<div class="ev"><b>${evTxt(x)}</b><br><small>${fdt(x.creado)} · ${esc(x.origen || '')}${x.detalle ? ' · ' + esc(x.detalle) : ''}</small></div>`).join('') || '<p class="mute">Sin movimientos.</p>'}`;
+  $('ov').hidden = false;
+  $('x').onclick = () => $('ov').hidden = true;
+  const guardar = async (cambios) => {
+    $('smsg').textContent = 'Guardando…'; $('smsg').className = 'msg';
+    const {error} = await sb.from('perfiles').update(cambios).eq('id', id);
+    if (error) { $('smsg').textContent = error.message; $('smsg').className = 'msg err'; return; }
+    $('smsg').textContent = 'Guardado'; $('smsg').className = 'msg ok';
+    await load(); openUser(id);
+  };
+  $('save').onclick = () => guardar({plan: $('sPlan').value, estado: $('sEst').value, notas_admin: $('sNotas').value, rol: $('sAdm').checked ? 'admin' : 'usuario'});
+  if ($('aprobar')) $('aprobar').onclick = () => guardar({estado: 'activo'});
+}
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) $('ov').hidden = true; });
+const pn = id => planes.find(p => p.id === id)?.nombre || id || '—';
+function evTxt(x){
+  return ({alta: `Se registró (plan ${esc(pn(x.a))})`, plan: `Plan: ${esc(pn(x.de))} → ${esc(pn(x.a))}`, estado: `Estado: ${esc(x.de)} → ${esc(x.a)}`,
+    pago: '💶 Pago recibido', pago_fallido: '⚠️ Pago fallido', baja: `Baja de la suscripción (pasa a ${esc(pn(x.a))})`})[x.tipo] || esc(x.tipo);
+}
+async function feed(){
+  const {data} = await sb.from('eventos').select('*').order('creado', {ascending: false}).limit(100);
+  $('feed').innerHTML = (data || []).map(x => { const u = users.find(y => y.id === x.user_id);
+    return `<div class="ev"><b>${esc(u?.nombre || u?.email || 'Usuario')}</b> · ${evTxt(x)}<br><small>${fdt(x.creado)} · ${esc(x.origen || '')}${x.detalle ? ' · ' + esc(x.detalle) : ''}</small></div>`; }).join('') || '<p class="mute">Todavía no hay movimientos.</p>';
+}
+function prows(){
+  $('prows').innerHTML = planes.map(p => `<tr><td><b>${esc(p.nombre)}</b></td><td>${eur(p.precio_mes)}</td><td>${p.contactos_mes}</td>
+    <td><input type="checkbox" data-av="${p.id}" style="min-height:0;width:20px;height:20px"${p.a_la_venta ? ' checked' : ''}${p.id === 'gratis' ? ' disabled' : ''}></td>
+    <td>${p.id === 'gratis' ? '<span class="mute">—</span>' : `<input type="text" data-pr="${p.id}" value="${esc(p.stripe_price_id || '')}" placeholder="price_…" style="width:100%;min-width:180px">`}</td>
+    <td>${p.id === 'gratis' ? '' : `<button class="btn sm" data-sv="${p.id}">Guardar</button>`}</td></tr>`).join('');
+}
+$('prows').addEventListener('click', async e => { const b = e.target.closest('[data-sv]'); if (!b) return; const id = b.dataset.sv;
+  const price = document.querySelector(`[data-pr="${id}"]`).value.trim(), av = document.querySelector(`[data-av="${id}"]`).checked;
+  if (price && !/^price_/.test(price)) { $('pmsg').textContent = 'El identificador debe empezar por price_'; $('pmsg').className = 'msg err'; return; }
+  const {error} = await sb.from('planes').update({stripe_price_id: price || null, a_la_venta: av}).eq('id', id);
+  $('pmsg').textContent = error ? error.message : 'Guardado'; $('pmsg').className = 'msg ' + (error ? 'err' : 'ok'); if (!error) load(); });
+$('csv').addEventListener('click', () => {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Contactos mes','Alta','Último acceso']]
+    .concat(filtered().map(u => [u.nombre, u.empresa, u.email, u.telefono, u.sector, u.plan_nombre, u.estado, u.suscripcion_estado, u.plan_hasta?.slice(0, 10), u.contactos_mes_usados, u.creado?.slice(0, 10), u.ultimo_acceso?.slice(0, 16)]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + r.map(x => x.map(q).join(';')).join('\n')], {type: 'text/csv;charset=utf-8'}));
+  a.download = `usuarios-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+});
+</script>
+</body>
+</html>

@@ -115,7 +115,7 @@ def footer(rel, posts):
 <div><h2>Producto</h2><ul><li><a href="{rel}index.html#funciones">Funciones</a></li><li><a href="{rel}index.html#llamadas-ia">Llamadas con IA</a></li><li><a href="{rel}index.html#precios">Precios</a></li><li><a href="{rel}index.html#preguntas">Preguntas frecuentes</a></li><li><a href="{APP}">Abrir la app</a></li></ul></div>
 <div><h2>Blog</h2><ul>{lp}<li><a href="{rel}blog/index.html">Ver todos</a></li></ul></div>
 <div><h2>Contacto</h2><ul>{contact}<li><a href="{rel}blog/feed.xml">RSS del blog</a></li></ul></div>
-</div><div class="wrap copy">© 2026 {BRAND} · Tu equipo comercial inteligente</div></footer>
+</div><div class="wrap copy">© 2026 {BRAND} · Tu equipo comercial inteligente · <a href="{rel}legal/aviso-legal.html">Aviso legal</a> · <a href="{rel}legal/privacidad.html">Privacidad</a> · <a href="{rel}legal/condiciones.html">Condiciones</a> · <a href="{rel}legal/cookies.html">Cookies</a></div></footer>
 </body>
 </html>
 '''
@@ -380,6 +380,16 @@ def feeds(posts):
     rss += "</channel></rss>\n"
     return sm, rss, f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n"
 
+def legal_pages():
+    import legal
+    os.makedirs(os.path.join(OUT, "legal"), exist_ok=True)
+    for slug, (titulo, cuerpo) in legal.paginas(CFG, TODAY).items():
+        out = head(f"{titulo} | {BRAND}", f"{titulo} de {BRAND}, la app para comerciales de calle.", f"legal/{slug}.html", "img/og-home.jpg", "website", (), "../") + header("../", "")
+        out += f'''<main id="contenido"><article><div class="art"><nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › {e(titulo)}</nav>
+<h1>{e(titulo)}</h1><div class="prose">{cuerpo}<p style="color:var(--mu);font-size:14px">Última actualización: {fdate(TODAY)}</p></div></div></article></main>
+'''
+        open(os.path.join(OUT, "legal", slug + ".html"), "w", encoding="utf-8").write(out + footer("../", load_posts()))
+
 def main():
     posts = load_posts()
     for d in ("blog", "img/blog", "fonts"):
@@ -397,6 +407,7 @@ def main():
         open(os.path.join(OUT, "blog", page_name(n)), "w", encoding="utf-8").write(blog_index(posts, n, pages))
     for p in posts:
         open(os.path.join(OUT, "blog", p["slug"] + ".html"), "w", encoding="utf-8").write(render_post(p, posts))
+    legal_pages()
     sm, rss, robots = feeds(posts)
     open(os.path.join(OUT, "sitemap.xml"), "w").write(sm)
     open(os.path.join(OUT, "blog", "feed.xml"), "w").write(rss)
