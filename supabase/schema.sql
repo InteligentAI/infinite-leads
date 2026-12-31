@@ -20,6 +20,7 @@ create table if not exists public.planes (
   llamadas_ia_min int not null default 0,
   usuarios      int  not null default 1,
   a_la_venta    boolean not null default true,
+  completar_mes int  not null default 0,  -- clientes al mes a los que la app completa datos (teléfono, email, web…)
   stripe_price_id text                     -- se rellena al crear el precio en Stripe
 );
 
@@ -33,6 +34,8 @@ on conflict (id) do update set nombre=excluded.nombre, precio_mes=excluded.preci
   max_sectores=excluded.max_sectores, radio_km=excluded.radio_km, max_clientes=excluded.max_clientes, rutas_varios_dias=excluded.rutas_varios_dias,
   agenda=excluded.agenda, google=excluded.google, horarios=excluded.horarios, llamadas_ia_min=excluded.llamadas_ia_min, usuarios=excluded.usuarios;
 -- (a_la_venta y stripe_price_id no se pisan al volver a ejecutar)
+alter table public.planes add column if not exists completar_mes int not null default 0;
+update public.planes set completar_mes = case id when 'starter' then 100 when 'pro' then 500 when 'pro_ia' then 500 when 'team' then 1500 else 0 end where completar_mes = 0;
 
 -- ---------- Perfiles de usuario ----------
 create table if not exists public.perfiles (
@@ -73,8 +76,10 @@ create table if not exists public.uso (
   mes       text not null,     -- AAAA-MM
   contactos int  not null default 0,
   busquedas int  not null default 0,
+  completados int not null default 0,  -- clientes completados con «Completar datos»
   primary key (user_id, mes)
 );
+alter table public.uso add column if not exists completados int not null default 0;
 
 -- ---------- Datos de la app en la nube (clientes, agenda, rutas…) ----------
 create table if not exists public.datos (
@@ -136,7 +141,7 @@ begin
   select * into l from public.planes where id = p.plan;
   select * into u from public.uso where user_id = p.id and mes = m;
   return json_build_object('perfil', row_to_json(p), 'plan', row_to_json(l),
-    'uso', json_build_object('mes', m, 'contactos', coalesce(u.contactos,0), 'busquedas', coalesce(u.busquedas,0)));
+    'uso', json_build_object('mes', m, 'contactos', coalesce(u.contactos,0), 'busquedas', coalesce(u.busquedas,0), 'completados', coalesce(u.completados,0)));
 end $$;
 
 -- Apuntar contactos nuevos de una búsqueda. Devuelve cuántos se permiten (puede ser menos de los pedidos).

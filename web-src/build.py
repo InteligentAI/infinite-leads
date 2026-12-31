@@ -24,13 +24,14 @@ WAIT = WAIT if not WAIT.endswith("?subject=") else WAIT + "Lista%20de%20espera%2
 WAIT = WAIT or "#lista-espera"
 
 PLANS = [
- ("Gratis", "0 €", "Para probarla en tu zona", ["Hasta <b>50 contactos</b> al mes por ubicación", "Hasta 3 sectores por búsqueda", "Radio de hasta 2 km", "Ruta de un día", "Hasta 25 clientes guardados"], "Empezar gratis", "", ""),
- ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "Más de 130 sectores", "Radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados"], "Elegir Starter", "", ""),
- ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "Radio de hasta 20 km", "Rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos", "Copia de seguridad"], "Elegir Pro", "", "Recomendado"),
+ ("Gratis", "0 €", "Para probarla en tu zona", ["Hasta <b>50 contactos</b> al mes por ubicación", "Hasta 3 sectores por búsqueda", "Radio de hasta 2 km", "Ruta de un día", "Hasta 25 clientes guardados", "Importa tus clientes (Excel, Gmail, móvil o plantilla)"], "Empezar gratis", "", ""),
+ ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "Más de 130 sectores", "Radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados", "Importa tus clientes y <b>completa solos</b> sus datos: 100 al mes"], "Elegir Starter", "", ""),
+ ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "Radio de hasta 20 km", "Rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos", "<b>Completa solos</b> teléfono, email y web: 500 clientes al mes", "Copia de seguridad"], "Elegir Pro", "", "Recomendado"),
  ("Pro + IA", "79,90 €", "Tu asistente llama y te llena la agenda", ["<b>Todo lo del plan Pro</b>", "Asistente de <b>llamadas con IA</b>", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Apúntate a la lista de espera", "dark", "Próximamente"),
- ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Llamadas con IA opcionales (próximamente)", "Soporte prioritario"], "Hablar con nosotros", "", ""),
+ ("Team", "99 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos", "Hasta <b>6.000 contactos</b> al mes", "Todo lo del plan Pro", "Completa datos de 1.500 clientes al mes", "Llamadas con IA opcionales (próximamente)", "Soporte prioritario"], "Hablar con nosotros", "", ""),
 ]
 FAQ = [
+ ("¿Puedo subir mis propios clientes?", "Sí, en todos los planes. Súbelos desde un Excel, desde Google Contactos (Gmail), desde los contactos del móvil o rellenando nuestra plantilla. En los planes de pago, la app completa sola los datos que falten de cada cliente: dirección, teléfono, web y email, buscándolos en mapas y en la propia web de la empresa."),
  ("¿De dónde salen las empresas que encuentra Infinite Leads?", "De OpenStreetMap, el mapa abierto y colaborativo, y opcionalmente de Google, que suele traer más teléfonos, webs y horarios. Tú eliges la fuente en cada búsqueda."),
  ("¿Cómo funcionan las llamadas con IA?", "Eliges una plantilla (por ejemplo, «Concertar visita»), la voz y a quién llamar. El asistente se presenta en tu nombre, explica tu servicio, resuelve las dudas básicas y solo ofrece citas dentro de los horarios que tú marcas. Cada cita aceptada entra sola en tu Agenda con un resumen de la conversación. Llegan muy pronto: apúntate a la lista de espera y serás de los primeros en probarlas."),
  ("¿Qué cuenta como un contacto?", "Cada empresa nueva que obtienes en una búsqueda por ubicación. Repetir la misma búsqueda o volver a abrir una empresa que ya tenías no gasta contactos."),
@@ -151,7 +152,7 @@ def landing(posts):
     rows = [("Contactos al mes por ubicación", "50", "500", "2.000", "2.000", "6.000"), ("Sectores", "3 por búsqueda", "+130", "+130", "+130", "+130"),
             ("Radio de búsqueda", "2 km", "10 km", "20 km", "20 km", "20 km"), ("Rutas", "1 día", "1 día", "Varios días", "Varios días", "Varios días"),
             ("Clientes (CRM)", "25", "Ilimitados", "Ilimitados", "Ilimitados", "Ilimitados"), ("Agenda y horarios", "—", "Sí", "Sí", "Sí", "Sí"),
-            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
+            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Importar tus clientes (Excel, Gmail, móvil, plantilla)", "Sí", "Sí", "Sí", "Sí", "Sí"), ("Completar datos que faltan (dirección, teléfono, email, web)", "—", "100/mes", "500/mes", "500/mes", "1.500/mes"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
     table = ('<div class="compare" role="region" aria-label="Comparativa de planes" tabindex="0"><table><thead><tr><th scope="col">Qué incluye</th>'
              + "".join(f'<th scope="col">{x[0]}</th>' for x in PLANS) + "</tr></thead><tbody>"
              + "".join('<tr><th scope="row">' + r[0] + "</th>" + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>" for r in rows) + "</tbody></table></div>")

@@ -121,10 +121,11 @@
       ${nota ? `<div class="ilUp">${nota}</div>` : ''}
       <div class="ilPlan cur"><b>Plan ${esc(l.nombre)}</b><span class="pr">${l.precio_mes ? eur(l.precio_mes) + '/mes + IVA' : 'Gratis'}</span>
         <small>Contactos este mes: ${u.contactos} de ${l.contactos_mes}</small><div class="ilBar"><i style="width:${pct}%"></i></div>
+        ${l.completar_mes ? `<small>Clientes completados este mes: ${u.completados || 0} de ${l.completar_mes}</small>` : ''}
         ${p.plan_hasta ? `<small>${p.suscripcion_estado === 'past_due' ? '⚠️ Pago pendiente. Revisa tu tarjeta.' : 'Próxima renovación: ' + new Date(p.plan_hasta).toLocaleDateString('es-ES')}</small>` : ''}</div>
       <h3 style="margin:16px 0 0;font-size:16px">${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
       <div class="ilPlans">${venta.map(x => `<div class="ilPlan${x.id === l.id ? ' cur' : ''}"><b>${esc(x.nombre)}</b><span class="pr">${eur(x.precio_mes)}/mes + IVA</span>
-        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.usuarios > 1 ? ' · ' + x.usuarios + ' usuarios' : ''}</small>
+        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${x.usuarios > 1 ? ' · ' + x.usuarios + ' usuarios' : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
         <div class="ilPlan"><b>Pro + IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
       ${p.stripe_customer_id ? '<button class="btn" type="button" data-il="portal">Facturas, tarjeta o darme de baja</button>' : ''}
@@ -189,8 +190,27 @@
       return true;
     }
     if (f === 'mejorar') { showCuenta('🚀 ' + esc(texto || 'Esta función está en un plan superior.')); return false; }
+    if (f === 'completar') {
+      if (acct.perfil.estado === 'bloqueado') { showBloqueo(); return false; }
+      if (acct.perfil.estado === 'pendiente') { showPendiente(); return false; }
+      if (!(acct.plan.completar_mes > 0)) { showCuenta('✨ <b>Completar datos automáticamente</b> (dirección, teléfono, email y web) está en los planes de pago. Elige uno y la app rellenará sola lo que falte de tus clientes.'); return false; }
+      if ((acct.uso.completados || 0) >= acct.plan.completar_mes) { showCuenta(`✨ Has usado los ${acct.plan.completar_mes} clientes de «Completar datos» de este mes. Se renuevan el día 1, o puedes pasarte a un plan superior.`); return false; }
+      return true;
+    }
     return true;
   };
+  // Completar datos de clientes (dirección, teléfono, email, web) en el servidor
+  window.ilCompletar = async items => {
+    const {data, error} = await sb.functions.invoke('completar', {body: {items}});
+    if (error) {
+      let m = error.message; try { const j = await error.context.json(); m = j.error || m; if (j.motivo === 'plan') window.ilGate('completar'); } catch (e) {}
+      throw new Error(m);
+    }
+    if (data?.usados != null) { acct.uso.completados = data.usados; }
+    if (data && data.ok === false && data.motivo === 'cupo') window.ilGate('completar');
+    return data;
+  };
+  window.ilCupoCompletar = () => acct ? {usados: acct.uso.completados || 0, limite: acct.plan.completar_mes || 0} : null;
   window.ilContactos = async res => {
     const seen = new Set(JSON.parse(localStorage.getItem('il-seen') || '[]'));
     const nuevos = res.filter(x => !seen.has(x.k));

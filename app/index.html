@@ -41,7 +41,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v21</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v22</small></p>
   <div id="ilAcct"></div>
 </header>
 <main id="v-buscar" class="view">
@@ -163,7 +163,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 #pick .btn{flex:0 0 auto}
 body.picking .go{display:none}
 body.picking{padding-bottom:90px}
-#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);font-weight:800;padding:10px 18px;border-radius:999px;z-index:1100;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--acc);color:var(--acc-ink);font-weight:800;padding:10px 18px;border-radius:16px;z-index:2100;width:max-content;max-width:min(92vw,520px);text-align:center;line-height:1.35;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 </style>
 <section class="card" id="results" hidden aria-labelledby="t3">
@@ -513,12 +513,13 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
     <button type="button" class="btn" id="kImp">⬆ Importar</button>
     <button type="button" class="btn" id="kSelBtn">☑ Varios</button>
   </div>
+  <button type="button" class="btn wide" id="kFill" style="margin-top:8px">✨ Completar datos que faltan (teléfono, email, web, dirección)</button>
   <div class="tools" style="margin-top:8px">
     <input type="search" id="kQ" placeholder="Buscar cliente, contacto, calle…" autocomplete="off">
   </div>
   <div id="kFollow"></div>
   <ul id="kList"></ul>
-  <p class="ad" id="kEmpty">Aquí estarán tus clientes: los que añadas desde Buscar y los tuyos propios (botón «Importar mis clientes»: desde Gmail, Excel o escribiendo la lista).</p>
+  <p class="ad" id="kEmpty">Aquí estarán tus clientes: los que añadas desde Buscar y los tuyos propios (botón «Importar»: desde Gmail, Excel, el móvil, nuestra plantilla o escribiendo la lista).</p>
 </section>
 <section class="card" aria-labelledby="tkb">
   <h2 id="tkb">Copia de seguridad</h2>
@@ -540,6 +541,7 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
   <select id="kBulkMv" aria-label="Mover a"><option value="">Mover a…</option></select>
   <button type="button" class="btn" id="kBulkVis">📍 A visitas</button>
   <button type="button" class="btn" id="kBulkAll">Marcar todos</button>
+  <button type="button" class="btn" id="kBulkFill">✨ Completar</button>
   <button type="button" class="btn" id="kBulkCsv">Exportar</button>
   <button type="button" class="btn" id="kBulkDel">Borrar</button>
   <button type="button" class="btn pri" id="kBulkX">Hecho</button>
@@ -550,7 +552,7 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
       <button type="button" class="x" data-ia="close" aria-label="Cerrar">×</button></div>
     <div class="blk"><div class="seg" role="radiogroup" aria-label="Cómo importar">
       <button type="button" role="radio" data-ia="tab" data-t="txt" aria-checked="true">✍️ Escribir o pegar lista</button>
-      <button type="button" role="radio" data-ia="tab" data-t="file" aria-checked="false">📁 Gmail, Excel o móvil</button>
+      <button type="button" role="radio" data-ia="tab" data-t="file" aria-checked="false">📁 Archivo: plantilla, Excel, Gmail o móvil</button>
     </div></div>
     <div id="impTxtBox" class="blk">
       <div class="howto">Una empresa por línea. Separa los datos con <b>;</b> en este orden:<br><b>Nombre ; Dirección ; Teléfono ; Email ; Persona de contacto</b><br>También puedes copiar las filas directamente de un Excel y pegarlas aquí.</div>
@@ -558,9 +560,11 @@ details.data summary{min-height:48px;display:flex;align-items:center;font-weight
       <button type="button" class="btn pri wide" data-ia="read" style="margin-top:8px">Leer la lista</button>
     </div>
     <div id="impFileBox" class="blk" hidden>
+      <div class="howto"><b>Con nuestra plantilla (lo más fácil)</b><ol><li>Descárgala y ábrela con Excel o Google Sheets.</li><li>Rellena una fila por cliente. Si no tienes algún dato, déjalo en blanco.</li><li>Guárdala (como Excel o CSV) y súbela aquí.</li></ol>
+        <button type="button" class="btn wide" data-ia="tpl">⬇️ Descargar plantilla</button></div>
       <div class="howto"><b>Desde Gmail (Google Contactos)</b><ol><li>Entra en <b>contacts.google.com</b> desde el ordenador.</li><li>Si quieres solo unos pocos, márcalos (o elige una etiqueta).</li><li>Pulsa <b>Exportar</b> → <b>CSV de Google</b> → Exportar.</li><li>Sube aquí el archivo descargado.</li></ol></div>
-      <div class="howto"><b>Desde Excel:</b> Archivo → Guardar como → <b>CSV</b>. La primera fila con los títulos (Nombre, Dirección, Teléfono, Email…).<br><b>Desde los contactos del móvil:</b> comparte o exporta los contactos como <b>vCard (.vcf)</b>.</div>
-      <label class="btn pri wide" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Elegir archivo (.csv, .vcf)<input type="file" id="impFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard" hidden></label>
+      <div class="howto"><b>Desde tu Excel:</b> sube el archivo tal cual (.xlsx o .csv). La primera fila debe tener los títulos (Empresa, Dirección, Teléfono, Email…).<br><b>Desde los contactos del móvil:</b> comparte o exporta los contactos como <b>vCard (.vcf)</b>.</div>
+      <label class="btn pri wide" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Elegir archivo (.xlsx, .csv, .vcf)<input type="file" id="impFile" accept=".csv,.vcf,.txt,.xlsx,.xls,text/csv,text/vcard,text/x-vcard,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label>
     </div>
     <div id="impPrev"></div>
   </div>
@@ -1972,14 +1976,16 @@ let kSelMode = false; const kSel = new Set();
 const fmtD = d => parseYmd(d).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'});
 function kFiltered(){
   const q = norm($('kQ').value);
-  return leads.map((l, i) => [l, i]).filter(([l]) => (!kStage || l.stage === kStage) &&
+  return leads.map((l, i) => [l, i]).filter(([l]) => (!kStage || (kStage === '__imp' ? l.src === 'importado' : l.stage === kStage)) &&
     (!q || norm([l.name, l.addr, l.contact?.name, l.tel, l.mail, (l.sec || []).join(' ')].join(' ')).includes(q)));
 }
 function renderClients(){
   const today = ymd(new Date());
   $('kN').textContent = leads.length; $('kEmpty').hidden = !!leads.length;
   const counts = {}; leads.forEach(l => counts[l.stage] = (counts[l.stage] || 0) + 1);
+  const nImp = leads.filter(l => l.src === 'importado').length;
   $('kStages').innerHTML = `<button type="button" class="fstep" data-st="" aria-pressed="${!kStage}"><b>Todos</b><div class="n2">${leads.length}</div><small>Tu cartera</small></button>` +
+    `<button type="button" class="fstep" data-st="__imp" aria-pressed="${kStage === '__imp'}" style="--c:#38bdf8"><b>📥 Importados</b><div class="n2">${nImp}</div><small>De tu propia base de datos</small></button>` +
     STG.map(s => `<button type="button" class="fstep" data-st="${esc(s.n)}" aria-pressed="${kStage === s.n}" style="--c:${s.c}"><b>${s.ic} ${esc(s.n)}</b><div class="n2">${counts[s.n] || 0}</div><small>${esc(s.d)}</small></button>`).join('');
   const due = leads.map((l, i) => [l, i]).filter(([l]) => l.next?.date && l.next.date <= today && !['Ganado','No interesado'].includes(l.stage));
   $('kFollow').innerHTML = due.length ? `<div class="follow"><h3>Seguimientos para hoy o atrasados (${due.length})</h3>${due.map(([l, i]) =>
@@ -2001,7 +2007,7 @@ function renderClients(){
         ${l.stage !== 'No interesado' && l.stage !== 'Ganado' ? `<button type="button" data-vis="${i}">${inVis ? '✓ En visitas' : '📍 A visitas'}</button>` : ''}
         <select data-mvsel="${i}" aria-label="Mover a otra etapa"><option value="">Mover a…</option>${STAGES.filter(n => n !== l.stage).map(n => `<option>${esc(n)}</option>`).join('')}</select></div>`}
     </li>`;
-  }).join('') || (leads.length ? '<li class="ad">Ningún cliente en esta etapa.</li>' : '');
+  }).join('') || (leads.length ? `<li class="ad">${kStage === '__imp' ? 'Todavía no has importado clientes. Pulsa «Importar» para traerlos desde tu Excel, Gmail, el móvil o nuestra plantilla.' : 'Ningún cliente en esta etapa.'}</li>` : '');
   renderBulk();
 }
 function renderBulk(){
@@ -2243,7 +2249,7 @@ function exportCsv(list, name){
 $('kCsv').addEventListener('click', () => exportCsv(leads, 'clientes'));
 
 // ---------- Importar mis clientes ----------
-let impRows = [];
+let impRows = [], impFill = null;
 function splitRows(text){
   const first = text.split(/\r?\n/).find(x => x.trim()) || '';
   const d = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
@@ -2269,7 +2275,10 @@ const HDR = {
   addr: /address.*formatted|^address 1 - street|direcci[oó]n|^address$|domicilio|calle|business street/i,
   city: /city|ciudad|poblaci[oó]n|localidad|municipio/i,
   cp: /postal|c[oó]digo postal|^c\.?p\.?$/i,
-  contact: /contacto|persona|org.*title|cargo/i,
+  contact: /persona de contacto|^contacto$|^persona|nombre del contacto/i,
+  role: /cargo|puesto|org.*title|job title/i,
+  cphone: /m[oó]vil (del )?contacto|tel[eé]fono (del )?contacto/i,
+  web: /^web|sitio web|p[aá]gina web|website|^url/i,
   sec: /sector|actividad|categor/i,
   notes: /^notes$|^notas|observ/i};
 function rowsToItems(rows){
@@ -2279,13 +2288,15 @@ function rowsToItems(rows){
   const items = [];
   if (hits >= 2) {
     const col = {}; Object.entries(HDR).forEach(([k, r]) => { const c = h.map((x, i) => [x, i]).filter(([x]) => r.test(x) && !/label|type|tipo|etiqueta/.test(x)); col[k] = c.map(([, i]) => i); });
+    col.tel = col.tel.filter(i => !col.cphone.includes(i)); col.contact = col.contact.filter(i => !col.cphone.includes(i));
     const get = (r, k) => (col[k] || []).map(i => r[i] || '').find(Boolean) || '';
     rows.slice(1).forEach(r => {
       let person = get(r, 'name'); const last = get(r, 'last'), org = get(r, 'org'); if (last && !norm(person).includes(norm(last))) person = (person + ' ' + last).trim();
       let addr = get(r, 'addr'); const city = get(r, 'city'), cp = get(r, 'cp');
       if (addr && city && !norm(addr).includes(norm(city))) addr += ', ' + city; if (!addr && (city || cp)) addr = [cp, city].filter(Boolean).join(' ');
       items.push({name: org || person, contact: org && person && person !== org ? person : get(r, 'contact'), addr: addr.replace(/\s*\n\s*/g, ', '),
-        tel: get(r, 'tel').split(/:::/)[0].trim(), mail: get(r, 'mail').split(/:::/)[0].trim(), sec: get(r, 'sec'), notes: get(r, 'notes')});
+        tel: get(r, 'tel').split(/:::/)[0].trim(), mail: get(r, 'mail').split(/:::/)[0].trim(), sec: get(r, 'sec'), notes: get(r, 'notes'),
+        web: get(r, 'web').split(/:::/)[0].trim(), role: get(r, 'role'), cphone: get(r, 'cphone')});
     });
   } else rows.forEach(r => {
     const it = {name: '', addr: '', tel: '', mail: '', contact: '', sec: '', notes: ''}, txt = [];
@@ -2293,7 +2304,7 @@ function rowsToItems(rows){
     [it.name, it.addr, it.contact] = [txt[0] || '', txt[1] || '', txt[2] || ''];
     items.push(it);
   });
-  return items.filter(it => it.name || it.tel || it.mail).map(it => ({...it, name: it.name || it.contact || it.mail || it.tel}));
+  return items.filter(it => (it.name || it.tel || it.mail) && !/^ejemplo/i.test(it.notes || '')).map(it => ({...it, name: it.name || it.contact || it.mail || it.tel}));
 }
 function parseVcf(text){
   const un = text.replace(/\r?\n[ \t]/g, ''), out = [];
@@ -2305,7 +2316,7 @@ function parseVcf(text){
       if (k === 'FN') fn = v; else if (k === 'N' && !fn) fn = v.split(';').slice(0, 2).reverse().filter(Boolean).join(' ');
       else if (k === 'ORG') org = v.split(';')[0]; else if (k === 'TEL' && !it.tel) it.tel = v; else if (k === 'EMAIL' && !it.mail) it.mail = v;
       else if (k === 'ADR' && !it.addr) { const p = v.split(';'); it.addr = [p[2], [p[5], p[3]].filter(Boolean).join(' '), p[4]].filter(Boolean).join(', '); }
-      else if (k === 'NOTE') it.notes = v;
+      else if (k === 'NOTE') it.notes = v; else if (k === 'URL' && !it.web) it.web = v; else if (k === 'TITLE') it.role = v;
     });
     it.name = org || fn; it.contact = org && fn !== org ? fn : '';
     if (it.name || it.tel || it.mail) out.push({...it, name: it.name || it.mail || it.tel});
@@ -2317,6 +2328,7 @@ function isDup(it){ const tk = telKey(it.tel); return leads.some(l => (tk.length
 function openImp(){ $('imp').hidden = false; document.body.style.overflow = 'hidden'; }
 function closeImp(){ $('imp').hidden = true; document.body.style.overflow = ''; }
 function showImp(items){
+  impFill = null;
   impRows = items.map(it => ({...it, dup: isDup(it), on: !isDup(it)}));
   if (!impRows.length) { $('impPrev').innerHTML = '<p class="ad">No he encontrado ningún cliente. Revisa el formato: una empresa por línea, con los datos separados por «;».</p>'; return; }
   renderImp();
@@ -2324,14 +2336,17 @@ function showImp(items){
 }
 function renderImp(){
   const n = impRows.filter(r => r.on).length, d = impRows.filter(r => r.dup).length, noAddr = impRows.filter(r => r.on && !r.addr).length;
+  const falt = impRows.filter(r => r.on && faltan(r)).length, cupo = window.ilCupoCompletar ? window.ilCupoCompletar() : null;
+  if (impFill == null) impFill = !!(cupo && cupo.limite > cupo.usados);
   $('impPrev').innerHTML = `<div class="blk"><h3>He encontrado ${impRows.length} cliente${impRows.length === 1 ? '' : 's'}${d ? ` · ${d} ya los tenías (desmarcados)` : ''}</h3>
     <ul>${impRows.map((r, i) => `<li class="${r.on ? '' : 'off'}" data-ir="${i}"><span class="ck">${r.on ? '✓' : ''}</span><div><div class="nm">${esc(r.name)}${r.dup ? ' <span class="src">ya existe</span>' : ''}</div>
-      <div class="ad">${[r.contact, r.tel, r.mail].filter(Boolean).map(esc).join(' · ') || '—'}</div><div class="ad">${r.addr ? esc(r.addr) : '⚠️ Sin dirección (no entrará en rutas hasta que la pongas)'}</div></div></li>`).join('')}</ul></div>
+      <div class="ad">${[r.contact, r.tel, r.mail, r.web].filter(Boolean).map(esc).join(' · ') || '—'}</div><div class="ad">${r.addr ? esc(r.addr) : '⚠️ Sin dirección (no entrará en rutas hasta que la pongas)'}</div></div></li>`).join('')}</ul></div>
   <div class="blk f2">
     <label>¿En qué etapa los pongo?<select id="impStage">${STG.map(s => `<option value="${esc(s.n)}">${s.ic} ${esc(s.n)}</option>`).join('')}</select></label>
     <label>Sector o grupo (opcional)<input type="text" id="impSec" placeholder="Ej.: Mis clientes, Restaurantes…"></label>
   </div>
   <label class="sw" style="margin-top:10px"><input type="checkbox" id="impVis" checked> Añadirlos a Visitas para poder incluirlos en tus rutas</label>
+  ${falt ? `<label class="sw" style="margin-top:10px"><input type="checkbox" id="impFill" ${impFill ? 'checked' : ''}> ✨ Completar solo los datos que faltan (${falt} sin teléfono, email, web o dirección)${cupo && cupo.limite ? ` · te quedan ${Math.max(0, cupo.limite - cupo.usados)} este mes` : ' · <b>planes de pago</b>'}</label>` : ''}
   <button type="button" class="btn pri wide" data-ia="go" style="margin-top:12px" ${n ? '' : 'disabled'}>Importar ${n} cliente${n === 1 ? '' : 's'}</button>
   <p class="ad" id="impMsg">${noAddr ? `${noAddr} no tienen dirección: podrás ponérsela después en su ficha.` : 'Los situaré en el mapa por su dirección para que entren en tus rutas.'}</p>`;
 }
@@ -2362,28 +2377,110 @@ $('imp').addEventListener('click', e => {
   const a = b.dataset.ia;
   if (a === 'close') return closeImp();
   if (a === 'tab') { document.querySelectorAll('#imp [data-ia=tab]').forEach(x => x.setAttribute('aria-checked', x === b)); $('impTxtBox').hidden = b.dataset.t !== 'txt'; $('impFileBox').hidden = b.dataset.t !== 'file'; return; }
+  if (a === 'tpl') return plantilla();
   if (a === 'read') { const t = $('impTxt').value.trim(); if (!t) return toast('Escribe o pega la lista'); return showImp(rowsToItems(splitRows(t))); }
   if (a === 'go') {
     const st = $('impStage').value, sec = $('impSec').value.trim(), vis = $('impVis').checked, now = Date.now();
     const added = impRows.filter(r => r.on).map((r, n) => {
-      const l = normL({k: `i:${now}-${n}`, name: r.name, sec: [sec || r.sec || 'Mis clientes'], addr: r.addr, tel: r.tel, mail: r.mail, web: '', contact: {name: r.contact || ''},
+      const l = normL({k: `i:${now}-${n}`, name: r.name, sec: [sec || r.sec || 'Mis clientes'], addr: r.addr, tel: r.tel, mail: r.mail, web: r.web || '', contact: {name: r.contact || '', role: r.role || '', phone: r.cphone || ''},
         notes: r.notes || '', lat: null, lon: null, km: 0, status: 'pendiente', visit: null, src: 'importado', savedAt: new Date().toLocaleString('es-ES'), stage: st});
       l.log.push({date: nowStr(), type: 'import', result: 'Importado', text: ''});
       if (st === 'Visitado' || st === 'Ganado') l.status = 'visitada';
       l.wantVis = vis && !['No interesado', 'Ganado', 'Visitado'].includes(st);
       return l;
     });
-    leads.push(...added); saveLeads(); kStage = st; renderAll(); renderClients();
+    const fill = $('impFill')?.checked;
+    leads.push(...added); saveLeads(); kStage = '__imp'; renderAll(); renderClients();
     toast(`${added.length} cliente${added.length === 1 ? '' : 's'} importado${added.length === 1 ? '' : 's'}`);
     b.disabled = true; b.textContent = `✓ ${added.length} importados`;
-    geoQueue(added);
+    (async () => {
+      if (fill) await completarClientes(added, t => { const m = $('impMsg'); if (m) m.textContent = t; });
+      geoQueue(added);
+    })();
   }
+});
+$('imp').addEventListener('change', e => {
+  if (e.target.id !== 'impFill') return;
+  if (e.target.checked && window.ilGate && !window.ilGate('completar')) e.target.checked = false;
+  impFill = e.target.checked;
 });
 $('impFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  if (/\.xlsx?$/i.test(f.name) || /spreadsheet|ms-excel/.test(f.type)) {
+    try { const rows = await leerExcel(f); return showImp(rowsToItems(rows)); }
+    catch (err) { return toast('No he podido leer ese Excel. Prueba a guardarlo como CSV.'); }
+  }
   let t = await f.text(); if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1);
   if (/\uFFFD/.test(t)) { try { t = new TextDecoder('windows-1252').decode(await f.arrayBuffer()); } catch (err) {} }
   showImp(/BEGIN:VCARD/i.test(t) ? parseVcf(t) : rowsToItems(splitRows(t)));
+});
+
+// Plantilla para importar clientes
+function plantilla(){
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [['Empresa','Persona de contacto','Cargo','Teléfono','Móvil contacto','Email','Web','Dirección','Población','Código postal','Sector','Notas'],
+    ['Bar La Plaza (ejemplo)','Juan Pérez','Gerente','971 123 456','600 111 222','info@barlaplaza.es','www.barlaplaza.es','C/ Mayor 12','Palma','07001','Restaurantes','Ejemplo: borra esta fila'],
+    ['Taller Sánchez (ejemplo: solo con el nombre y el pueblo)','','','','','','','','Palma','','Talleres','Ejemplo: borra esta fila']];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+  a.download = 'plantilla-clientes-infinite-leads.csv'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Plantilla descargada');
+}
+// Leer un Excel (.xlsx) sin salir de la app
+let xlsxLib = null;
+function cargarXlsx(){
+  return xlsxLib ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxLib = null; ko(new Error('sin conexión')); }; document.head.appendChild(s); });
+}
+async function leerExcel(f){
+  const X = await cargarXlsx(), wb = X.read(await f.arrayBuffer(), {type: 'array'}), ws = wb.Sheets[wb.SheetNames[0]];
+  return X.utils.sheet_to_json(ws, {header: 1, defval: '', raw: false}).map(r => r.map(x => String(x ?? '').trim())).filter(r => r.some(Boolean));
+}
+// ---------- Completar datos que faltan (planes de pago) ----------
+const soloPueblo = a => !!a && !/\d/.test(a) && !a.includes(','); // «Inca» no es una dirección completa
+const faltan = l => !l.addr || soloPueblo(l.addr) || !l.tel || !l.mail || !l.web;
+async function completarClientes(list, info){
+  list = list.filter(l => l.name && faltan(l));
+  if (!list.length) { info && info('Ya tienen todos sus datos (dirección, teléfono, email y web).'); return {ok: 0}; }
+  if (window.ilGate && !window.ilGate('completar')) return null;
+  if (!window.ilCompletar) { toast('Inicia sesión para completar datos'); return null; }
+  let done = 0, ok = 0; const cnt = {tel: 0, mail: 0, web: 0, addr: 0};
+  const NOM = [['addr', 'dirección'], ['tel', 'teléfono'], ['mail', 'email'], ['web', 'web']];
+  for (let i = 0; i < list.length; i += 10) {
+    const part = list.slice(i, i + 10);
+    info && info(`✨ Buscando los datos que faltan… ${done} de ${list.length}`);
+    let d;
+    try { d = await window.ilCompletar(part.map((l, j) => ({i: j, name: l.name, addr: soloPueblo(l.addr) ? '' : l.addr || '', city: soloPueblo(l.addr) ? l.addr : '', tel: l.tel || '', mail: l.mail || '', web: l.web || ''}))); }
+    catch (err) { info && info('No se han podido completar: ' + err.message); break; }
+    if (!d || d.ok === false) break;
+    (d.resultados || []).forEach(r => {
+      const l = part[r.i]; if (!l) return; const got = [];
+      NOM.forEach(([k, n]) => { if ((!l[k] || (k === 'addr' && soloPueblo(l.addr))) && r[k]) { l[k] = r[k]; got.push(n); cnt[k]++; } });
+      if (r.lat != null && r.lon != null && !hasGeo(l)) { l.lat = r.lat; l.lon = r.lon; if (l.wantVis) vSel.add(l.k); }
+      l.fillAt = ymd(new Date());
+      if (got.length) { ok++; l.log.push({date: nowStr(), type: 'datos', result: 'Datos completados', text: got.join(', ')}); }
+    });
+    const proc = d.procesados ?? part.length; done += proc; saveLeads(); saveSel();
+    if (proc < part.length) { info && info('Has llegado al límite de clientes completados de este mes.'); break; }
+  }
+  renderAll(); if (!$('v-clientes').hidden) renderClients();
+  const t = ok ? `✨ ${ok} cliente${ok === 1 ? '' : 's'} completado${ok === 1 ? '' : 's'}: ${[[cnt.tel, 'teléfono'], [cnt.mail, 'email'], [cnt.web, 'web'], [cnt.addr, 'dirección']].filter(x => x[0]).map(([n, w]) => `${n} ${w}${n === 1 ? '' : w === 'dirección' ? 'es' : 's'}`).join(', ')}`
+    : (done ? 'No he encontrado datos nuevos para estos clientes.' : '');
+  if (t) { info && info(t); toast(t); }
+  return {ok};
+}
+$('kFill').addEventListener('click', async e => {
+  const b = e.currentTarget; if (b.disabled) return;
+  const hace30 = ymd(new Date(Date.now() - 30 * 864e5));
+  const list = kFiltered().map(([l]) => l).filter(l => faltan(l) && !(l.fillAt && l.fillAt > hace30));
+  if (!list.length) return toast(kFiltered().some(([l]) => faltan(l)) ? 'Ya lo intenté hace poco con estos clientes. Prueba en unos días.' : 'Estos clientes ya tienen todos sus datos');
+  const txt = b.textContent; b.disabled = true;
+  await completarClientes(list, t => { b.textContent = t; });
+  setTimeout(() => { b.disabled = false; b.textContent = txt; }, 4000);
+});
+$('kBulkFill').addEventListener('click', async () => {
+  if (!kSel.size) return toast('Marca primero algún cliente');
+  toast('✨ Buscando los datos que faltan…');
+  await completarClientes(selLeads(), t => toast(t));
 });
 
 function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidden) renderCalls(); if (!$('v-clientes').hidden) renderClients(); }

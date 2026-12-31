@@ -40,8 +40,9 @@ En Supabase → **Edge Functions → Deploy a new function → Via editor**, cre
 | `crear-pago` | `supabase/functions/crear-pago/index.ts` |
 | `portal` | `supabase/functions/portal/index.ts` |
 | `stripe-webhook` | `supabase/functions/stripe-webhook/index.ts` |
+| `completar` | `supabase/functions/completar/index.ts` |
 
-En `stripe-webhook`, desactiva **«Verify JWT»** (Stripe no envía sesión de usuario).
+En las cuatro funciones, desactiva **«Verify JWT with legacy secret»**: `stripe-webhook` porque Stripe no envía sesión, y las demás porque ya comprueban ellas mismas quién es el usuario.
 
 ## 4. Claves secretas del servidor
 
@@ -83,3 +84,9 @@ Stripe → **Desarrolladores → Webhooks → Añadir endpoint**:
 - **Cambio manual**: en admin puedes regalar o cambiar un plan a mano (por ejemplo, a un cliente tuyo). Si esa persona paga con Stripe, cámbialo en Stripe para no descuadrar el cobro.
 - **Datos en la nube**: los clientes, agenda y rutas de cada usuario se guardan en su cuenta y aparecen en cualquier dispositivo. Por protección de datos, la zona admin **no** muestra los clientes de cada usuario, solo su perfil, plan y uso.
 - **Team (3 usuarios)**: de momento es un plan con más límites para una sola cuenta. Compartir clientes entre 3 personas es una fase posterior.
+
+## Completar datos de clientes (planes de pago)
+
+- La función `completar` busca lo que falta de cada cliente importado: dirección, teléfono y web en OpenStreetMap, y el email (y el teléfono si falta) en la propia web de la empresa (inicio, contacto, aviso legal).
+- Cupo al mes por plan (columna `completar_mes` de la tabla `planes`): Gratis 0, Starter 100, Pro 500, Pro + IA 500, Team 1.500. Solo cuentan los clientes en los que encuentra algún dato.
+- **Opcional, para encontrar muchos más datos:** crea en Google Cloud una clave de **Places API (New)** *sin* restricción de sitio web (restríngela solo a esa API) y guárdala en Supabase → Edge Functions → Secrets como `GOOGLE_PLACES_KEY`. Cada búsqueda cuesta unos 0,03 € (las primeras de cada mes son gratis en Google).
