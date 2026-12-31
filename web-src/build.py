@@ -4,6 +4,8 @@ Uso: python3 build.py [URL_BASE]
 Variables: APP_URL (enlace a la app), CONTACT_EMAIL (correo público de contacto; si no hay, no se muestra)."""
 import json, os, re, shutil, sys, html, datetime
 import markdown
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import soluciones as sol
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("OUT_DIR", os.path.dirname(SRC))  # por defecto, la raíz del repositorio (GitHub Pages)
@@ -40,6 +42,8 @@ FAQ = [
  ("¿Puedo cambiar de plan cuando quiera?", "Sí. Puedes subir o bajar de plan cuando lo necesites, sin permanencia."),
 ]
 
+GSV = f'<meta name="google-site-verification" content="{CFG["google_site_verification"]}">' if CFG.get("google_site_verification") else ""
+
 def ico(name, size=24):
     P = {
      "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -52,7 +56,7 @@ def ico(name, size=24):
 
 LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#C8F53B"/><path d="M9.5 16c0-2.6 2-4.5 4.4-4.5 3.9 0 5.1 9 9 9 2.4 0 4.1-1.9 4.1-4.5s-1.7-4.5-4.1-4.5c-3.9 0-5.1 9-9 9-2.4 0-4.4-1.9-4.4-4.5z" fill="none" stroke="#0A1530" stroke-width="2.6" stroke-linecap="round"/></svg>'
 
-def head(title, desc, path, img, typ="website", extra_ld=(), rel="", article=None):
+def head(title, desc, path, img, typ="website", extra_ld=(), rel="", article=None, robots="index,follow,max-image-preview:large"):
     url = SITE + "/" + path if path else SITE + "/"
     ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("<", "\\u003c") + "</script>\n" for x in extra_ld)
     art = ""
@@ -66,7 +70,8 @@ def head(title, desc, path, img, typ="website", extra_ld=(), rel="", article=Non
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="{robots}">
+{GSV}
 <meta name="theme-color" content="#0A1530">
 <link rel="alternate" hreflang="es-ES" href="{url}">
 <link rel="icon" href="{rel}favicon.svg" type="image/svg+xml">
@@ -114,8 +119,9 @@ def footer(rel, posts):
     return f'''<footer class="foot"><div class="wrap">
 <div><a class="logo" href="{rel}index.html">{LOGO}Infinite <span>Leads</span></a><p style="margin:14px 0 0;max-width:340px">La app para comerciales de calle: encuentra empresas cerca de ti, planifica la ruta y deja que la IA te llene la agenda.</p></div>
 <div><h2>Producto</h2><ul><li><a href="{rel}index.html#funciones">Funciones</a></li><li><a href="{rel}index.html#llamadas-ia">Llamadas con IA</a></li><li><a href="{rel}index.html#precios">Precios</a></li><li><a href="{rel}index.html#preguntas">Preguntas frecuentes</a></li><li><a href="{APP}">Abrir la app</a></li></ul></div>
+<div><h2>Soluciones</h2><ul>{SOL_LINKS(rel)}<li><a href="{rel}soluciones/index.html">Ver todas</a></li></ul></div>
 <div><h2>Blog</h2><ul>{lp}<li><a href="{rel}blog/index.html">Ver todos</a></li></ul></div>
-<div><h2>Contacto</h2><ul>{contact}<li><a href="{rel}blog/feed.xml">RSS del blog</a></li></ul></div>
+<div><h2>Empresa</h2><ul><li><a href="{rel}sobre-nosotros.html">Sobre nosotros</a></li>{contact}<li><a href="{rel}blog/feed.xml">RSS del blog</a></li></ul></div>
 </div><div class="wrap copy">© 2026 {BRAND} · Tu equipo comercial inteligente · <a href="{rel}legal/aviso-legal.html">Aviso legal</a> · <a href="{rel}legal/privacidad.html">Privacidad</a> · <a href="{rel}legal/condiciones.html">Condiciones</a> · <a href="{rel}legal/cookies.html">Cookies</a></div></footer>
 </body>
 </html>
@@ -123,14 +129,17 @@ def footer(rel, posts):
 
 def phone(src, alt, w=300, eager=False):
     ld = 'fetchpriority="high"' if eager else 'loading="lazy"'
-    return f'<div class="phone" style="width:{w}px"><img src="{src}" alt="{e(alt)}" width="390" height="844" {ld} decoding="async"></div>'
+    webp = src.rsplit(".", 1)[0] + ".webp"
+    return f'<div class="phone" style="width:{w}px"><picture><source srcset="{webp}" type="image/webp"><img src="{src}" alt="{e(alt)}" width="390" height="844" {ld} decoding="async"></picture></div>'
 
 def landing(posts):
     T = "App para comerciales de calle con IA | Infinite Leads"
     D = "Encuentra empresas cerca de ti por sector, crea la ruta más rápida y deja que la IA llame y te consiga citas. Prueba gratis la app para comerciales."
     offers = [{"@type": "Offer", "name": n, "price": p.replace(" €", "").replace(".", "").replace(",", "."), "priceCurrency": "EUR",
                "description": re.sub("<[^>]+>", "", "; ".join(f)), "url": SITE + "/#precios", **({"availability": "https://schema.org/PreOrder"} if n == "Pro + IA" else {})} for n, p, _, f, *_ in PLANS]
-    org = {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": BRAND, "url": SITE + "/", "logo": SITE + "/img/logo.png"}
+    org = {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": BRAND, "url": SITE + "/", "logo": SITE + "/img/logo.png",
+           "description": "App para comerciales de calle: buscador de empresas por zona, rutas, CRM y llamadas con IA.", "areaServed": "ES",
+           "founder": {"@type": "Person", "name": "Edu Pons", "url": SITE + "/sobre-nosotros.html"}}
     if MAIL: org["email"] = MAIL
     ld = [org,
      {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#web", "name": BRAND, "url": SITE + "/", "inLanguage": "es-ES", "publisher": {"@id": SITE + "/#org"}},
@@ -180,7 +189,7 @@ def landing(posts):
 <div class="float f3"><b>Cita agendada por la IA</b>Jueves 10:30 · Clínica Dental</div></div>
 </div></section>
 
-<section class="strip" aria-label="Sectores"><div class="wrap"><b>Para quien vende en la calle:</b><span>Telecomunicaciones</span><span>Energía</span><span>Seguros</span><span>Distribución</span><span>Inmobiliarias</span><span>Servicios a empresas</span></div></section>
+<section class="strip" aria-label="Sectores"><div class="wrap"><b>Para quien vende en la calle:</b>{"".join(f'<a href="soluciones/{x["slug"]}.html">{x["menu"]}</a>' for x in sol.SECTORES)}</div></section>
 
 <section class="sec" id="como"><div class="wrap">
 <p class="eyebrow">Cómo funciona</p>
@@ -308,7 +317,7 @@ def render_post(p, posts):
     url = f'{SITE}/blog/{p["slug"]}.html'
     ld = [{"@context": "https://schema.org", "@type": "BlogPosting", "headline": p["title"], "description": p["desc"], "image": f'{SITE}/img/blog/{p["slug"]}.jpg',
            "datePublished": p["date"], "dateModified": p["date"], "inLanguage": "es-ES", "mainEntityOfPage": url, "keywords": p["kw"], "wordCount": p["words"],
-           "articleSection": p["cat"], "author": {"@type": "Person", "name": "Edu Pons", "url": SITE + "/"},
+           "articleSection": p["cat"], "author": {"@type": "Person", "name": "Edu Pons", "url": SITE + "/sobre-nosotros.html", "jobTitle": "Comercial de telecomunicaciones y energía"},
            "publisher": {"@type": "Organization", "name": BRAND, "logo": {"@type": "ImageObject", "url": SITE + "/img/logo.png"}}},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
               {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog/"},
@@ -321,7 +330,7 @@ def render_post(p, posts):
 <img class="cover" src="../img/blog/{p["slug"]}.jpg" alt="{e(p["alt"])}" width="1200" height="630" fetchpriority="high">
 <div class="art">{tocb}<div class="prose">{h}</div>
 <div class="boxcta endcta"><p><b>Mañana sales a la calle. Que sea con un plan.</b> Abre Infinite Leads, elige zona y sector, y en dos minutos tienes la lista de empresas y la ruta del día. Es gratis para empezar.</p><div class="ctas"><a class="btn btn-lime" href="{APP}">Empieza gratis ahora</a><a class="btn btn-ghost" href="{WAIT}">Lista de espera: llamadas con IA</a></div></div>
-<div class="author"><div class="av" aria-hidden="true">EP</div><div><b>Edu Pons</b><p>Comercial de telecomunicaciones y energía para empresas y creador de Infinite Leads. Escribe sobre lo que funciona en la venta a pie de calle.</p></div></div>
+<div class="author"><div class="av" aria-hidden="true">EP</div><div><b><a href="../sobre-nosotros.html" style="color:inherit">Edu Pons</a></b><p>Comercial de telecomunicaciones y energía para empresas y creador de Infinite Leads. Escribe sobre lo que funciona en la venta a pie de calle.</p></div></div>
 </div></article>
 <section class="sec" aria-label="Artículos relacionados"><div class="wrap"><h2 class="h-l" style="font-size:32px">Sigue leyendo</h2><div class="posts" style="margin-top:24px">{"".join(post_card(x, "../") for x in rel_posts)}</div></div></section>
 </main>
@@ -336,7 +345,7 @@ def blog_index(posts, n, pages):
     T = "Blog de ventas: técnicas para comerciales | Infinite Leads" if n == 1 else f"Blog de ventas para comerciales · Página {n} | Infinite Leads"
     D = "Técnicas de venta, prospección, rutas comerciales, objeciones y cierre: guías prácticas para comerciales de calle que quieren vender más."
     if n > 1:
-        D = f"Página {n} del blog de Infinite Leads: más técnicas y trucos de venta para comerciales de calle."
+        D = f"Página {n} del blog de Infinite Leads: más guías de prospección, rutas, llamadas, seguimiento y cierre para comerciales de calle que venden a empresas."
     path = "blog/" if n == 1 else f"blog/{page_name(n)}"
     ld = [{"@context": "https://schema.org", "@type": "Blog", "name": f"Blog de {BRAND}", "url": SITE + "/blog/", "inLanguage": "es-ES", "description": D,
            "blogPost": [{"@type": "BlogPosting", "headline": p["title"], "url": f'{SITE}/blog/{p["slug"]}.html', "datePublished": p["date"]} for p in chunk]}]
@@ -378,7 +387,7 @@ def blog_index(posts, n, pages):
 def feeds(posts):
     last = posts[0]["date"] if posts else TODAY
     pages = max(1, -(-len(posts) // PER_PAGE))
-    urls = [(SITE + "/", last, "1.0"), (SITE + "/blog/", last, "0.8")] + [(f"{SITE}/blog/{page_name(n)}", last, "0.5") for n in range(2, pages + 1)] + [(f'{SITE}/blog/{p["slug"]}.html', p["date"], "0.7") for p in posts]
+    urls = [(SITE + "/", lastmod("index.html", open(os.path.join(OUT, "index.html"), encoding="utf-8").read()), "1.0"), (SITE + "/blog/", last, "0.8")] + EXTRA_SM + [(f"{SITE}/blog/{page_name(n)}", last, "0.5") for n in range(2, pages + 1)] + [(f'{SITE}/blog/{p["slug"]}.html', p["date"], "0.7") for p in posts]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
     for u, d, pr in urls:
         m = re.search(r"/blog/([a-z0-9-]+)\.html$", u)
@@ -391,17 +400,130 @@ def feeds(posts):
         pd = datetime.datetime(y, m_, d, 9, 0).strftime("%a, %d %b %Y 09:00:00 +0100")
         rss += f'<item><title>{e(p["title"])}</title><link>{SITE}/blog/{p["slug"]}.html</link><guid>{SITE}/blog/{p["slug"]}.html</guid><pubDate>{pd}</pubDate><description>{e(p["desc"])}</description></item>\n'
     rss += "</channel></rss>\n"
-    return sm, rss, f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n"
+    return sm, rss, f"User-agent: *\nAllow: /\nDisallow: /infinite-leads/app/\nDisallow: /infinite-leads/admin/\n\nSitemap: {SITE}/sitemap.xml\n"
 
 def legal_pages():
     import legal
     os.makedirs(os.path.join(OUT, "legal"), exist_ok=True)
     for slug, (titulo, cuerpo) in legal.paginas(CFG, TODAY).items():
-        out = head(f"{titulo} | {BRAND}", f"{titulo} de {BRAND}, la app para comerciales de calle.", f"legal/{slug}.html", "img/og-home.jpg", "website", (), "../") + header("../", "")
+        out = head(f"{titulo} | {BRAND}", f"{titulo} de {BRAND}, la app para comerciales de calle.", f"legal/{slug}.html", "img/og-home.jpg", "website", (), "../", robots="noindex,follow") + header("../", "")
         out += f'''<main id="contenido"><article><div class="art"><nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › {e(titulo)}</nav>
 <h1>{e(titulo)}</h1><div class="prose">{cuerpo}<p style="color:var(--mu);font-size:14px">Última actualización: {fdate(TODAY)}</p></div></div></article></main>
 '''
         open(os.path.join(OUT, "legal", slug + ".html"), "w", encoding="utf-8").write(out + footer("../", load_posts()))
+
+# ---------- Fechas de última modificación reales (cambian solo si cambia el contenido) ----------
+LASTMOD_F = os.path.join(SRC, "lastmod.json")
+try:
+    LASTMOD = json.load(open(LASTMOD_F))
+except Exception:
+    LASTMOD = {}
+EXTRA_SM = []
+def lastmod(path, content):
+    import hashlib
+    h = hashlib.sha1(re.sub(r"\d{1,2} de [a-z]+ de \d{4}", "", content).encode()).hexdigest()[:12]
+    old = LASTMOD.get(path)
+    if not old or old[0] != h:
+        LASTMOD[path] = [h, TODAY]
+    return LASTMOD[path][1]
+
+def SOL_LINKS(rel):
+    return "".join(f'<li><a href="{rel}soluciones/{x["slug"]}.html">{e(x["menu"])}</a></li>' for x in sol.SECTORES)
+
+def sol_page(x, kind, posts):
+    by = {p["slug"]: p for p in posts}
+    url = f'{SITE}/soluciones/{x["slug"]}.html'
+    ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": x["title"], "description": x["desc"], "url": url, "inLanguage": "es-ES",
+           "isPartOf": {"@id": SITE + "/#web"}, "about": {"@type": "SoftwareApplication", "name": BRAND, "applicationCategory": "BusinessApplication", "url": APP}},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"},
+              {"@type": "ListItem", "position": 2, "name": "Soluciones", "item": SITE + "/soluciones/"},
+              {"@type": "ListItem", "position": 3, "name": x["menu"], "item": url}]},
+          {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in x["faq"]]}]
+    otros = [y for y in (sol.SECTORES if kind == "sector" else sol.FUNCIONES) if y["slug"] != x["slug"]]
+    rel_posts = [by[s] for s in x["blog"] if s in by]
+    out = head(x["title"], x["desc"], f'soluciones/{x["slug"]}.html', "img/og-home.jpg", "website", ld, "../") + header("../", "")
+    out += f'''<main id="contenido"><article><div class="art">
+<nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › <a href="index.html">Soluciones</a> › {e(x["menu"])}</nav>
+<header><span class="pill">{"Por sector" if kind == "sector" else "Función"}</span><h1>{e(x["h1"])}</h1><p class="lead">{e(x["intro"])}</p>
+<div class="ctas" style="margin-top:18px"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-ghost" href="../index.html#precios">Ver precios</a></div></header>
+<div class="prose">
+<h2>El problema de cada día</h2><ul>{"".join(f"<li>{d}</li>" for d in x["dolor"])}</ul>
+<h2>Cómo te ayuda Infinite Leads</h2><ul class="checks">{"".join(f"<li>{a}</li>" for a in x["ayuda"])}</ul>
+<h2>Así se usa en la calle</h2><ol>{"".join(f"<li>{p}</li>" for p in x["pasos"])}</ol>
+<h2>Un consejo de calle</h2><p>{e(x.get("consejo", ""))}</p>
+<div class="boxcta"><p><b>Pruébala hoy en tu zona.</b> El plan Gratis no pide tarjeta: elige sector y radio y en dos minutos tienes tu lista de empresas y tu ruta.</p><a class="btn btn-lime" href="{APP}">Probar gratis</a></div>
+<h2>Preguntas frecuentes</h2>{"".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in x["faq"])}
+{"<h2>Para seguir leyendo</h2><ul>" + "".join(f'<li><a href="../blog/{p["slug"]}.html">{e(p["title"])}</a></li>' for p in rel_posts) + "</ul>" if rel_posts else ""}
+<h2>{"Otros sectores" if kind == "sector" else "Otras funciones"}</h2><ul>{"".join(f'<li><a href="{y["slug"]}.html">{e(y["menu"])}</a></li>' for y in otros)}</ul>
+</div></div></article></main>
+'''
+    return out + footer("../", posts)
+
+def sol_index(posts):
+    T = "Soluciones para comerciales por sector y función | Infinite Leads"
+    D = "Infinite Leads para comerciales de telecomunicaciones, energía, seguros, distribución, alarmas y servicios a empresas: buscador, rutas y CRM."
+    card = lambda x: f'<a href="{x["slug"]}.html"><b>{e(x["menu"])}</b><span>{e(x["desc"])}</span></a>'
+    ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": T, "description": D, "url": SITE + "/soluciones/", "inLanguage": "es-ES",
+           "hasPart": [{"@type": "WebPage", "name": x["menu"], "url": f'{SITE}/soluciones/{x["slug"]}.html'} for x in sol.SECTORES + sol.FUNCIONES]},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Soluciones", "item": SITE + "/soluciones/"}]}]
+    out = head(T, D, "soluciones/", "img/og-home.jpg", "website", ld, "../") + header("../", "")
+    out += f'''<main id="contenido"><section class="sec"><div class="wrap">
+<nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › Soluciones</nav>
+<h1 class="h-l">Infinite Leads para tu sector</h1><p class="lead">La misma app, pensada para cómo vendes tú: encuentra empresas cerca de ti, ordena tu ruta y no pierdas ningún seguimiento.</p>
+<h2 style="margin-top:36px">Por sector</h2><div class="solgrid">{"".join(card(x) for x in sol.SECTORES)}</div>
+<h2 style="margin-top:44px">Por función</h2><div class="solgrid">{"".join(card(x) for x in sol.FUNCIONES)}</div>
+<div class="ctas" style="margin-top:36px"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-line" href="../index.html#precios">Ver precios</a></div>
+</div></section></main>
+'''
+    return out + footer("../", posts)
+
+def sobre_page(posts):
+    x = sol.SOBRE
+    ld = [{"@context": "https://schema.org", "@type": "AboutPage", "name": x["title"], "description": x["desc"], "url": SITE + "/sobre-nosotros.html", "inLanguage": "es-ES",
+           "mainEntity": {"@id": SITE + "/#org"}},
+          {"@context": "https://schema.org", "@type": "Person", "@id": SITE + "/sobre-nosotros.html#edu", "name": "Edu Pons", "url": SITE + "/sobre-nosotros.html",
+           "jobTitle": "Comercial de telecomunicaciones y energía", "knowsAbout": ["Venta a empresas", "Prospección comercial", "Telecomunicaciones", "Energía"],
+           "worksFor": {"@id": SITE + "/#org"}}]
+    out = head(x["title"], x["desc"], "sobre-nosotros.html", "img/og-home.jpg", "website", ld, "") + header("", "")
+    out += f'''<main id="contenido"><article><div class="art">
+<nav class="crumbs" aria-label="Migas de pan"><a href="index.html">Inicio</a> › Sobre nosotros</nav>
+<header><h1>{e(x["h1"])}</h1><p class="lead">{e(x["desc"])}</p></header>
+<div class="prose">{x["cuerpo"]}</div>
+<div class="boxcta endcta"><p><b>Pruébala en tu próxima salida.</b> Es gratis para empezar y funciona en el móvil.</p><div class="ctas"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-ghost" href="soluciones/index.html">Ver soluciones por sector</a></div></div>
+</div></article></main>
+'''
+    return out + footer("", posts)
+
+def page404(posts):
+    out = head("Página no encontrada | Infinite Leads", "Esta página no existe. Vuelve al inicio de Infinite Leads.", "404.html", "img/og-home.jpg", "website", (), "/infinite-leads/", robots="noindex,follow") + header("/infinite-leads/", "")
+    out += f'''<main id="contenido"><section class="sec"><div class="wrap" style="text-align:center">
+<h1 class="h-l">Esta página no existe</h1><p class="lead">Puede que el enlace esté mal escrito o que la página haya cambiado de sitio.</p>
+<div class="ctas" style="justify-content:center;margin-top:24px"><a class="btn btn-lime" href="/infinite-leads/">Ir al inicio</a><a class="btn btn-line" href="/infinite-leads/blog/">Ver el blog</a><a class="btn btn-line" href="{APP}">Abrir la app</a></div>
+</div></section></main>
+'''
+    return out + footer("/infinite-leads/", posts)
+
+def llms_txt(posts):
+    L = [f"# {BRAND}", "", "> App web para comerciales de calle en España: buscador de empresas por ubicación y sector, rutas optimizadas, CRM con embudo de ventas, importación de contactos con completado automático de datos y, próximamente, llamadas con IA que agendan citas.", "",
+         "## Producto", f"- [Inicio y funciones]({SITE}/): qué hace la app y para quién es", f"- [Precios]({SITE}/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + IA 79,90 € (próximamente) y Team 99 € al mes, más IVA",
+         f"- [Abrir la app]({APP})", f"- [Sobre nosotros]({SITE}/sobre-nosotros.html)", "", "## Soluciones"]
+    L += [f'- [{x["menu"]}]({SITE}/soluciones/{x["slug"]}.html): {x["desc"]}' for x in sol.SECTORES + sol.FUNCIONES]
+    L += ["", "## Blog"] + [f'- [{p["title"]}]({SITE}/blog/{p["slug"]}.html): {p["desc"]}' for p in posts]
+    return "\n".join(L) + "\n"
+
+def webp_imgs():
+    try:
+        from PIL import Image
+    except Exception:
+        return
+    d = os.path.join(OUT, "img")
+    for f in os.listdir(d):
+        if f.startswith("app-") and f.endswith(".jpg"):
+            src, dst = os.path.join(d, f), os.path.join(d, f[:-4] + ".webp")
+            if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+                Image.open(src).save(dst, "WEBP", quality=78, method=6)
 
 def main():
     posts = load_posts()
@@ -421,10 +543,26 @@ def main():
     for p in posts:
         open(os.path.join(OUT, "blog", p["slug"] + ".html"), "w", encoding="utf-8").write(render_post(p, posts))
     legal_pages()
+    os.makedirs(os.path.join(OUT, "soluciones"), exist_ok=True)
+    extra = {}
+    for x in sol.SECTORES:
+        extra[f'soluciones/{x["slug"]}.html'] = sol_page(x, "sector", posts)
+    for x in sol.FUNCIONES:
+        extra[f'soluciones/{x["slug"]}.html'] = sol_page(x, "funcion", posts)
+    extra["soluciones/index.html"] = sol_index(posts)
+    extra["sobre-nosotros.html"] = sobre_page(posts)
+    for path, html_ in extra.items():
+        open(os.path.join(OUT, path), "w", encoding="utf-8").write(html_)
+    open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(page404(posts))
+    open(os.path.join(OUT, "llms.txt"), "w", encoding="utf-8").write(llms_txt(posts))
+    webp_imgs()
+    global EXTRA_SM
+    EXTRA_SM = [(SITE + "/" + (path[:-10] if path.endswith("index.html") else path), lastmod(path, html_), "0.8" if "soluciones" in path else "0.6") for path, html_ in extra.items()]
     sm, rss, robots = feeds(posts)
     open(os.path.join(OUT, "sitemap.xml"), "w").write(sm)
     open(os.path.join(OUT, "blog", "feed.xml"), "w").write(rss)
     open(os.path.join(OUT, "robots.txt"), "w").write(robots)
+    json.dump(LASTMOD, open(LASTMOD_F, "w"), indent=0)
     open(os.path.join(OUT, "favicon.svg"), "w").write(LOGO.replace('aria-hidden="true"', 'xmlns="http://www.w3.org/2000/svg"'))
     json.dump([{k: p[k] for k in ("slug", "title", "short", "cat", "kw", "motif", "alt", "date")} for p in posts],
               open(os.path.join(SRC, "posts.json"), "w"), ensure_ascii=False, indent=0)
