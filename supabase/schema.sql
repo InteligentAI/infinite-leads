@@ -192,5 +192,21 @@ create or replace view public.admin_usuarios with (security_invoker = on) as
   join public.planes l on l.id = p.plan
   left join public.uso u on u.user_id = p.id and u.mes = to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
 
+-- ---------- Permisos de la API (las políticas de arriba siguen filtrando fila a fila) ----------
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.planes to anon, authenticated;
+grant update on public.planes to authenticated;
+grant select, update on public.perfiles to authenticated;
+grant select, insert on public.eventos to authenticated;
+grant select on public.uso to authenticated;
+grant select, insert, update, delete on public.datos to authenticated;
+grant select on public.admin_usuarios to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function public.mi_cuenta() to authenticated;
+grant execute on function public.usar_contactos(int) to authenticated;
+grant execute on function public.es_admin() to authenticated;
+
 -- ---------- Para hacerte admin a ti mismo (después de registrarte en la app) ----------
 -- update public.perfiles set rol = 'admin' where email = 'TU_CORREO_AQUI';
