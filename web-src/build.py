@@ -57,7 +57,11 @@ VENDES = {
  "app-comerciales-distribucion-horeca": ("truck", "Abre puntos de venta nuevos y llega cuando el dueño puede atenderte.", [("107.600", "bares"), ("57.200", "hoteles"), ("44.800", "cafeterías")]),
  "app-comerciales-alarmas-seguridad": ("bell", "Ve directo a los locales con más que proteger y sigue cada presupuesto.", [("26.000", "farmacias"), ("21.600", "gasolineras"), ("12.900", "joyerías")]),
  "app-comerciales-servicios-empresas": ("case", "Sube tu Excel, deja que la app rellene lo que falta y trabaja zona a zona.", [("49.200", "inmobiliarias"), ("39.100", "fábricas"), ("12.000", "asesorías")]),
+ "app-comerciales-renting": ("car", "Apunta cuándo acaba cada contrato y vuelve antes de que renueven con otro.", [("39.600", "constructoras"), ("20.100", "transportes"), ("12.800", "electricistas")]),
+ "app-comerciales-material-oficina": ("print", "Abre cuentas nuevas y pásate justo cuando les toca reponer.", [("40.100", "abogados"), ("27.500", "colegios"), ("16.100", "academias")]),
 }
+def vende_mas():
+    return f'<a class="vd vd-o" href="{APP}"><span class="ico">{ico("search")}</span><h3>¿Vendes otra cosa?</h3><p>Tienes más de 130 sectores para buscar. Si visitas negocios, te sirve.</p><span class="vd-m">Buscar en mi zona</span></a>'
 def vende_card(x, href):
     i, t, n = VENDES[x["slug"]]
     return (f'<a class="vd" href="{href}"><span class="ico">{ico(i)}</span><h3>{e(x["menu"])}</h3><p>{t}</p><span class="vd-n">'
@@ -65,6 +69,9 @@ def vende_card(x, href):
 
 def ico(name, size=24):
     P = {
+     "car": '<path d="M3 16.5v-4l2.2-5.2A2 2 0 0 1 7 6h10a2 2 0 0 1 1.8 1.3L21 12.5v4zM3.5 12h17"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+     "print": '<path d="M7 8.5V3.5h10v5M7 17.5H4.5A1.5 1.5 0 0 1 3 16v-6a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 10v6a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M7 14h10v6.500H7z"/>',
+     "search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500 21 21"/>',
      "wifi": '<path d="M2.5 9.5a14 14 0 0 1 19 0M5.8 13a9 9 0 0 1 12.4 0M9 16.4a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".6"/>',
      "bolt": '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
      "shield": '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/>',
@@ -218,8 +225,7 @@ def landing(posts):
 <section class="sec vds" id="sectores"><div class="wrap">
 <h2 class="h-l">¿Qué vendes tú?</h2>
 <p class="lead">Elige lo tuyo y mira cuántos negocios te esperan en España y cómo te organiza la app.</p>
-<div class="vd-g">{"".join(vende_card(x, f'soluciones/{x["slug"]}.html') for x in sol.SECTORES)}</div>
-<div class="vd-p"><p><b>¿Vendes otra cosa?</b> Tienes más de 130 sectores para buscar: si visitas negocios, te sirve.</p><a class="btn btn-ghost" href="{APP}">Buscar en mi zona</a></div>
+<div class="vd-g">{"".join(vende_card(x, f'soluciones/{x["slug"]}.html') for x in sol.SECTORES)}{vende_mas()}</div>
 <p class="vd-f">Empresas de España en la búsqueda ampliada de los planes de pago, enero de 2027. Cifras aproximadas.</p>
 </div></section>
 
@@ -559,7 +565,7 @@ def sol_index(posts):
     out += f'''<main id="contenido"><section class="sec"><div class="wrap">
 <nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › Soluciones</nav>
 <h1 class="h-l">Infinite Leads para tu sector</h1><p class="lead">La misma app, pensada para cómo vendes tú: encuentra empresas cerca de ti, ordena tu ruta y no pierdas ningún seguimiento.</p>
-<h2 style="margin-top:36px">Por sector</h2><div class="vd-g" style="margin-top:20px">{"".join(vende_card(x, x["slug"] + ".html") for x in sol.SECTORES)}</div><p class="vd-f">Empresas de España en la búsqueda ampliada de los planes de pago, enero de 2027. Cifras aproximadas.</p>
+<h2 style="margin-top:36px">Por sector</h2><div class="vd-g" style="margin-top:20px">{"".join(vende_card(x, x["slug"] + ".html") for x in sol.SECTORES)}{vende_mas()}</div><p class="vd-f">Empresas de España en la búsqueda ampliada de los planes de pago, enero de 2027. Cifras aproximadas.</p>
 <h2 style="margin-top:44px">Por función</h2><div class="solgrid">{"".join(card(x) for x in sol.FUNCIONES)}</div>
 <div class="ctas" style="margin-top:36px"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-line" href="../index.html#precios">Ver precios</a></div>
 </div></section></main>
