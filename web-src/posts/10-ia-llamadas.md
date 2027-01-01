@@ -79,7 +79,7 @@ En Infinite Leads el asistente de llamadas llega muy pronto, integrado con todo 
 - El asistente llama y **solo ofrece citas en tus horarios disponibles**.
 - Las citas entran en tu **Agenda** y en tu **ruta**, y el resumen queda en la ficha del cliente.
 
-Llegará con el plan **Pro + IA**. **[Apúntate a la lista de espera]({{WAIT}})** y serás de los primeros en probarlo. Mientras tanto, [prueba gratis Infinite Leads]({{APP}}) para encontrar empresas y planificar tus rutas.
+Llegará con el plan **Pro + Llamadas IA**. **[Apúntate a la lista de espera]({{WAIT}})** y serás de los primeros en probarlo. Mientras tanto, [prueba gratis Infinite Leads]({{APP}}) para encontrar empresas y planificar tus rutas.
 
 ## En resumen
 

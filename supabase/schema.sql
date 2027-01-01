@@ -28,7 +28,7 @@ insert into public.planes (id,nombre,precio_mes,contactos_mes,max_sectores,radio
   ('gratis','Gratis',0,50,3,2,25,false,false,false,false,0,1,true),
   ('starter','Starter',19.90,500,130,10,null,false,true,false,false,0,1,true),
   ('pro','Pro',39.90,2000,130,20,null,true,true,true,true,0,1,true),
-  ('pro_ia','Pro + IA',79.90,2000,130,20,null,true,true,true,true,300,1,false),
+  ('pro_ia','Pro + Llamadas IA',79.90,2000,130,20,null,true,true,true,true,300,1,false),
   ('team','Team',149,6000,130,20,null,true,true,true,true,0,3,true)
 on conflict (id) do update set nombre=excluded.nombre, precio_mes=excluded.precio_mes, contactos_mes=excluded.contactos_mes,
   max_sectores=excluded.max_sectores, radio_km=excluded.radio_km, max_clientes=excluded.max_clientes, rutas_varios_dias=excluded.rutas_varios_dias,
@@ -36,6 +36,19 @@ on conflict (id) do update set nombre=excluded.nombre, precio_mes=excluded.preci
 -- (a_la_venta y stripe_price_id no se pisan al volver a ejecutar)
 alter table public.planes add column if not exists completar_mes int not null default 0;
 update public.planes set completar_mes = case id when 'starter' then 100 when 'pro' then 500 when 'pro_ia' then 500 when 'team' then 1500 else 0 end where completar_mes = 0;
+-- Asistente personal: consultas de chat y visitas contadas al mes
+alter table public.planes add column if not exists asistente_mes int not null default 0;
+alter table public.planes add column if not exists visitas_mes   int not null default 0;
+update public.planes set asistente_mes = case id when 'gratis' then 10 when 'starter' then 100 when 'pro' then 500 when 'pro_ia' then 500 when 'team' then 1500 else 0 end where asistente_mes = 0;
+update public.planes set visitas_mes = case id when 'gratis' then 3 when 'starter' then 30 when 'pro' then 150 when 'pro_ia' then 150 when 'team' then 450 else 0 end where visitas_mes = 0;
+
+-- ---------- Ajustes generales (los cambia el admin) ----------
+-- asistente: activo = lo ven todos los usuarios (apagado, solo lo ve el admin) · tope_usd = gasto máximo de IA al mes entre todos
+create table if not exists public.ajustes (
+  clave text primary key,
+  valor jsonb not null default '{}'::jsonb
+);
+insert into public.ajustes (clave, valor) values ('asistente', '{"activo": false, "tope_usd": 20}') on conflict (clave) do nothing;
 
 -- ---------- Perfiles de usuario ----------
 create table if not exists public.perfiles (
@@ -89,6 +102,16 @@ create table if not exists public.uso (
   primary key (user_id, mes)
 );
 alter table public.uso add column if not exists completados int not null default 0;
+alter table public.uso add column if not exists consultas int not null default 0;  -- preguntas al asistente
+alter table public.uso add column if not exists visitas   int not null default 0;  -- visitas contadas al asistente
+
+-- Lo que cuesta la IA de cada usuario cada mes, en dólares (solo lo ve el admin)
+create table if not exists public.asistente_gasto (
+  user_id uuid references public.perfiles(id) on delete cascade,
+  mes     text not null,
+  usd     numeric(12,6) not null default 0,
+  primary key (user_id, mes)
+);
 
 -- ---------- Datos de la app en la nube (clientes, agenda, rutas…) ----------
 create table if not exists public.datos (
@@ -212,21 +235,22 @@ $$;
 -- Plan y cupos que se aplican a un usuario. En un equipo, los cupos son comunes y crecen con cada usuario de más.
 create or replace function public.cupos(u uuid) returns json
 language plpgsql stable security definer set search_path = public as $$
-declare p public.perfiles; l public.planes; eq uuid; extra int := 0; c int; f int; b int; m text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+declare p public.perfiles; l public.planes; eq uuid; extra int := 0; c int; f int; b int; q int; v int; m text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
 begin
   select * into p from public.perfiles where id = u; if not found then return null; end if;
   eq := public.equipo_activo(u);
   select * into l from public.planes where id = case when eq is not null then 'team' else p.plan end;
   if eq is not null then
     extra := public.equipo_plazas(eq) - l.usuarios;
-    select coalesce(sum(contactos),0), coalesce(sum(completados),0), coalesce(sum(busquedas),0) into c, f, b
+    select coalesce(sum(contactos),0), coalesce(sum(completados),0), coalesce(sum(busquedas),0), coalesce(sum(consultas),0), coalesce(sum(visitas),0) into c, f, b, q, v
       from public.uso where mes = m and user_id in (select user_id from public.equipo_miembros where equipo_id = eq);
   else
     if p.plan = 'team' then extra := greatest(0, p.plazas_extra); end if;
-    select coalesce(sum(contactos),0), coalesce(sum(completados),0), coalesce(sum(busquedas),0) into c, f, b from public.uso where mes = m and user_id = u;
+    select coalesce(sum(contactos),0), coalesce(sum(completados),0), coalesce(sum(busquedas),0), coalesce(sum(consultas),0), coalesce(sum(visitas),0) into c, f, b, q, v from public.uso where mes = m and user_id = u;
   end if;
   return json_build_object('estado', p.estado, 'plan', l.id, 'equipo', eq, 'mes', m,
-    'contactos', c, 'completados', f, 'busquedas', b,
+    'contactos', c, 'completados', f, 'busquedas', b, 'consultas', q, 'visitas', v,
+    'lim_consultas', l.asistente_mes + extra * 500, 'lim_visitas', l.visitas_mes + extra * 150,
     'lim_contactos', l.contactos_mes + extra * 2000, 'lim_completar', l.completar_mes + extra * 500);
 end $$;
 
@@ -241,11 +265,14 @@ begin
   c := public.cupos(p.id);
   select * into l from public.planes where id = c->>'plan';
   l.contactos_mes := (c->>'lim_contactos')::int; l.completar_mes := (c->>'lim_completar')::int;
+  l.asistente_mes := (c->>'lim_consultas')::int; l.visitas_mes := (c->>'lim_visitas')::int;
   select json_build_object('id', e.id, 'nombre', e.nombre, 'rol', m.rol, 'jefe', coalesce(d.nombre, d.email), 'activo', c->>'equipo' is not null,
            'pendientes', (select count(*) from public.equipo_envios x where x.para = p.id)) into eq
     from public.equipo_miembros m join public.equipos e on e.id = m.equipo_id join public.perfiles d on d.id = e.dueno where m.user_id = p.id;
   return json_build_object('perfil', row_to_json(p), 'plan', row_to_json(l), 'equipo', eq,
-    'uso', json_build_object('mes', c->>'mes', 'contactos', (c->>'contactos')::int, 'busquedas', (c->>'busquedas')::int, 'completados', (c->>'completados')::int));
+    'asistente', p.rol = 'admin' or coalesce((select (valor->>'activo')::boolean from public.ajustes where clave = 'asistente'), false),
+    'uso', json_build_object('mes', c->>'mes', 'contactos', (c->>'contactos')::int, 'busquedas', (c->>'busquedas')::int, 'completados', (c->>'completados')::int,
+      'consultas', (c->>'consultas')::int, 'visitas', (c->>'visitas')::int));
 end $$;
 
 -- Apuntar contactos nuevos de una búsqueda. Devuelve cuántos se permiten (puede ser menos de los pedidos).
@@ -262,6 +289,40 @@ begin
   insert into public.uso (user_id, mes, contactos, busquedas) values (p.id, c->>'mes', permitidos, 1)
     on conflict (user_id, mes) do update set contactos = public.uso.contactos + excluded.contactos, busquedas = public.uso.busquedas + 1;
   return json_build_object('ok', true, 'permitidos', permitidos, 'usados', usados + permitidos, 'limite', limite);
+end $$;
+
+-- ---------- Asistente: lo llama solo el servidor (función «asistente») ----------
+-- Gasta una consulta ('consulta') o una visita contada ('visita'). Si no se puede, dice por qué y no gasta nada.
+create or replace function public.usar_asistente(u uuid, tipo text) returns json
+language plpgsql security definer set search_path = public as $$
+declare p public.perfiles; c json; aj jsonb; eq uuid; usados int; limite int; es_v boolean := tipo = 'visita';
+begin
+  select * into p from public.perfiles where id = u;
+  if not found or p.estado <> 'activo' then return json_build_object('ok', false, 'motivo', 'cuenta'); end if;
+  select valor into aj from public.ajustes where clave = 'asistente';
+  if p.rol <> 'admin' and not coalesce((aj->>'activo')::boolean, false) then return json_build_object('ok', false, 'motivo', 'apagado'); end if;
+  if (select coalesce(sum(usd),0) from public.asistente_gasto where mes = to_char(now() at time zone 'Europe/Madrid','YYYY-MM')) >= coalesce((aj->>'tope_usd')::numeric, 20) then
+    return json_build_object('ok', false, 'motivo', 'tope'); end if;
+  eq := public.equipo_activo(u);
+  perform pg_advisory_xact_lock(hashtext(coalesce(eq, u)::text));
+  c := public.cupos(u);
+  usados := (c->>case when es_v then 'visitas' else 'consultas' end)::int; limite := (c->>case when es_v then 'lim_visitas' else 'lim_consultas' end)::int;
+  if usados >= limite then return json_build_object('ok', false, 'motivo', 'cupo', 'usados', usados, 'limite', limite); end if;
+  insert into public.uso (user_id, mes, consultas, visitas) values (u, c->>'mes', case when es_v then 0 else 1 end, case when es_v then 1 else 0 end)
+    on conflict (user_id, mes) do update set consultas = public.uso.consultas + excluded.consultas, visitas = public.uso.visitas + excluded.visitas;
+  return json_build_object('ok', true, 'usados', usados + 1, 'limite', limite);
+end $$;
+-- Al terminar: apunta lo que ha costado y, si falló, devuelve la consulta al usuario
+create or replace function public.cerrar_asistente(u uuid, tipo text, p_usd numeric, p_devolver boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare m text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+begin
+  if p_usd > 0 then
+    insert into public.asistente_gasto (user_id, mes, usd) values (u, m, p_usd) on conflict (user_id, mes) do update set usd = public.asistente_gasto.usd + excluded.usd;
+  end if;
+  if p_devolver then
+    update public.uso set consultas = greatest(0, consultas - case when tipo = 'visita' then 0 else 1 end), visitas = greatest(0, visitas - case when tipo = 'visita' then 1 else 0 end) where user_id = u and mes = m;
+  end if;
 end $$;
 
 -- ---------- Equipo: lo que puede hacer cada uno ----------
@@ -406,6 +467,13 @@ alter table public.equipo_miembros     enable row level security;
 alter table public.equipo_invitaciones enable row level security;
 alter table public.equipo_envios       enable row level security;
 
+alter table public.ajustes         enable row level security;
+alter table public.asistente_gasto enable row level security;
+drop policy if exists ajustes_admin on public.ajustes;
+create policy ajustes_admin on public.ajustes for all using (public.es_admin()) with check (public.es_admin());
+drop policy if exists gasto_admin on public.asistente_gasto;
+create policy gasto_admin on public.asistente_gasto for select using (public.es_admin());
+
 drop policy if exists planes_leer on public.planes;
 create policy planes_leer on public.planes for select using (true);
 drop policy if exists planes_admin on public.planes;
@@ -439,10 +507,12 @@ drop view if exists public.admin_usuarios;
 create view public.admin_usuarios with (security_invoker = on) as
   select p.*, l.nombre as plan_nombre, l.precio_mes,
          coalesce(u.contactos,0) as contactos_mes_usados, l.contactos_mes as contactos_mes_limite,
+         coalesce(u.consultas,0) as consultas_mes, coalesce(u.visitas,0) as visitas_contadas_mes, coalesce(g.usd,0) as ia_usd_mes,
          e.nombre as equipo, m.rol as equipo_rol
   from public.perfiles p
   join public.planes l on l.id = p.plan
   left join public.uso u on u.user_id = p.id and u.mes = to_char(now() at time zone 'Europe/Madrid','YYYY-MM')
+  left join public.asistente_gasto g on g.user_id = p.id and g.mes = to_char(now() at time zone 'Europe/Madrid','YYYY-MM')
   left join public.equipo_miembros m on m.user_id = p.id left join public.equipos e on e.id = m.equipo_id;
 
 -- ---------- Permisos de la API (las políticas de arriba siguen filtrando fila a fila) ----------
@@ -452,6 +522,8 @@ grant update on public.planes to authenticated;
 grant select, update on public.perfiles to authenticated;
 grant select, insert on public.eventos to authenticated;
 grant select on public.uso to authenticated;
+grant select, update on public.ajustes to authenticated;
+grant select on public.asistente_gasto to authenticated;
 grant select, insert, update, delete on public.datos to authenticated;
 grant select on public.equipos, public.equipo_miembros to authenticated;
 grant select on public.admin_usuarios to authenticated;
@@ -465,6 +537,8 @@ grant execute on function public.baja_newsletter(uuid) to anon, authenticated;
 -- Funciones internas: nadie las llama desde fuera
 revoke execute on function public.equipo_activo(uuid), public.equipo_plazas(uuid), public.cupos(uuid), public.mi_equipo_jefe() from public, anon, authenticated;
 grant execute on function public.cupos(uuid) to service_role;
+revoke execute on function public.usar_asistente(uuid, text), public.cerrar_asistente(uuid, text, numeric, boolean) from public, anon, authenticated;
+grant execute on function public.usar_asistente(uuid, text), public.cerrar_asistente(uuid, text, numeric, boolean) to service_role;
 revoke execute on function public.equipo_crear(text), public.equipo_invitar(text), public.equipo_cancelar(uuid), public.equipo_ver_invitacion(uuid), public.equipo_unirse(uuid),
   public.equipo_quitar(uuid), public.equipo_panel(), public.equipo_cartera(), public.equipo_enviar(uuid, jsonb, uuid), public.equipo_recoger(), public.equipo_recibido(bigint[]) from public, anon;
 grant execute on function public.equipo_crear(text), public.equipo_invitar(text), public.equipo_cancelar(uuid), public.equipo_ver_invitacion(uuid), public.equipo_unirse(uuid),

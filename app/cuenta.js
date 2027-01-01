@@ -144,13 +144,14 @@
       ${nota ? `<div class="ilUp">${nota}</div>` : ''}
       <div class="ilPlan cur"><b>Plan ${esc(l.nombre)}</b><span class="pr">${enEquipo ? 'De tu equipo' : l.precio_mes ? eur(l.precio_mes) + '/mes + IVA' : 'Gratis'}</span>
         <small>Contactos ${acct.equipo?.activo ? 'del equipo ' : ''}este mes: ${u.contactos} de ${l.contactos_mes}</small><div class="ilBar"><i style="width:${pct}%"></i></div>
+        ${acct.asistente ? `<small>Asistente este mes: ${u.consultas} de ${l.asistente_mes} consultas · ${u.visitas} de ${l.visitas_mes} visitas contadas</small>` : ''}
         ${l.completar_mes ? `<small>Clientes completados este mes: ${u.completados || 0} de ${l.completar_mes}</small>` : ''}
         ${p.plan_hasta ? `<small>${p.suscripcion_estado === 'past_due' ? '⚠️ Pago pendiente. Revisa tu tarjeta.' : 'Próxima renovación: ' + new Date(p.plan_hasta).toLocaleDateString('es-ES')}</small>` : ''}</div>
       ${enEquipo ? `<p>Estás en el equipo <b>${esc(acct.equipo.nombre)}</b>. El plan lo lleva ${esc(acct.equipo.jefe)}.</p>` : ''}<h3 style="margin:16px 0 0;font-size:16px"${enEquipo ? ' hidden' : ''}>${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
       <div class="ilPlans">${venta.map(x => `<div class="ilPlan${x.id === l.id ? ' cur' : ''}"><b>${esc(x.nombre)}</b><span class="pr">${eur(x.precio_mes)}/mes + IVA</span>
-        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}</small>
+        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
-        <div class="ilPlan"${enEquipo ? ' hidden' : ''}><b>Pro + IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
+        <div class="ilPlan"${enEquipo ? ' hidden' : ''}><b>Pro + Llamadas IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
       ${'newsletter' in p ? `<label class="ilChk"><input type="checkbox" id="ilNewsC"${p.newsletter ? ' checked' : ''}> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera.</span></label>` : ''}
       ${p.stripe_customer_id ? '<button class="btn" type="button" data-il="portal">Facturas, tarjeta o darme de baja</button>' : ''}
       <button class="btn" type="button" data-il="salir">Cerrar sesión</button>
@@ -223,7 +224,7 @@
       if (acct.perfil.estado === 'pendiente') { showPendiente(); return false; }
       return true;
     }
-    if (f === 'mejorar') { showCuenta('🚀 ' + esc(texto || 'Esta función está en un plan superior.')); return false; }
+    if (f === 'mejorar') { showCuenta(esc(texto || 'Esta función está en un plan superior.')); return false; }
     if (f === 'completar') {
       if (acct.perfil.estado === 'bloqueado') { showBloqueo(); return false; }
       if (acct.perfil.estado === 'pendiente') { showPendiente(); return false; }
@@ -308,6 +309,7 @@
         else showCuenta(h.includes('pago=cancelado') ? 'Has cancelado el pago. No se te ha cobrado nada.' : '');
         history.replaceState(null, '', location.pathname + '#buscar');
       } else if (acct.perfil.newsletter === null) preguntarNews();
+      window.ilAsis?.iniciar(sb, () => acct);
       window.ilEquipo?.iniciar(sb, acct, () => subirDatos(true)).catch(e => console.warn('Equipo:', e.message));
     } catch (err) { forced = true; open(`<h2>No se pudo conectar</h2><p>${esc(err.message)}</p><button class="btn pri" type="button" data-il="recargar">Reintentar</button>`); }
   }

@@ -26,16 +26,19 @@ WAIT = WAIT if not WAIT.endswith("?subject=") else WAIT + "Lista%20de%20espera%2
 WAIT = WAIT or "#lista-espera"
 
 PLANS = [
- ("Gratis", "0 €", "Para probarla en tu zona", ["Hasta <b>50 contactos</b> al mes por ubicación", "<b>Sube tus contactos</b>: Excel, Gmail, móvil o plantilla", "Hasta 3 sectores por búsqueda", "Radio de hasta 2 km", "Ruta de un día", "Hasta 25 clientes guardados"], "Empezar gratis", "", ""),
- ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "<b>Sube tus contactos</b>: Excel, Gmail, móvil o plantilla", "<b>Completamos sus datos</b> (teléfono, email, web y dirección): <b>100 contactos al mes</b>", "Más de 130 sectores · radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados"], "Elegir Starter", "", ""),
- ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "<b>Sube tus contactos</b>: Excel, Gmail, móvil o plantilla", "<b>Completamos sus datos</b> (teléfono, email, web y dirección): <b>500 contactos al mes</b>", "Radio de hasta 20 km y rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos"], "Elegir Pro", "", "Recomendado"),
- ("Pro + IA", "79,90 €", "Tu asistente llama y te llena la agenda", ["<b>Todo lo del plan Pro</b>, también completar datos de 500 contactos al mes", "Asistente de <b>llamadas con IA</b>", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Apúntate a la lista de espera", "dark", "Próximamente"),
- ("Team", "149 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos · cada usuario más, 39 €/mes", "<b>Panel de equipo</b>: cartera, citas y resultados de cada comercial", "Reparte clientes y evita que dos comerciales visiten la misma empresa", "Hasta <b>6.000 contactos</b> al mes para el equipo", "<b>Sube vuestros contactos</b> y <b>completamos sus datos</b>: <b>1.500 al mes</b>", "Todo lo del plan Pro", "Conexión con vuestro ERP o CRM: <b>precio a consultar</b>", "Llamadas con IA opcionales (próximamente)", "Más de 10 usuarios: <b>precio a consultar</b>"], "Elegir Team", "", ""),
+ ("Gratis", "0 €", "Para probarla en tu zona", ["Hasta <b>50 contactos</b> al mes por ubicación", "<b>Sube tus contactos</b>: Excel, Gmail, móvil o plantilla", "Hasta 3 sectores por búsqueda", "Radio de hasta 2 km", "Ruta de un día", "Hasta 25 clientes guardados", "<b>Asistente personal</b>: 10 consultas y 3 visitas contadas al mes (próximamente)"], "Empezar gratis", "", ""),
+ ("Starter", "19,90 €", "Para el comercial que sale cada día", ["Hasta <b>500 contactos</b> al mes", "<b>Sube tus contactos</b>: Excel, Gmail, móvil o plantilla", "<b>Completamos sus datos</b> (teléfono, email, web y dirección): <b>100 contactos al mes</b>", "Más de 130 sectores · radio de hasta 10 km", "Rutas de un día y Agenda", "Clientes ilimitados", "<b>Asistente personal</b>: 100 consultas y 30 visitas contadas al mes (próximamente)"], "Elegir Starter", "", ""),
+ ("Pro", "39,90 €", "Para vender más en menos tiempo", ["Hasta <b>2.000 contactos</b> al mes", "<b>Sube tus contactos</b>: Excel, Gmail, móvil o plantilla", "<b>Completamos sus datos</b> (teléfono, email, web y dirección): <b>500 contactos al mes</b>", "Radio de hasta 20 km y rutas de varios días", "Horarios y filtro «Abiertos ahora»", "Búsqueda con Google, con más teléfonos", "<b>Asistente personal</b>: 500 consultas y 150 visitas contadas al mes (próximamente)"], "Elegir Pro", "", "Recomendado"),
+ ("Pro + Llamadas IA", "79,90 €", "La IA llama por ti y te llena la agenda", ["<b>Todo lo del plan Pro</b>, con su asistente personal y completar datos", "<b>Llamadas con IA</b> a tus contactos", "Hasta <b>300 minutos</b> de llamadas al mes", "Citas automáticas en tus huecos libres", "Voces naturales en español", "Resumen y resultado de cada llamada"], "Apúntate a la lista de espera", "dark", "Próximamente"),
+ ("Team", "149 €", "Para equipos comerciales", ["<b>3 usuarios</b> incluidos · cada usuario más, 39 €/mes", "<b>Panel de equipo</b>: cartera, citas y resultados de cada comercial", "Reparte clientes y evita que dos comerciales visiten la misma empresa", "Hasta <b>6.000 contactos</b> al mes para el equipo", "<b>Sube vuestros contactos</b> y <b>completamos sus datos</b>: <b>1.500 al mes</b>", "<b>Asistente para todo el equipo</b>: 1.500 consultas y 450 visitas contadas al mes (próximamente)", "Todo lo del plan Pro", "Conexión con vuestro ERP o CRM: <b>precio a consultar</b>", "Llamadas con IA opcionales (próximamente)", "Más de 10 usuarios: <b>precio a consultar</b>"], "Elegir Team", "", ""),
 ]
 FAQ = [
  ("¿Puedo subir mis propios clientes?", "Sí, en todos los planes. Súbelos desde un Excel, desde Google Contactos (Gmail), desde los contactos del móvil o rellenando nuestra plantilla. En los planes de pago, la app completa sola los datos que falten de cada cliente: dirección, teléfono, web y email, buscándolos en mapas y en la propia web de la empresa."),
  ("¿De dónde salen las empresas que encuentra Infinite Leads?", "De OpenStreetMap, el mapa abierto y colaborativo, y opcionalmente de Google, que suele traer más teléfonos, webs y horarios. Tú eliges la fuente en cada búsqueda."),
  ("¿Cómo funcionan las llamadas con IA?", "Eliges una plantilla (por ejemplo, «Concertar visita»), la voz y a quién llamar. El asistente se presenta en tu nombre, explica tu servicio, resuelve las dudas básicas y solo ofrece citas dentro de los horarios que tú marcas. Cada cita aceptada entra sola en tu Agenda con un resumen de la conversación. Llegan muy pronto: apúntate a la lista de espera y serás de los primeros en probarlas."),
+ ("¿Qué hace el asistente personal?", "Responde sobre tu agenda y tus clientes, te prepara las visitas, te ayuda con las objeciones y convierte lo que le cuentas de una visita en la ficha del cliente ya rellena. Antes de guardar cualquier cambio, te lo enseña para que lo confirmes. Llegará muy pronto a todos los planes, también al Gratis, con más uso cuanto mayor sea el plan."),
+ ("¿El asistente graba la conversación con mi cliente?", "No. Cuando sales de la visita, le cuentas tú cómo ha ido, hablando o por escrito. La app no está pensada para grabar a tus clientes."),
+ ("¿En qué se diferencian el asistente y las llamadas con IA?", "El asistente trabaja contigo: le preguntas, le cuentas las visitas y mantiene tus fichas al día. Las llamadas con IA son otro servicio: llaman a los negocios en tu nombre para conseguirte citas, y están en el plan Pro + Llamadas IA."),
  ("¿Qué cuenta como un contacto?", "Cada empresa nueva que obtienes en una búsqueda por ubicación. Repetir la misma búsqueda o volver a abrir una empresa que ya tenías no gasta contactos."),
  ("¿Cómo funciona el plan para equipos?", "El responsable contrata el plan Team, que incluye 3 usuarios, e invita a sus comerciales con un enlace. Ve la cartera, las citas y los resultados de cada uno, y les pasa clientes con su historial. Los comerciales solo ven su cartera, y la app les avisa si una empresa ya la lleva un compañero. Cada usuario adicional cuesta 39 € al mes más IVA y suma 2.000 contactos al equipo."),
  ("¿Necesito instalar algo?", "No. Infinite Leads funciona en el navegador del móvil y del ordenador. Puedes añadirla a la pantalla de inicio para abrirla como una app más."),
@@ -107,6 +110,7 @@ def header(rel, cur):
 <a class="logo" href="{rel}index.html" aria-label="{BRAND}, inicio">{LOGO}Infinite <span>Leads</span></a>
 <nav class="menu" aria-label="Principal">
 {a(rel + "index.html#funciones", "Funciones", "f", "hide-s")}
+{a(rel + "index.html#asistente", "Asistente", "as", "solo-pc")}
 {a(rel + "index.html#llamadas-ia", "Llamadas IA", "ia")}
 {a(rel + "index.html#precios", "Precios", "p")}
 {a(rel + "blog/index.html", "Blog", "blog")}
@@ -119,7 +123,7 @@ def footer(rel, posts):
     contact = f'<li><a href="mailto:{MAIL}">{MAIL}</a></li>' if MAIL else ""
     return f'''<footer class="foot"><div class="wrap">
 <div><a class="logo" href="{rel}index.html">{LOGO}Infinite <span>Leads</span></a><p style="margin:14px 0 0;max-width:340px">La app para comerciales de calle: encuentra empresas cerca de ti, planifica la ruta y deja que la IA te llene la agenda.</p></div>
-<div><h2>Producto</h2><ul><li><a href="{rel}index.html#funciones">Funciones</a></li><li><a href="{rel}index.html#llamadas-ia">Llamadas con IA</a></li><li><a href="{rel}index.html#precios">Precios</a></li><li><a href="{rel}index.html#preguntas">Preguntas frecuentes</a></li><li><a href="{APP}">Abrir la app</a></li></ul></div>
+<div><h2>Producto</h2><ul><li><a href="{rel}index.html#funciones">Funciones</a></li><li><a href="{rel}index.html#asistente">Asistente personal</a></li><li><a href="{rel}index.html#llamadas-ia">Llamadas con IA</a></li><li><a href="{rel}index.html#precios">Precios</a></li><li><a href="{rel}index.html#preguntas">Preguntas frecuentes</a></li><li><a href="{APP}">Abrir la app</a></li></ul></div>
 <div><h2>Soluciones</h2><ul>{SOL_LINKS(rel)}<li><a href="{rel}soluciones/index.html">Ver todas</a></li></ul></div>
 <div><h2>Blog</h2><ul>{lp}<li><a href="{rel}blog/index.html">Ver todos</a></li></ul></div>
 <div><h2>Empresa</h2><ul><li><a href="{rel}sobre-nosotros.html">Sobre nosotros</a></li>{contact}<li><a href="{rel}blog/feed.xml">RSS del blog</a></li></ul></div>
@@ -137,7 +141,7 @@ def landing(posts):
     T = "App para comerciales de calle con IA | Infinite Leads"
     D = "Encuentra empresas cerca de ti por sector, crea la ruta más rápida y deja que la IA llame y te consiga citas. Prueba gratis la app para comerciales."
     offers = [{"@type": "Offer", "name": n, "price": p.replace(" €", "").replace(".", "").replace(",", "."), "priceCurrency": "EUR",
-               "description": re.sub("<[^>]+>", "", "; ".join(f)), "url": SITE + "/#precios", **({"availability": "https://schema.org/PreOrder"} if n == "Pro + IA" else {})} for n, p, _, f, *_ in PLANS]
+               "description": re.sub("<[^>]+>", "", "; ".join(f)), "url": SITE + "/#precios", **({"availability": "https://schema.org/PreOrder"} if n == "Pro + Llamadas IA" else {})} for n, p, _, f, *_ in PLANS]
     org = {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": BRAND, "url": SITE + "/", "logo": SITE + "/img/logo.png",
            "description": "App para comerciales de calle: buscador de empresas por zona, rutas, CRM y llamadas con IA.", "areaServed": "ES",
            "founder": {"@type": "Person", "name": "Edu Pons", "url": SITE + "/sobre-nosotros.html"}}
@@ -152,17 +156,17 @@ def landing(posts):
     ]
     plans = ""
     for n, p, f, feats, b, cls, badge in PLANS:
-        href = WAIT if n == "Pro + IA" else APP
+        href = WAIT if n == "Pro + Llamadas IA" else APP
         bcls = "btn-lime" if cls == "dark" else ("btn-ink" if badge else "btn-line")
         per = "" if p == "0 €" else '<small> /mes + IVA</small>'
         bd = f'<span class="badge">{badge}</span>' if badge else ""
         lis = "".join(f"<li>{x}</li>" for x in feats)
-        extra = " ai" if n == "Pro + IA" else ""
+        extra = " ai" if n == "Pro + Llamadas IA" else ""
         plans += f'<article class="plan {cls}{extra}">{bd}<div><h3>{n}</h3><p class="for">{f}</p></div><div class="price">{p}{per}</div><ul>{lis}</ul><a class="btn {bcls}" href="{href}">{b}</a></article>'
     rows = [("Contactos al mes por ubicación", "50", "500", "2.000", "2.000", "6.000"), ("Sectores", "3 por búsqueda", "+130", "+130", "+130", "+130"),
             ("Radio de búsqueda", "2 km", "10 km", "20 km", "20 km", "20 km"), ("Rutas", "1 día", "1 día", "Varios días", "Varios días", "Varios días"),
             ("Clientes (CRM)", "25", "Ilimitados", "Ilimitados", "Ilimitados", "Ilimitados"), ("Agenda y horarios", "—", "Sí", "Sí", "Sí", "Sí"),
-            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Importar tus clientes (Excel, Gmail, móvil, plantilla)", "Sí", "Sí", "Sí", "Sí", "Sí"), ("Completar los datos de tus contactos (teléfono, email, web, dirección)", "—", "100 al mes", "500 al mes", "500 al mes", "1.500 al mes"), ("Panel de equipo y reparto de clientes", "—", "—", "—", "—", "Sí"), ("Conexión con tu ERP o CRM", "—", "—", "Precio a consultar", "Precio a consultar", "Precio a consultar"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
+            ("Búsqueda con Google", "—", "—", "Sí", "Sí", "Sí"), ("Importar tus clientes (Excel, Gmail, móvil, plantilla)", "Sí", "Sí", "Sí", "Sí", "Sí"), ("Completar los datos de tus contactos (teléfono, email, web, dirección)", "—", "100 al mes", "500 al mes", "500 al mes", "1.500 al mes"), ("Panel de equipo y reparto de clientes", "—", "—", "—", "—", "Sí"), ("Conexión con tu ERP o CRM", "—", "—", "Precio a consultar", "Precio a consultar", "Precio a consultar"), ("Asistente personal: consultas al mes (próximamente)", "10", "100", "500", "500", "1.500"), ("Asistente personal: visitas contadas al mes (próximamente)", "3", "30", "150", "150", "450"), ("Llamadas con IA", "—", "—", "—", "300 min/mes · próximamente", "Próximamente"), ("Usuarios", "1", "1", "1", "1", "3")]
     table = ('<div class="compare" role="region" aria-label="Comparativa de planes" tabindex="0"><table><thead><tr><th scope="col">Qué incluye</th>'
              + "".join(f'<th scope="col">{x[0]}</th>' for x in PLANS) + "</tr></thead><tbody>"
              + "".join('<tr><th scope="row">' + r[0] + "</th>" + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>" for r in rows) + "</tbody></table></div>")
@@ -222,12 +226,25 @@ def landing(posts):
 </div></div></div>
 </div></section>
 
+<section class="sec" id="asistente"><div class="wrap">
+<div class="feat" style="padding:0">
+<div class="feat-v"><div class="call" role="img" aria-label="Ejemplo: el comercial cuenta la visita y el asistente prepara la ficha del cliente">
+<div class="call-h"><span class="ico">{ico("spark")}</span><div><b>Cafetería El Recreo</b><small>Ejemplo · visita contada en 30 segundos</small></div></div>
+<p class="bub cl">He hablado con Ana, la gerente. Le parece caro, pero nadie les coge el teléfono cuando hay un problema. Quiere una propuesta el lunes.</p>
+<p class="bub ai"><b>Resultado:</b> pide propuesta<br><b>Contacto:</b> Ana, gerente<br><b>Objeción:</b> el precio<br><b>Siguiente paso:</b> enviar la propuesta el lunes</p>
+<div class="booked">✓ Revisado y guardado en la ficha</div></div></div>
+<div><span class="tag-ai">{ico("spark", 16)} Asistente personal · Próximamente</span><h2>Sal de la visita, cuéntasela al móvil y tu ficha queda hecha.</h2>
+<p>Un asistente que conoce tu agenda y tus clientes. Habla o escribe, y él prepara el resumen, las objeciones, el próximo paso y la siguiente cita. Tú lo revisas y lo guardas.</p>
+<ul class="checks"><li>«¿Qué tengo hoy?», «¿a quién tengo pendiente de contestar?»</li><li>«Prepárame la visita de las 10», con todo lo que sabes de ese cliente</li><li>«Me dice que es caro, ¿qué le contesto?»: consejos de venta al momento</li><li>Nunca cambia nada sin que tú lo confirmes</li></ul>
+<div class="ctas" style="margin-top:22px"><a class="btn btn-lime" href="{SITE}/demo/">Pruébalo en la demostración</a></div><p class="note" style="margin-top:10px;color:var(--mu)">Muy pronto en todos los planes, también en el Gratis.</p></div>
+</div></div></section>
+
 <section class="sec" id="llamadas-ia" style="background:radial-gradient(800px 400px at 80% 20%,rgba(124,245,208,.10),transparent),var(--bg2);border-top:1px solid #1C2D5A;border-bottom:1px solid #1C2D5A"><div class="wrap">
 <div class="feat rev" style="padding:0">
 <div><span class="tag-ai">{ico("spark", 16)} Llamadas con IA · Próximamente</span><h2>Tu asistente llama, convence y te agenda la visita.</h2>
 <p>Elige una plantilla, la voz y a qué empresas llamar. El asistente se presenta en tu nombre, explica tu servicio con naturalidad, responde a las dudas habituales y solo ofrece citas dentro de tus horarios. Cada cita aceptada entra sola en tu Agenda.</p>
 <ul class="checks"><li>Voces naturales en español, en nombre de tu empresa</li><li>Plantillas listas: concertar visita, seguimiento, renovación</li><li>Resumen, resultado y próxima acción de cada llamada en el CRM</li><li>Nunca agenda fuera de tus horarios ni encima de otra cita</li></ul>
-<div class="ctas" style="margin-top:22px"><a class="btn btn-lime" href="{WAIT}">Apúntate a la lista de espera</a><a class="btn btn-ghost" href="#precios">Ver el plan Pro + IA</a></div><p class="note" style="margin-top:10px;color:var(--mu)">Llegan muy pronto. Los primeros de la lista las probarán antes que nadie.</p></div>
+<div class="ctas" style="margin-top:22px"><a class="btn btn-lime" href="{WAIT}">Apúntate a la lista de espera</a><a class="btn btn-ghost" href="#precios">Ver el plan Pro + Llamadas IA</a></div><p class="note" style="margin-top:10px;color:var(--mu)">Llegan muy pronto. Los primeros de la lista las probarán antes que nadie.</p></div>
 <div class="feat-v"><div class="call" role="img" aria-label="Ejemplo de llamada del asistente de IA que termina con una cita agendada">
 <div class="call-h"><span class="ico">{ico("phone")}</span><div><b>Clínica dental del centro</b><small>Llamada del asistente · 1:42</small></div><div class="wave" aria-hidden="true">{wave}</div></div>
 <p class="bub ai">Hola, buenos días. Le llamo de parte de Edu Pons: estamos ayudando a clínicas de la zona a pagar menos en telefonía. ¿Le vendría bien una visita de 20 minutos esta semana?</p>
@@ -545,7 +562,7 @@ def page404(posts):
 
 def llms_txt(posts):
     L = [f"# {BRAND}", "", "> App web para comerciales de calle en España: buscador de empresas por ubicación y sector, rutas optimizadas, CRM con embudo de ventas, importación de contactos con completado automático de datos y, próximamente, llamadas con IA que agendan citas.", "",
-         "## Producto", f"- [Inicio y funciones]({SITE}/): qué hace la app y para quién es", f"- [Precios]({SITE}/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + IA 79,90 € (próximamente) y Team 149 € al mes con 3 usuarios (39 € por usuario adicional), más IVA",
+         "## Producto", f"- [Inicio y funciones]({SITE}/): qué hace la app y para quién es", f"- [Precios]({SITE}/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + Llamadas IA 79,90 € (próximamente) y Team 149 € al mes con 3 usuarios (39 € por usuario adicional), más IVA",
          f"- [Abrir la app]({APP})", f"- [Sobre nosotros]({SITE}/sobre-nosotros.html)", "", "## Soluciones"]
     L += [f'- [{x["menu"]}]({SITE}/soluciones/{x["slug"]}.html): {x["desc"]}' for x in sol.SECTORES + sol.FUNCIONES]
     L += ["", "## Blog"] + [f'- [{p["title"]}]({SITE}/blog/{p["slug"]}.html): {p["desc"]}' for p in posts]
@@ -619,23 +636,23 @@ def main():
 
 def demo_app():
     """demo/app.html: la misma app de los clientes, con usuarios ficticios y sin tocar las cuentas reales."""
-    a = open(os.path.join(OUT, "app/index.html"), encoding="utf-8").read(); q = open(os.path.join(OUT, "app/equipo.js"), encoding="utf-8").read(); c = open(os.path.join(OUT, "app/cuenta.js"), encoding="utf-8").read()
+    a = open(os.path.join(OUT, "app/index.html"), encoding="utf-8").read(); q = "\n".join(open(os.path.join(OUT, "app", x), encoding="utf-8").read() for x in ("equipo.js", "asistente.js")); c = open(os.path.join(OUT, "app/cuenta.js"), encoding="utf-8").read()
     sql = open(os.path.join(OUT, "supabase/schema.sql"), encoding="utf-8").read()
     b = re.search(r"insert into public\.planes \(([^)]*)\) values\n(.*?)\non conflict", sql, re.S); cols = b.group(1).split(",")
-    comp = {k: int(v) for k, v in re.findall(r"when '(\w+)' then (\d+)", re.search(r"set completar_mes = case id(.*?)end", sql, re.S).group(1))}
+    cupo = lambda col: {k: int(v) for k, v in re.findall(r"when '(\w+)' then (\d+)", re.search(r"set " + col + r" = case id(.*?)end", sql, re.S).group(1))}
     planes = []
     for fila in re.findall(r"\((.*?)\)", b.group(2)):
         v = [None if x == "null" else x == "true" if x in ("true", "false") else x[1:-1] if x[0] == "'" else float(x) if "." in x else int(x) for x in fila.split(",")]
-        d = dict(zip(cols, v)); d["completar_mes"] = comp.get(d["id"], 0); d["stripe_price_id"] = "demo"; planes.append(d)
+        d = dict(zip(cols, v)); d.update({c: cupo(c).get(d["id"], 0) for c in ("completar_mes", "asistente_mes", "visitas_mes")}); d["stripe_price_id"] = "demo"; planes.append(d)
     planes.sort(key=lambda d: d["precio_mes"])
     def cambia(t, x, y):
         if t.count(x) != 1: raise SystemExit("demo: ha cambiado la app y no encuentro: " + x[:60])
         return t.replace(x, y)
-    a = cambia(a, '<link rel="manifest" href="manifest.webmanifest">', '<script>window.IL_DEMO_PLANES=' + json.dumps(planes, ensure_ascii=False) + '</script>\n<script src="datos.js"></script>\n<script src="servidor.js"></script>')
+    a = cambia(a, '<link rel="manifest" href="manifest.webmanifest">', '<script>window.IL_DEMO_PLANES=' + json.dumps(planes, ensure_ascii=False) + '</script>\n<script src="datos.js"></script>\n<script src="ia.js"></script>\n<script src="servidor.js"></script>')
     a = a.replace('href="icon-192.png"', 'href="../app/icon-192.png"').replace('href="apple-touch-icon.png"', 'href="../app/apple-touch-icon.png"')
     a = cambia(a, "navigator.serviceWorker.register('sw.js').catch(() => {});", "")
     a = cambia(a, "window.addEventListener('hashchange', route);", "window.addEventListener('hashchange', route);\nwindow.ilDemoPos = p => setPos(...p);")
-    a = cambia(a, '<script src="config.js"></script>\n<script src="equipo.js"></script>\n<script src="cuenta.js"></script>',
+    a = cambia(a, '<script src="config.js"></script>\n<script src="equipo.js"></script>\n<script src="asistente.js"></script>\n<script src="cuenta.js"></script>',
                "<script>\n" + q + "\n</script>\n<script>\n" + c + "\n</script>\n<script>{const u = IL_DEMO_DATOS.U[JSON.parse(window.localStorage.getItem('ildemo:sesion'))]; if (u) ilDemoPos(u.pos);}</script>")
     ini = a.index("<script>\n{")
     cuerpo = re.sub(r"(?<!window\.)\blocalStorage\b", "demoLS", a[ini:]); cuerpo = re.sub(r"\bsessionStorage\b", "demoSS", cuerpo)

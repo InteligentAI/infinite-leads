@@ -1,7 +1,7 @@
 /* Infinite Leads · Demostración: un «servidor» de mentira dentro del navegador.
    Usa la misma app que los clientes, pero no toca las cuentas reales: todo se guarda solo en este dispositivo. */
 (function () {
-  const D = window.IL_DEMO_DATOS, V = 4, LS = window.localStorage, KDB = 'ildemo:db', KSES = 'ildemo:sesion', KLOC = 'ildemo:local';
+  const D = window.IL_DEMO_DATOS, V = 5, LS = window.localStorage, KDB = 'ildemo:db', KSES = 'ildemo:sesion', KLOC = 'ildemo:local';
   const lee = k => { try { return JSON.parse(LS.getItem(k)); } catch (e) { return null; } }, pon = (k, v) => LS.setItem(k, JSON.stringify(v));
   const CLAVE = 'demo2027', CORREO = {gratis: 'gratis@infiniteleads.demo', starter: 'starter@infiniteleads.demo', pro: 'pro@infiniteleads.demo', jefa: 'team@infiniteleads.demo', pablo: 'pablo@infiniteleads.demo', nerea: 'nerea@infiniteleads.demo'};
   const copia = x => JSON.parse(JSON.stringify(x));
@@ -12,7 +12,7 @@
       const c = D.crear(id), paga = u.plan !== 'gratis', alta = new Date(Date.now() - u.alta * 864e5), r = new Date(); r.setDate(r.getDate() + 17);
       db.us[id] = {perfil: {id, email: CORREO[id], nombre: u.nombre, empresa: u.empresa, telefono: u.tel, sector: u.sector, plan: u.plan, estado: 'activo', rol: 'usuario', newsletter: false, creado: alta.toISOString(),
         ultimo_acceso: new Date(Date.now() - ({pablo: 2, nerea: 20}[id] || 5) * 36e5).toISOString(), stripe_customer_id: paga ? 'demo' : null, stripe_subscription_id: paga ? 'demo' : null, suscripcion_estado: paga ? 'active' : null, plan_hasta: paga ? r.toISOString() : null},
-        datos: c.datos, faltan: c.faltan, uso: {contactos: u.uso[0], busquedas: u.uso[1], completados: u.uso[2]}};
+        datos: c.datos, faltan: c.faltan, uso: {contactos: u.uso[0], busquedas: u.uso[1], completados: u.uso[2], consultas: {gratis: 4, starter: 37, pro: 164, jefa: 92, pablo: 118, nerea: 71}[id], visitas: {gratis: 1, starter: 12, pro: 48, jefa: 14, pablo: 39, nerea: 27}[id]}};
     }
     pon(KDB, db); LS.removeItem(KLOC); return db;
   }
@@ -37,14 +37,14 @@
   const miembro = (d, u) => d.eq.miembros.find(m => m.id === u), activo = (d, u) => !!miembro(d, u) && d.us[d.eq.dueno].perfil.plan === 'team';
   const plazas = d => P('team').usuarios + d.eq.extra;
   function cupos(d, u) {
-    const eq = activo(d, u), l = P(eq ? 'team' : d.us[u].perfil.plan); if (eq) { l.contactos_mes += d.eq.extra * 2000; l.completar_mes += d.eq.extra * 500; }
+    const eq = activo(d, u), l = P(eq ? 'team' : d.us[u].perfil.plan); if (eq) { l.contactos_mes += d.eq.extra * 2000; l.completar_mes += d.eq.extra * 500; l.asistente_mes += d.eq.extra * 500; l.visitas_mes += d.eq.extra * 150; }
     const gente = eq ? d.eq.miembros.map(m => m.id) : [u], s = k => gente.reduce((a, g) => a + (d.us[g].uso[k] || 0), 0);
-    return {plan: l, uso: {contactos: s('contactos'), busquedas: s('busquedas'), completados: s('completados')}};
+    return {plan: l, uso: {contactos: s('contactos'), busquedas: s('busquedas'), completados: s('completados'), consultas: s('consultas'), visitas: s('visitas')}};
   }
   const falla = t => { throw new Error(t); };
   const jefe = (d, u) => { const m = miembro(d, u); if (!m || m.rol !== 'jefe' || !activo(d, u)) falla('Solo el jefe de un equipo con el plan Team activo puede hacer esto'); };
   const RPC = {
-    mi_cuenta: (d, u) => { const x = d.us[u], m = miembro(d, u); x.perfil.ultimo_acceso = new Date().toISOString(); return {perfil: x.perfil, ...cupos(d, u), equipo: m ? {id: d.eq.id, nombre: d.eq.nombre, rol: m.rol, jefe: d.us[d.eq.dueno].perfil.nombre, activo: activo(d, u), pendientes: d.eq.env.filter(e => e.para === u).length} : null}; },
+    mi_cuenta: (d, u) => { const x = d.us[u], m = miembro(d, u); x.perfil.ultimo_acceso = new Date().toISOString(); return {perfil: x.perfil, asistente: true, ...cupos(d, u), equipo: m ? {id: d.eq.id, nombre: d.eq.nombre, rol: m.rol, jefe: d.us[d.eq.dueno].perfil.nombre, activo: activo(d, u), pendientes: d.eq.env.filter(e => e.para === u).length} : null}; },
     usar_contactos: (d, u, a) => { const c = cupos(d, u), ok = Math.max(0, Math.min(a.n, c.plan.contactos_mes - c.uso.contactos)); d.us[u].uso.contactos += ok; d.us[u].uso.busquedas++; return {ok: true, permitidos: ok, usados: c.uso.contactos + ok, limite: c.plan.contactos_mes}; },
     equipo_panel: (d, u) => { const me = miembro(d, u); if (!me) return null; const j = me.rol === 'jefe' && activo(d, u);
       return {nombre: d.eq.nombre, rol: me.rol, activo: activo(d, u), plazas: plazas(d), invitaciones: j ? d.eq.inv : null, miembros: d.eq.miembros.map(m => { const x = d.us[m.id]; return {id: m.id, rol: m.rol, nombre: x.perfil.nombre, ...(j ? {email: x.perfil.email, telefono: x.perfil.telefono, ultimo_acceso: x.perfil.ultimo_acceso, contactos: x.uso.contactos, clientes: x.datos['il-leads'] || [], por_recoger: d.eq.env.filter(e => e.para === m.id).reduce((s, e) => s + e.clientes.length, 0)} : {clientes: null})}; })}; },
@@ -65,6 +65,11 @@
     let n = 0; const res = items.slice(0, lim - us).map(it => { const x = d.us[u].faltan[it.name], r = {i: it.i}; if (x) ['tel', 'mail', 'web', 'addr'].forEach(k => { if (!it[k] && x[k]) { r[k] = x[k]; if (k === 'addr') { r.lat = x.lat; r.lon = x.lon; } } }); if (Object.keys(r).length > 1) n++; return r; });
     d.us[u].uso.completados += n; return {ok: true, resultados: res, usados: us + n, limite: lim, procesados: res.length};
   }
+  function asistente(d, u, b) {
+    const c = cupos(d, u), v = b.tipo === 'visita', k = v ? 'visitas' : 'consultas', lim = v ? c.plan.visitas_mes : c.plan.asistente_mes, us = c.uso[k];
+    if (us >= lim) return {ok: false, motivo: 'cupo', usados: us, limite: lim};
+    d.us[u].uso[k]++; return {ok: true, ...window.IL_DEMO_IA(b), usados: us + 1, limite: lim};
+  }
   const AV = 'Esto es una demostración: ';
   const lista = filas => { const o = {select: () => o, eq: () => o, order: () => o, limit: () => o, single: () => espera({data: filas()[0], error: null}), maybeSingle: () => espera({data: filas()[0] || null, error: null}), then: (a, b) => espera({data: filas(), error: null}).then(a, b)}; return o; };
   window.supabase = {createClient: () => ({
@@ -78,6 +83,7 @@
       : Object.assign(lista(() => [db().us[yo()].perfil]), {update: v => { cambia(d => Object.assign(d.us[yo()].perfil, v)); return {eq: () => espera({error: null})}; }}),
     functions: {invoke: (fn, o) => {
       if (fn === 'completar') return espera({data: cambia(d => completar(d, yo(), o.body.items)), error: null}, 700);
+      if (fn === 'asistente') return espera({data: cambia(d => asistente(d, yo(), o.body)), error: null}, 900);
       if (fn === 'crear-pago') { cambia(d => { Object.assign(d.us[yo()].perfil, {plan: o.body.plan, stripe_customer_id: 'demo', stripe_subscription_id: 'demo', suscripcion_estado: 'active', plan_hasta: new Date(Date.now() + 30 * 864e5).toISOString()}); }); return espera({data: {url: `app.html?pago=${Date.now()}#cuenta-pago=ok`}, error: null}, 500); }
       return espera({data: null, error: {message: AV + 'aquí se abriría la página segura de Stripe con tus facturas y tu tarjeta.'}});
     }}

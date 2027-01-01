@@ -63,6 +63,7 @@ tr.u{cursor:pointer}tr.u:hover{background:#16305a}
     <div class="tabs" id="tabs">
       <button class="btn" data-t="usuarios" aria-pressed="true">Usuarios</button>
       <button class="btn" data-t="actividad" aria-pressed="false">Actividad</button>
+      <button class="btn" data-t="asistente" aria-pressed="false">Asistente</button>
       <button class="btn" data-t="planes" aria-pressed="false">Planes y precios</button>
     </div>
     <section id="t-usuarios" class="card">
@@ -76,10 +77,11 @@ tr.u{cursor:pointer}tr.u:hover{background:#16305a}
       <div style="overflow-x:auto"><table><thead><tr><th>Usuario</th><th>Plan</th><th>Estado</th><th class="hide-m">Uso del mes</th><th class="hide-m">Alta</th><th class="hide-m">Último acceso</th></tr></thead><tbody id="rows"></tbody></table></div>
     </section>
     <section id="t-actividad" class="card" hidden><h2 style="margin-top:0">Últimos movimientos</h2><div id="feed"></div></section>
+    <section id="t-asistente" class="card" hidden><div id="as"></div></section>
     <section id="t-planes" class="card" hidden>
       <h2 style="margin-top:0">Planes y precios</h2>
       <p class="mute">Pega aquí el identificador del precio de cada plan en Stripe (empieza por <b>price_</b>). Sin él, ese plan no se puede contratar desde la app.</p>
-      <div style="overflow-x:auto"><table><thead><tr><th>Plan</th><th>Precio/mes</th><th>Contactos/mes</th><th>A la venta</th><th>Precio de Stripe</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Plan</th><th>Precio/mes</th><th>Contactos/mes</th><th>Consultas asistente</th><th>Visitas contadas</th><th>A la venta</th><th>Precio de Stripe</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
       <div class="msg" id="pmsg"></div>
     </section>
   </div>
@@ -126,6 +128,7 @@ async function load(){
   kpis(); rows();
   if (tab === 'actividad') feed();
   if (tab === 'planes') prows();
+  if (tab === 'asistente') asist();
 }
 function alertBox(m){ document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="warn">${esc(m)}</div>`); }
 function kpis(){
@@ -160,15 +163,15 @@ function rows(){
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openUser(tr.dataset.id); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t;
   document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  ['usuarios', 'actividad', 'planes'].forEach(t => $('t-' + t).hidden = t !== tab);
-  if (tab === 'actividad') feed(); if (tab === 'planes') prows(); });
+  ['usuarios', 'actividad', 'asistente', 'planes'].forEach(t => $('t-' + t).hidden = t !== tab);
+  if (tab === 'actividad') feed(); if (tab === 'planes') prows(); if (tab === 'asistente') asist(); });
 
 async function openUser(id){
   const u = users.find(x => x.id === id); if (!u) return;
   const {data: ev} = await sb.from('eventos').select('*').eq('user_id', id).order('creado', {ascending: false}).limit(50);
   $('side').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px"><div><h2>${esc(u.nombre || u.email)}</h2><div class="mute">${esc(u.empresa || '')}</div></div><button class="btn" id="x">✕</button></div>
     <p>${esc(u.email)}${u.telefono ? ' · <a style="color:var(--acc)" href="tel:' + esc(u.telefono) + '">' + esc(u.telefono) + '</a>' : ''}${u.sector ? '<br>Vende: ' + esc(u.sector) : ''}</p>
-    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Boletín: ${u.newsletter === true ? '✓ acepta desde ' + fd(u.newsletter_fecha) : u.newsletter === false ? 'no quiere' : 'sin preguntar'}<br>Contactos este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}
+    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Boletín: ${u.newsletter === true ? '✓ acepta desde ' + fd(u.newsletter_fecha) : u.newsletter === false ? 'no quiere' : 'sin preguntar'}<br>Contactos este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}<br>Asistente este mes: ${u.consultas_mes} consultas · ${u.visitas_contadas_mes} visitas contadas · ${usd(u.ia_usd_mes)}
     ${u.stripe_subscription_id ? `<br>Suscripción Stripe: ${esc(u.suscripcion_estado)} · renueva ${fd(u.plan_hasta)}` : ''}</p>
     <div class="grid2">
       <label>Plan<select id="sPlan">${planes.map(p => `<option value="${p.id}"${p.id === u.plan ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
@@ -205,21 +208,45 @@ async function feed(){
   $('feed').innerHTML = (data || []).map(x => { const u = users.find(y => y.id === x.user_id);
     return `<div class="ev"><b>${esc(u?.nombre || u?.email || 'Usuario')}</b> · ${evTxt(x)}<br><small>${fdt(x.creado)} · ${esc(x.origen || '')}${x.detalle ? ' · ' + esc(x.detalle) : ''}</small></div>`; }).join('') || '<p class="mute">Todavía no hay movimientos.</p>';
 }
+// ---------- Asistente ----------
+const usd = n => Number(n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $';
+async function asist(){
+  const [{data: aj}, est] = await Promise.all([sb.from('ajustes').select('valor').eq('clave', 'asistente').single(), sb.functions.invoke('asistente', {method: 'GET'})]);
+  const v = aj?.valor || {}, k = est.data || {}, con = users.filter(u => u.consultas_mes || u.visitas_contadas_mes), suma = c => users.reduce((a, u) => a + Number(u[c] || 0), 0), total = suma('ia_usd_mes');
+  const si = (b, t) => `<li>${b ? '<b style="color:var(--ok)">Conectado</b>' : '<b style="color:var(--warn)">Falta la clave</b>'} · ${t}</li>`;
+  $('as').innerHTML = `<h2 style="margin-top:0">Asistente personal</h2>
+    <div class="kpis"><div class="kpi" style="--c:${v.activo ? 'var(--ok)' : 'var(--warn)'}"><b>${v.activo ? 'Encendido' : 'Apagado'}</b><small>${v.activo ? 'Lo ven todos los usuarios' : 'Solo lo ves tú, para probarlo'}</small></div>
+      <div class="kpi"><b>${suma('consultas_mes')}</b><small>Consultas este mes</small></div><div class="kpi"><b>${suma('visitas_contadas_mes')}</b><small>Visitas contadas este mes</small></div>
+      <div class="kpi" style="--c:#ffc94d"><b>${usd(total)}</b><small>Gasto de IA este mes, de un tope de ${usd(v.tope_usd)}</small></div></div>
+    <h3>Conexión</h3><ul style="padding-left:18px">${si(k.chat, 'Anthropic: responder y preparar las fichas')}${si(k.voz, 'OpenAI: dictar con el micrófono (opcional; sin él se puede escribir o usar el micrófono del teclado)')}</ul>
+    <h3>Ajustes</h3><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="asOn" style="min-height:0;width:22px;height:22px"${v.activo ? ' checked' : ''}> Encendido para todos los usuarios</label>
+    <label style="display:block;margin-top:10px">Gasto máximo al mes entre todos, en dólares<br><input type="number" id="asTope" min="1" max="5000" value="${Number(v.tope_usd) || 20}" style="width:140px"></label><p class="mute" style="font-size:14px">Al llegar al tope, el asistente se para hasta el mes siguiente. Los límites de cada plan están en «Planes y precios».</p>
+    <button class="btn pri" id="asSave">Guardar</button><div class="msg" id="asMsg"></div>
+    <h3>Quién lo usa más este mes</h3>${con.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Usuario</th><th>Plan</th><th>Consultas</th><th>Visitas</th><th>Coste</th></tr></thead><tbody>${con.sort((a, b) => b.ia_usd_mes - a.ia_usd_mes).slice(0, 30).map(u => `<tr><td>${esc(u.nombre || u.email)}</td><td>${esc(u.plan_nombre)}</td><td>${u.consultas_mes}</td><td>${u.visitas_contadas_mes}</td><td>${usd(u.ia_usd_mes)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Todavía no lo ha usado nadie este mes.</p>'}`;
+  $('asSave').onclick = async () => {
+    const on = $('asOn').checked; if (on && !k.chat) { $('asMsg').textContent = 'Antes de encenderlo hay que poner la clave de Anthropic.'; $('asMsg').className = 'msg err'; return; }
+    const {error} = await sb.from('ajustes').update({valor: {...v, activo: on, tope_usd: Math.max(1, Number($('asTope').value) || 20)}}).eq('clave', 'asistente');
+    if (error) { $('asMsg').textContent = error.message; $('asMsg').className = 'msg err'; return; }
+    await asist(); $('asMsg').textContent = 'Guardado'; $('asMsg').className = 'msg ok';
+  };
+}
 function prows(){
   $('prows').innerHTML = planes.map(p => `<tr><td><b>${esc(p.nombre)}</b></td><td>${eur(p.precio_mes)}</td><td>${p.contactos_mes}</td>
+    <td><input type="number" min="0" data-ac="${p.id}" value="${p.asistente_mes}" style="width:90px" aria-label="Consultas al mes, ${esc(p.nombre)}"></td><td><input type="number" min="0" data-avs="${p.id}" value="${p.visitas_mes}" style="width:90px" aria-label="Visitas contadas al mes, ${esc(p.nombre)}"></td>
     <td><input type="checkbox" data-av="${p.id}" style="min-height:0;width:20px;height:20px"${p.a_la_venta ? ' checked' : ''}${p.id === 'gratis' ? ' disabled' : ''}></td>
     <td>${p.id === 'gratis' ? '<span class="mute">—</span>' : `<input type="text" data-pr="${p.id}" value="${esc(p.stripe_price_id || '')}" placeholder="price_…" style="width:100%;min-width:180px">`}</td>
-    <td>${p.id === 'gratis' ? '' : `<button class="btn sm" data-sv="${p.id}">Guardar</button>`}</td></tr>`).join('');
+    <td><button class="btn sm" data-sv="${p.id}">Guardar</button></td></tr>`).join('');
 }
 $('prows').addEventListener('click', async e => { const b = e.target.closest('[data-sv]'); if (!b) return; const id = b.dataset.sv;
-  const price = document.querySelector(`[data-pr="${id}"]`).value.trim(), av = document.querySelector(`[data-av="${id}"]`).checked;
+  const num = a => Math.max(0, parseInt(document.querySelector(`[data-${a}="${id}"]`).value) || 0);
+  const price = (document.querySelector(`[data-pr="${id}"]`)?.value || '').trim(), av = document.querySelector(`[data-av="${id}"]`).checked;
   if (price && !/^price_/.test(price)) { $('pmsg').textContent = 'El identificador debe empezar por price_'; $('pmsg').className = 'msg err'; return; }
-  const {error} = await sb.from('planes').update({stripe_price_id: price || null, a_la_venta: av}).eq('id', id);
+  const {error} = await sb.from('planes').update({...(id === 'gratis' ? {} : {stripe_price_id: price || null, a_la_venta: av}), asistente_mes: num('ac'), visitas_mes: num('avs')}).eq('id', id);
   $('pmsg').textContent = error ? error.message : 'Guardado'; $('pmsg').className = 'msg ' + (error ? 'err' : 'ok'); if (!error) load(); });
 $('csv').addEventListener('click', () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Contactos mes','Alta','Último acceso','Boletín','Fecha boletín','Enlace de baja']]
-    .concat(filtered().map(u => [u.nombre, u.empresa, u.email, u.telefono, u.sector, u.plan_nombre, u.estado, u.suscripcion_estado, u.plan_hasta?.slice(0, 10), u.contactos_mes_usados, u.creado?.slice(0, 10), u.ultimo_acceso?.slice(0, 16), suscrito(u) ? 'sí' : 'no', u.newsletter_fecha?.slice(0, 16), suscrito(u) ? new URL('../baja.html?t=' + u.baja_token, location.href).href : '']));
+  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Contactos mes','Consultas asistente','Visitas contadas','Alta','Último acceso','Boletín','Fecha boletín','Enlace de baja']]
+    .concat(filtered().map(u => [u.nombre, u.empresa, u.email, u.telefono, u.sector, u.plan_nombre, u.estado, u.suscripcion_estado, u.plan_hasta?.slice(0, 10), u.contactos_mes_usados, u.consultas_mes, u.visitas_contadas_mes, u.creado?.slice(0, 10), u.ultimo_acceso?.slice(0, 16), suscrito(u) ? 'sí' : 'no', u.newsletter_fecha?.slice(0, 16), suscrito(u) ? new URL('../baja.html?t=' + u.baja_token, location.href).href : '']));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + r.map(x => x.map(q).join(';')).join('\n')], {type: 'text/csv;charset=utf-8'}));
   a.download = `usuarios-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 });

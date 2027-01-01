@@ -88,5 +88,13 @@ Stripe → **Desarrolladores → Webhooks → Añadir endpoint**:
 ## Completar datos de clientes (planes de pago)
 
 - La función `completar` busca lo que falta de cada cliente importado: dirección, teléfono y web en OpenStreetMap, y el email (y el teléfono si falta) en la propia web de la empresa (inicio, contacto, aviso legal).
-- Cupo al mes por plan (columna `completar_mes` de la tabla `planes`): Gratis 0, Starter 100, Pro 500, Pro + IA 500, Team 1.500. Solo cuentan los clientes en los que encuentra algún dato.
+- Cupo al mes por plan (columna `completar_mes` de la tabla `planes`): Gratis 0, Starter 100, Pro 500, Pro + Llamadas IA 500, Team 1.500. Solo cuentan los clientes en los que encuentra algún dato.
 - **Opcional, para encontrar muchos más datos:** crea en Google Cloud una clave de **Places API (New)** *sin* restricción de sitio web (restríngela solo a esa API) y guárdala en Supabase → Edge Functions → Secrets como `GOOGLE_PLACES_KEY`. Cada búsqueda cuesta unos 0,03 € (las primeras de cada mes son gratis en Google).
+
+
+## Asistente personal
+
+- Función `asistente` de Supabase. Secretos: `ANTHROPIC_API_KEY` (obligatorio) y `OPENAI_API_KEY` (opcional, para dictar con el micrófono dentro de la app).
+- Está **apagado** para los usuarios hasta que lo enciendas en la zona admin → **Asistente**. Mientras, solo lo ve la cuenta de administrador.
+- Límites por plan (admin → Planes y precios): columnas `asistente_mes` y `visitas_mes`. Tope de gasto mensual entre todos: admin → Asistente. Pon también un límite de gasto en las cuentas de Anthropic y OpenAI.
+- Al encenderlo hay que quitar «próximamente» de la web (`web-src/build.py`).

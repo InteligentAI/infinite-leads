@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v30</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v31</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -2179,7 +2179,7 @@ function renderSheet(){
 
   <div class="blk"><h3>Próxima acción</h3><div class="f2">${F('Qué hay que hacer', 'next.text', 'text', 'placeholder="Ej.: enviar propuesta, llamar al gerente"')}${F('Cuándo', 'next.date', 'date')}</div></div>
 
-  <div class="blk"><h3>Registrar</h3><div class="opts">
+  <div class="blk"><h3>Registrar</h3>${window.ilAsis?.ver() ? '<button type="button" class="btn pri wide" data-asis="visita" style="margin-bottom:10px">Contar la visita al asistente</button>' : ''}<div class="opts">
     <button type="button" class="chip" data-reg="visita" aria-pressed="${regType === 'visita'}">Visita hecha</button>
     <button type="button" class="chip" data-reg="llamada" aria-pressed="${regType === 'llamada'}">Llamada</button>
     <button type="button" class="chip" data-reg="nota" aria-pressed="${regType === 'nota'}">Nota</button></div>
@@ -2261,24 +2261,29 @@ function saveReg(l){
   const res = RES[regType].length ? regRes : '';
   if (RES[regType].length && !res) return toast('Elige un resultado');
   if (!RES[regType].length && !text) return toast('Escribe la nota');
+  registrar(l, regType, res, text, nx, nd);
+  regType = null; regRes = '';
+  if (res !== 'Cita conseguida') toast('Guardado en el historial');
+  renderSheet();
+}
+// Apunta una visita, llamada o nota y mueve al cliente de etapa si toca (también lo usa el asistente)
+function registrar(l, tipo, res, text, nx, nd){
   const now = new Date();
-  l.log.push({date: `${now.toLocaleDateString('es-ES')} ${pad(now.getHours())}:${pad(now.getMinutes())}`, type: regType, result: res, text});
+  l.log.push({date: nowStr(), type: tipo, result: res, text});
   if (nx || nd) l.next = {text: nx, date: nd};
   const before = l.stage, go = st => { if (st !== l.stage) { l.log.push({date: nowStr(), type: 'estado', result: `${l.stage} → ${st}`, text: ''}); l.stage = st; } };
-  if (regType === 'visita') {
+  if (tipo === 'visita') {
     if (['Volver a visitar', 'No estaba'].includes(res)) { l.status = 'pendiente'; l.visit = null; if (before === 'Cita') go('Por visitar'); vSel.add(l.k); saveSel(); }
     else { l.status = 'visitada'; vSel.delete(l.k); saveSel(); if (['Importados', 'Por visitar', 'Cita'].includes(before)) go('Visitado'); }
     if (res === 'Interesado') go('Interesado');
     if (res === 'Pide propuesta') { go('Interesado'); if (!nx && !l.next.text) l.next = {text: 'Preparar y enviar propuesta', date: nd || ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2))}; }
     if (res === 'No interesado') go('No interesado');
   }
-  if (regType === 'llamada') {
+  if (tipo === 'llamada') {
     if (res === 'Cita conseguida') { go('Cita'); toast('Pon la fecha de la cita arriba, en «Cita»'); }
     else if (res === 'No interesado') { go('No interesado'); vSel.delete(l.k); saveSel(); }
   }
-  saveLeads(); regType = null; regRes = '';
-  if (res !== 'Cita conseguida') toast('Guardado en el historial');
-  renderSheet();
+  saveLeads();
 }
 
 // Copia de seguridad
@@ -2638,13 +2643,30 @@ window.ilApp = {
     const s = new Set(ks), antes = leads.length;
     for (let i = leads.length - 1; i >= 0; i--) if (s.has(leads[i].k)) { vSel.delete(leads[i].k); leads.splice(i, 1); }
     if (leads.length !== antes) { saveLeads(); saveSel(); renderAll(); } return antes - leads.length;
-  }
+  },
+  // ---------- Para el asistente (asistente.js) ----------
+  actual: () => leads[cur] || null,
+  res: RES.visita, heat: HEAT, pueblo: townOf,
+  horario: l => l.oh ? fmtOH(l.oh) : '',
+  dia: f => ({trabaja: availFor(f).map(([a, b]) => `${hhmm(a)}-${hhmm(b)}`), tareas: blocksFor(f).map(b => ({titulo: b.title, de: b.allDay ? '' : b.from, a: b.allDay ? '' : b.to})),
+    citas: leads.filter(l => l.visit && l.visit.date === f).sort((a, b) => a.visit.time.localeCompare(b.visit.time))}),
+  huecos: (n, l) => freeSlots(n, l),
+  ocupa: (l, f, h) => { const a = toMin(h), b = a + durOf(l); return busyFor(f, l).some(([s, e]) => a < e && b > s); },
+  abrir(l){ const i = leads.indexOf(l); if (i >= 0) openSheet(i); },
+  cita(l, f, h){ setVisit(l, f, h); saveLeads(); this.pintar(); },
+  proxima(l, text, date){ l.next = {text: text || l.next?.text || '', date: date || ''}; saveLeads(); this.pintar(); },
+  dato(l, campo, v){ setP(l, campo, v); saveLeads(); this.pintar(); },
+  registrar(l, ...a){ registrar(l, ...a); this.pintar(); },
+  tarea(title, date, from, to){ blocks.push({id: 'b' + Date.now(), title, date, allDay: !from, from: from || '', to: to || '', weekly: false}); saveBlocks(); this.pintar(); },
+  completar: (l, info) => completarClientes([l], info),
+  pintar(){ renderAll(); renderSlots(); if (!$('sheet').hidden) renderSheet(); }
 };
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
 </script>
 <script src="config.js"></script>
 <script src="equipo.js"></script>
+<script src="asistente.js"></script>
 <script src="cuenta.js"></script>
 </body>
 </html>

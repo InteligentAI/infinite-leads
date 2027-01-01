@@ -4,7 +4,7 @@
 
 ## Producto
 - [Inicio y funciones](https://infiniteleads.es/): qué hace la app y para quién es
-- [Precios](https://infiniteleads.es/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + IA 79,90 € (próximamente) y Team 149 € al mes con 3 usuarios (39 € por usuario adicional), más IVA
+- [Precios](https://infiniteleads.es/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + Llamadas IA 79,90 € (próximamente) y Team 149 € al mes con 3 usuarios (39 € por usuario adicional), más IVA
 - [Abrir la app](https://infiniteleads.es/app/)
 - [Sobre nosotros](https://infiniteleads.es/sobre-nosotros.html)
 

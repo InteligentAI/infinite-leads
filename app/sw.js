@@ -1,8 +1,8 @@
 // Infinite Leads · trabajador de la app (permite instalarla y abrirla sin conexión)
 // La app se pide siempre primero a internet: si hay conexión, ves la última versión;
 // si no la hay, se abre la última copia guardada con tus clientes del móvil.
-const CACHE = 'il-app-v30';
-const BASE = ['./', './index.html', './cuenta.js', './equipo.js', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'il-app-v31';
+const BASE = ['./', './index.html', './cuenta.js', './equipo.js', './asistente.js', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener('install', e => {
