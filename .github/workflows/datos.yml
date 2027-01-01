@@ -1,0 +1,27 @@
+# Datos abiertos de empresas (Overture Maps). Autorizado por el dueño del repositorio.
+name: Datos de empresas (Overture Maps)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['datos/**', '.github/workflows/datos.yml']
+permissions:
+  contents: write
+concurrency: { group: datos, cancel-in-progress: true }
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q "duckdb>=1.4"
+      - run: python datos/prueba.py
+      - name: Guardar el resultado en la rama «datos» (se sustituye cada vez, no crece)
+        if: always()
+        run: |
+          mkdir -p salida && cd salida && git init -q -b datos
+          git config user.name "infinite-leads-datos" && git config user.email "datos@infiniteleads.es"
+          git add -A && git commit -qm "Datos $(date +%F)" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos
