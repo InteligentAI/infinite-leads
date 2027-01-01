@@ -13,7 +13,7 @@ Treinta segundos al salir de cada visita. Nada más.
 
 ¿Usas CRM o tiras de libreta?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/crm-para-comerciales.html
+👉 Artículo completo: https://infiniteleads.es/blog/crm-para-comerciales.html
 #ventas #CRM #comerciales #productividad #ventasB2B
 
 ## Instagram

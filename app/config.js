@@ -4,5 +4,5 @@
 window.IL_CFG = {
   supabaseUrl: 'https://mccsckfsvoadylmfadpq.supabase.co',    // p. ej. https://abcdefghijkl.supabase.co
   supabaseKey: 'sb_publishable_hvgmbgYBNS7H1bacxJgqoA_CEFeH0Bh',    // la clave «anon public» (o «publishable»)
-  web: 'https://inteligentai.github.io/infinite-leads/',
+  web: 'https://infiniteleads.es/',
 };

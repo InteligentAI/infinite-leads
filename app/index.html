@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v26</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v27</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -990,7 +990,7 @@ function loadGoogle(key){
 function gErr(e){
   const m = String(e && (e.message || e) || '');
   if (gAuthBad || /ApiNotActivated|not activated|has not been used|disabled/i.test(m)) return 'la clave no tiene activadas «Maps JavaScript API» y «Places API (New)».';
-  if (/referer|referrer|RefererNotAllowed/i.test(m)) return 'la clave no admite esta web: en la restricción de sitios añade https://inteligentai.github.io/*';
+  if (/referer|referrer|RefererNotAllowed/i.test(m)) return 'la clave no admite esta web: en la restricción de sitios añade https://infiniteleads.es/*';
   if (/billing|Billing/i.test(m)) return 'falta activar la facturación (tarjeta) en Google Cloud.';
   if (/InvalidKey|API key|API_KEY|invalid/i.test(m)) return 'la clave no es válida. Cópiala otra vez entera.';
   return m.slice(0, 140) || 'error desconocido';

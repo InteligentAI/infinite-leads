@@ -11,7 +11,7 @@ Lo que me funciona:
 
 ¿Qué es lo que más tiempo te roba en la semana?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/gestion-del-tiempo-comercial.html
+👉 Artículo completo: https://infiniteleads.es/blog/gestion-del-tiempo-comercial.html
 #ventas #productividad #gestiondeltiempo #comerciales #organizacion
 
 ## Instagram

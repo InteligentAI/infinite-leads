@@ -14,7 +14,7 @@ Nunca «¿cuándo te viene bien?».
 
 ¿Llamas antes de visitar o vas directamente?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/guion-llamada-en-frio.html
+👉 Artículo completo: https://infiniteleads.es/blog/guion-llamada-en-frio.html
 #ventas #llamadaenfrio #coldcalling #comerciales #ventasB2B
 
 ## Instagram

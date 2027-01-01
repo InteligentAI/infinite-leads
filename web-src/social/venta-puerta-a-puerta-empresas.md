@@ -12,7 +12,7 @@ Y lo que más se olvida: volver cuando dijiste que volverías.
 
 ¿Cuál es tu frase de apertura cuando entras en un negocio sin cita?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/venta-puerta-a-puerta-empresas.html
+👉 Artículo completo: https://infiniteleads.es/blog/venta-puerta-a-puerta-empresas.html
 #ventas #comerciales #ventaB2B #ventapresencial #prospeccion
 
 ## Instagram

@@ -49,7 +49,7 @@ Por cada entrada nueva crea también `web-src/social/<slug>.md` con este formato
 (1.ª línea: gancho fuerte, máx. 15 palabras)
 (3-6 párrafos muy cortos con la idea principal y 3 consejos prácticos, en primera persona como Edu Pons, comercial de calle)
 (Pregunta final para que comenten)
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/<slug>.html
+👉 Artículo completo: https://infiniteleads.es/blog/<slug>.html
 #ventas #comerciales #(3 hashtags más del tema)
 
 ## Instagram

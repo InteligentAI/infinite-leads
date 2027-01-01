@@ -13,7 +13,7 @@ Un bloque de prospección cada día y nunca tendrás un mes vacío.
 
 ¿Qué sector te da más clientes ahora mismo?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/prospeccion-de-clientes-en-tu-zona.html
+👉 Artículo completo: https://infiniteleads.es/blog/prospeccion-de-clientes-en-tu-zona.html
 #ventas #prospeccion #comerciales #ventasB2B #captaciondeclientes
 
 ## Instagram

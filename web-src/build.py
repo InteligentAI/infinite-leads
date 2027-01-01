@@ -10,8 +10,8 @@ import soluciones as sol
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("OUT_DIR", os.path.dirname(SRC))  # por defecto, la raíz del repositorio (GitHub Pages)
 PER_PAGE = 9
-SITE = (sys.argv[1] if len(sys.argv) > 1 else "https://inteligentai.github.io/infinite-leads").rstrip("/")
-APP = os.environ.get("APP_URL", "https://inteligentai.github.io/infinite-leads/app/")
+SITE = (sys.argv[1] if len(sys.argv) > 1 else "https://infiniteleads.es").rstrip("/")
+APP = os.environ.get("APP_URL", "https://infiniteleads.es/app/")
 try:
     CFG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"), encoding="utf-8"))
 except Exception:
@@ -438,7 +438,7 @@ def feeds(posts):
         pd = datetime.datetime(y, m_, d, 9, 0).strftime("%a, %d %b %Y 09:00:00 +0100")
         rss += f'<item><title>{e(p["title"])}</title><link>{SITE}/blog/{p["slug"]}.html</link><guid>{SITE}/blog/{p["slug"]}.html</guid><pubDate>{pd}</pubDate><description>{e(p["desc"])}</description></item>\n'
     rss += "</channel></rss>\n"
-    return sm, rss, f"User-agent: *\nAllow: /\nDisallow: /infinite-leads/app/\nDisallow: /infinite-leads/admin/\n\nSitemap: {SITE}/sitemap.xml\n"
+    return sm, rss, f"User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n"
 
 def legal_pages():
     import legal
@@ -535,13 +535,13 @@ def sobre_page(posts):
     return out + footer("", posts)
 
 def page404(posts):
-    out = head("Página no encontrada | Infinite Leads", "Esta página no existe. Vuelve al inicio de Infinite Leads.", "404.html", "img/og-home.jpg", "website", (), "/infinite-leads/", robots="noindex,follow") + header("/infinite-leads/", "")
+    out = head("Página no encontrada | Infinite Leads", "Esta página no existe. Vuelve al inicio de Infinite Leads.", "404.html", "img/og-home.jpg", "website", (), "/", robots="noindex,follow") + header("/", "")
     out += f'''<main id="contenido"><section class="sec"><div class="wrap" style="text-align:center">
 <h1 class="h-l">Esta página no existe</h1><p class="lead">Puede que el enlace esté mal escrito o que la página haya cambiado de sitio.</p>
-<div class="ctas" style="justify-content:center;margin-top:24px"><a class="btn btn-lime" href="/infinite-leads/">Ir al inicio</a><a class="btn btn-line" href="/infinite-leads/blog/">Ver el blog</a><a class="btn btn-line" href="{APP}">Abrir la app</a></div>
+<div class="ctas" style="justify-content:center;margin-top:24px"><a class="btn btn-lime" href="/">Ir al inicio</a><a class="btn btn-line" href="/blog/">Ver el blog</a><a class="btn btn-line" href="{APP}">Abrir la app</a></div>
 </div></section></main>
 '''
-    return out + footer("/infinite-leads/", posts)
+    return out + footer("/", posts)
 
 def llms_txt(posts):
     L = [f"# {BRAND}", "", "> App web para comerciales de calle en España: buscador de empresas por ubicación y sector, rutas optimizadas, CRM con embudo de ventas, importación de contactos con completado automático de datos y, próximamente, llamadas con IA que agendan citas.", "",

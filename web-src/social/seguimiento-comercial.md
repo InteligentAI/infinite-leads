@@ -12,7 +12,7 @@ Y en cada contacto aporto algo: un dato, una duda resuelta, una novedad. Si solo
 
 ¿Cuántos seguimientos haces antes de dar por perdido a un cliente?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/seguimiento-comercial.html
+👉 Artículo completo: https://infiniteleads.es/blog/seguimiento-comercial.html
 #ventas #seguimientocomercial #comerciales #ventasB2B #followup
 
 ## Instagram

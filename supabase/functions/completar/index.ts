@@ -17,7 +17,7 @@ const json = (data: unknown, status = 200) =>
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GKEY = (Deno.env.get("GOOGLE_PLACES_KEY") ?? "").trim();
-const UA = "InfiniteLeads/1.0 (+https://inteligentai.github.io/infinite-leads/)";
+const UA = "InfiniteLeads/1.0 (+https://infiniteleads.es/)";
 const POR_LLAMADA = 10;
 
 const admin = () => createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });

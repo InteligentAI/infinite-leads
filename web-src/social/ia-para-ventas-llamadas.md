@@ -13,7 +13,7 @@ Llega muy pronto. La lista de espera ya está abierta.
 
 ¿Dejarías que una IA hiciera tus primeras llamadas?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/ia-para-ventas-llamadas.html
+👉 Artículo completo: https://infiniteleads.es/blog/ia-para-ventas-llamadas.html
 #ventas #inteligenciaartificial #IA #comerciales #automatizacion
 
 ## Instagram

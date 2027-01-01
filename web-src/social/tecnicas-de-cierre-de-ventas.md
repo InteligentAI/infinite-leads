@@ -12,7 +12,7 @@ Mis cierres favoritos: por alternativa, por resumen y por siguiente paso. Y desp
 
 ¿Qué técnica de cierre te funciona mejor?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/tecnicas-de-cierre-de-ventas.html
+👉 Artículo completo: https://infiniteleads.es/blog/tecnicas-de-cierre-de-ventas.html
 #ventas #cierredeventas #comerciales #tecnicasdeventa #negociacion
 
 ## Instagram

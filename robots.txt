@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /infinite-leads/app/
-Disallow: /infinite-leads/admin/
+Disallow: /app/
+Disallow: /admin/
 
-Sitemap: https://inteligentai.github.io/infinite-leads/sitemap.xml
+Sitemap: https://infiniteleads.es/sitemap.xml

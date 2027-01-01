@@ -9,12 +9,12 @@ Tiempo aproximado: 45-60 minutos la primera vez.
 1. Crea una cuenta en **supabase.com** y un proyecto nuevo. Nombre: `infinite-leads`. Región: **Frankfurt (eu-central-1)**. Guarda la contraseña de la base de datos.
 2. Menú **SQL Editor → New query**: pega todo el archivo `supabase/schema.sql` y pulsa **Run**.
 3. Menú **Authentication → URL Configuration**:
-   - Site URL: `https://inteligentai.github.io/infinite-leads/app/`
-   - Redirect URLs: añade `https://inteligentai.github.io/infinite-leads/app/**`
+   - Site URL: `https://infiniteleads.es/app/`
+   - Redirect URLs: añade `https://infiniteleads.es/app/**`
 4. Menú **Project Settings → API**: copia la **Project URL** y la clave **anon public** (o *publishable*). **Pásamelas** y las pongo en `app/config.js`. Son públicas, no pasa nada por compartirlas. **Nunca compartas la clave `service_role`.**
 5. Entra en la app y **regístrate**. Luego, en el SQL Editor, ejecuta esto con tu correo para hacerte administrador:
    `update public.perfiles set rol = 'admin' where email = 'TU_CORREO';`
-6. Zona admin: `https://inteligentai.github.io/infinite-leads/admin/`
+6. Zona admin: `https://infiniteleads.es/admin/`
 
 ## 2. Stripe (pagos)
 
@@ -24,7 +24,7 @@ Tiempo aproximado: 45-60 minutos la primera vez.
 2. **Catálogo de productos → Añadir producto**, uno por plan, con precio **recurrente mensual** en EUR y el impuesto como **«no incluido en el precio»**:
    - Infinite Leads Starter: 19,90 €
    - Infinite Leads Pro: 39,90 €
-   - Infinite Leads Team: 99,00 €
+   - Infinite Leads Team: 149,00 €
    Copia el identificador de cada precio (empieza por `price_`).
 3. En la zona admin → **Planes y precios**, pega cada `price_…` en su plan y pulsa **Guardar**.
 4. **IVA**: en Stripe → **Impuestos → Tipos impositivos**, crea «IVA 21 %», no incluido, España. Copia su identificador (`txr_…`) para el paso 4 de abajo. (Si prefieres que Stripe calcule el IVA solo, usa *Stripe Tax* y en el paso 4 pon `STRIPE_AUTOMATIC_TAX = true` en lugar de `STRIPE_TAX_RATE`.)
@@ -53,7 +53,7 @@ Supabase → **Edge Functions → Secrets** (Gestionar secretos). Añade:
 | `STRIPE_SECRET_KEY` | Stripe → Desarrolladores → Claves de API → **Clave secreta** (`sk_test_…`) |
 | `STRIPE_WEBHOOK_SECRET` | la del paso 5 (`whsec_…`) |
 | `STRIPE_TAX_RATE` | el `txr_…` del IVA |
-| `APP_URL` | `https://inteligentai.github.io/infinite-leads/app/` |
+| `APP_URL` | `https://infiniteleads.es/app/` |
 
 Estas claves **no se comparten con nadie**, tampoco conmigo: las pegas tú directamente en Supabase.
 

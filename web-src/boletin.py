@@ -4,7 +4,7 @@ El HTML lleva {{nombre}} y {{baja}} para personalizar cada envío. Solo se enví
 import json, sys, re, html
 from pathlib import Path
 from PIL import Image
-R = Path(__file__).resolve().parent.parent; WEB = "https://inteligentai.github.io/infinite-leads/"
+R = Path(__file__).resolve().parent.parent; WEB = "https://infiniteleads.es/"
 num, out = sys.argv[1], Path(sys.argv[2]); cid = "--cid" in sys.argv; out.mkdir(parents=True, exist_ok=True)
 b = json.loads((R / f"web-src/boletines/{num}.json").read_text()); cfg = json.loads((R / "web-src/config.json").read_text())
 e = html.escape; NAVY, LIME, INK, MUTE = "#0b1a33", "#C8F53B", "#14233d", "#55637a"

@@ -13,7 +13,7 @@ Y la regla de oro: nunca bajes el precio a la primera.
 
 ¿Cuál es la objeción que más te cuesta responder?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/como-manejar-objeciones-de-venta.html
+👉 Artículo completo: https://infiniteleads.es/blog/como-manejar-objeciones-de-venta.html
 #ventas #objeciones #comerciales #negociacion #tecnicasdeventa
 
 ## Instagram

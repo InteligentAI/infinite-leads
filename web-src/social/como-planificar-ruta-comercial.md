@@ -13,7 +13,7 @@ Cinco minutos la noche anterior te devuelven horas cada semana.
 
 ¿Cuántas visitas haces de media al día?
 
-👉 Artículo completo: https://inteligentai.github.io/infinite-leads/blog/como-planificar-ruta-comercial.html
+👉 Artículo completo: https://infiniteleads.es/blog/como-planificar-ruta-comercial.html
 #ventas #comerciales #rutacomercial #productividad #organizacion
 
 ## Instagram
