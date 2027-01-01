@@ -13,6 +13,7 @@
   // campo → [nombre, sitio en la ficha]
   const CAMPO = {contacto: ['Persona de contacto', 'contact.name'], cargo: ['Cargo', 'contact.role'], movil: ['Móvil del contacto', 'contact.phone'], email_contacto: ['Email del contacto', 'contact.email'], telefono: ['Teléfono', 'tel'], email: ['Email', 'mail'], web: ['Web', 'web'], direccion: ['Dirección', 'addr'],
     operador: ['Operador actual', 'provTel'], luz_gas: ['Luz / gas actual', 'provEnergy'], gasto_mensual: ['Gasto mensual (€)', 'spend'], empleados_lineas: ['Líneas / empleados', 'size'], productos_interes: ['Productos de interés', 'interest']};
+  const cifra = v => (String(v).replace(/\.(?=\d{3}\b)/g, '').replace(',', '.').match(/\d+(\.\d+)?/) || [''])[0];
   const saca = (o, p) => p.split('.').reduce((a, k) => a?.[k], o) ?? '';
   let sb = null, cuenta = () => null, claves = null, modo = 'chat', hilo = [], cli = null, res = null, ocupado = false, rec = null, busca = '';
   const A = () => window.ilApp, leads = () => A().leads();
@@ -96,7 +97,7 @@
   // Solo se muestran propuestas completas y de clientes que existen
   function valida(acc) {
     const ls = leads();
-    return (acc || []).slice(0, 5).map(a => ({...a, l: ls[a.cliente - 1] || null})).filter(a => TXT[a.tipo] && (a.l || ['tarea', 'contar_visita'].includes(a.tipo)) && (!a.fecha || esDia(a.fecha)) && (a.tipo !== 'cita' || (esDia(a.fecha) && esHora(a.hora))) && (!['nota', 'dato', 'proxima', 'tarea'].includes(a.tipo) || a.texto) && (a.tipo !== 'dato' || CAMPO[a.campo]) && (a.tipo !== 'tarea' || (esDia(a.fecha) && (!a.hora || (esHora(a.hora) && esHora(a.hasta) && a.hasta > a.hora)))));
+    return (acc || []).slice(0, 5).map(a => ({...a, ...(a.campo === 'gasto_mensual' ? {texto: cifra(a.texto)} : {}), l: ls[a.cliente - 1] || null})).filter(a => TXT[a.tipo] && (a.l || ['tarea', 'contar_visita'].includes(a.tipo)) && (!a.fecha || esDia(a.fecha)) && (a.tipo !== 'cita' || (esDia(a.fecha) && esHora(a.hora))) && (!['nota', 'dato', 'proxima', 'tarea'].includes(a.tipo) || a.texto) && (a.tipo !== 'dato' || CAMPO[a.campo]) && (a.tipo !== 'tarea' || (esDia(a.fecha) && (!a.hora || (esHora(a.hora) && esHora(a.hasta) && a.hasta > a.hora)))));
   }
   async function enviar(texto, audio) {
     texto = (texto || '').trim(); if (ocupado || (!texto && !audio)) return;
@@ -153,7 +154,7 @@
       const obj = (d.objeciones || []).filter(Boolean);
       res = {l, resultado: A().res.includes(d.resultado) ? d.resultado : 'Interesado', texto: [d.resumen, obj.length ? 'Objeciones: ' + obj.join('; ') + '.' : ''].filter(Boolean).join('\n'), interes: A().heat.indexOf(d.interes), siguiente: d.siguiente || '', fecha: esDia(d.siguiente_fecha) ? d.siguiente_fecha : '',
         cf: esDia(d.cita_fecha) && esHora(d.cita_hora) ? d.cita_fecha : '', ch: esDia(d.cita_fecha) && esHora(d.cita_hora) ? d.cita_hora : '', consejo: d.consejo || '', oido: d.oido || '',
-        datos: (d.datos || []).filter(x => CAMPO[x.campo] && x.valor && norm(saca(l, CAMPO[x.campo][1])) !== norm(x.valor)).map(x => ({...x, on: true}))};
+        datos: (d.datos || []).map(x => x.campo === 'gasto_mensual' ? {...x, valor: cifra(x.valor)} : x).filter(x => CAMPO[x.campo] && x.valor && norm(saca(l, CAMPO[x.campo][1])) !== norm(x.valor)).map(x => ({...x, on: true}))};
       borrador = '';
       ocupado = false; if (modo === 'visita' && cli === l) pinta();
     } catch (e) { ocupado = false; if (modo !== 'visita') return; pintaV(); $('asE').textContent = e.message; if (e.cupo) window.ilGate?.('mejorar', e.message); }
