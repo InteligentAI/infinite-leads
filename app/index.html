@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v35</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v36</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -893,7 +893,7 @@ $('search').addEventListener('click', async () => {
   if (lim) {
     if (secs.length > lim.max_sectores) { status(`Tu plan ${lim.nombre} permite ${lim.max_sectores} sectores por búsqueda. Quita alguno o mejora tu plan.`, true); return gate('mejorar', `Busca en hasta 130 sectores a la vez con el plan Starter.`); }
     if (r > lim.radio_km * 1000) { r = lim.radio_km * 1000; status(`Tu plan ${lim.nombre} busca hasta ${String(lim.radio_km).replace('.', ',')} km. Busco con ese radio.`); }
-    if (dataSrc() === 'google' && !lim.google) { status('La búsqueda con Google está en el plan Pro. Busco con OpenStreetMap.'); store.set('il-src', 'osm'); }
+    if (dataSrc() === 'google' && !lim.google) { status('La búsqueda con Google está en los planes de pago. Busco con OpenStreetMap.'); store.set('il-src', 'osm'); }
   }
   $('search').disabled = true;
   if (dataSrc() === 'google') {

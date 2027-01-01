@@ -26,7 +26,7 @@ create table if not exists public.planes (
 
 insert into public.planes (id,nombre,precio_mes,contactos_mes,max_sectores,radio_km,max_clientes,rutas_varios_dias,agenda,google,horarios,llamadas_ia_min,usuarios,a_la_venta) values
   ('gratis','Gratis',0,50,3,2,25,false,false,false,false,0,1,true),
-  ('starter','Starter',19.90,500,130,10,null,false,true,false,false,0,1,true),
+  ('starter','Starter',19.90,500,130,10,null,false,true,true,false,0,1,true),
   ('pro','Pro',39.90,2000,130,20,null,true,true,true,true,0,1,true),
   ('pro_ia','Pro + Llamadas IA',79.90,2000,130,20,null,true,true,true,true,300,1,false),
   ('team','Team',149,6000,130,20,null,true,true,true,true,0,3,true)
