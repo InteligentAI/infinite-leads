@@ -84,7 +84,7 @@ SECTORES = [
   "pasos": ["Busca bares, restaurantes, hoteles o tiendas en tu radio.", "Crea la ruta del día con los abiertos ahora.", "Deja muestra o catálogo y apunta el interés.", "Vuelve en la fecha programada para cerrar el primer pedido."],
   "blog": ["como-planificar-ruta-comercial", "venta-puerta-a-puerta-empresas"],
   "faq": [("¿Puedo hacer rutas de varios días?", "Sí, en el plan Pro: la app reparte tus visitas en varios días según tu horario."),
-          ("¿Funciona con la ruta a pie?", "Sí. Puedes calcular la ruta a pie, en coche o en bicicleta y abrirla en Google Maps."),
+          ("¿Funciona con la ruta a pie?", "Sí. Puedes calcular la ruta a pie, en coche, en moto o aparcando una vez y siguiendo a pie, y abrirla en Google Maps."),
           ("¿Puedo subir mis clientes actuales?", "Sí, desde Excel, Google Contactos, el móvil o nuestra plantilla.")],
  },
  {

@@ -244,7 +244,7 @@ def landing(posts):
 <ul class="checks"><li>Más de 130 sectores, de 250 metros a 20 km de radio</li><li>Las dos fuentes juntas y sin repetidas: tú solo pulsas «Buscar»</li><li>Se actualiza cada mes</li><li>«Por confirmar»: te avisamos de los datos que pueden haber cambiado</li></ul></div></div>
 <div class="feat"><div class="feat-v">{phone("img/app-visitas.jpg", "Planificador de rutas comerciales en coche, moto o andando", 280)}</div>
 <div><p class="eyebrow">Rutas comerciales</p><h2>La ruta más rápida, sin dar vueltas.</h2><p>Un día o varios: reparte tus visitas según tus horarios, con turno de mañana y de tarde. Siempre cuenta el tiempo de desplazamiento entre clientes y te recomienda cómo moverte.</p>
-<ul class="checks"><li>Coche, moto o andando, con el tiempo real entre visitas</li><li>Respeta el horario de apertura de cada negocio</li><li>Minutos por visita a tu medida, también por empresa</li></ul></div></div>
+<ul class="checks"><li>Te dice si te conviene ir andando, en coche o en moto, contando lo que cuesta aparcar en cada zona</li><li>«Aparca aquí y haz estas visitas a pie»: menos vueltas buscando sitio</li><li>Respeta el horario de apertura de cada negocio</li><li>Minutos por visita a tu medida, también por empresa</li></ul></div></div>
 <div class="feat rev"><div><p class="eyebrow">Agenda</p><h2>Tu semana, con los huecos libres a la vista.</h2><p>Visitas, tareas y bloqueos en un solo calendario. Marca tus horarios disponibles y ni tú ni la IA pondréis nunca una cita encima de otra.</p>
 <ul class="checks"><li>Ruta de cada día desde la propia agenda</li><li>Horarios semanales y días sueltos</li><li>Llamar, cómo llegar y registrar la visita en un toque</li></ul></div>
 <div class="feat-v">{phone("img/app-agenda.jpg", "Agenda del comercial con visitas y huecos libres", 280)}</div></div>
@@ -689,6 +689,7 @@ def demo_app():
     a = cambia(a, '<link rel="manifest" href="manifest.webmanifest">', '<script>window.IL_DEMO_PLANES=' + json.dumps(planes, ensure_ascii=False) + '</script>\n<script src="datos.js"></script>\n<script src="ia.js"></script>\n<script src="servidor.js"></script>')
     a = a.replace('href="icon-192.png"', 'href="../app/icon-192.png"').replace('href="apple-touch-icon.png"', 'href="../app/apple-touch-icon.png"')
     a = cambia(a, "navigator.serviceWorker.register('sw.js').catch(() => {});", "")
+    a = cambia(a, "fetch('zonas.json')", "fetch('../app/zonas.json')")
     a = cambia(a, "window.addEventListener('hashchange', route);", "window.addEventListener('hashchange', route);\nwindow.ilDemoPos = p => setPos(...p);")
     a = cambia(a, '<script src="config.js"></script>\n<script src="equipo.js"></script>\n<script src="asistente.js"></script>\n<script src="cuenta.js"></script>',
                "<script>\n" + q + "\n</script>\n<script>\n" + c + "\n</script>\n<script>{const u = IL_DEMO_DATOS.U[JSON.parse(window.localStorage.getItem('ildemo:sesion'))]; if (u) ilDemoPos(u.pos);}</script>")
