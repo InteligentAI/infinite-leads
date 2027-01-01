@@ -149,7 +149,7 @@
         ${p.plan_hasta ? `<small>${p.suscripcion_estado === 'past_due' ? '⚠️ Pago pendiente. Revisa tu tarjeta.' : 'Próxima renovación: ' + new Date(p.plan_hasta).toLocaleDateString('es-ES')}</small>` : ''}</div>
       ${enEquipo ? `<p>Estás en el equipo <b>${esc(acct.equipo.nombre)}</b>. El plan lo lleva ${esc(acct.equipo.jefe)}.</p>` : ''}<h3 style="margin:16px 0 0;font-size:16px"${enEquipo ? ' hidden' : ''}>${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
       <div class="ilPlans">${venta.map(x => `<div class="ilPlan${x.id === l.id ? ' cur' : ''}"><b>${esc(x.nombre)}</b><span class="pr">${eur(x.precio_mes)}/mes + IVA</span>
-        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
+        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google (próximamente)' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
         <div class="ilPlan"${enEquipo ? ' hidden' : ''}><b>Pro + Llamadas IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
       ${'newsletter' in p ? `<label class="ilChk"><input type="checkbox" id="ilNewsC"${p.newsletter ? ' checked' : ''}> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera.</span></label>` : ''}
@@ -216,6 +216,7 @@
   window.addEventListener('pagehide', () => { if (pushTimer) subirDatos(true); });
 
   // ---------- Límites del plan (los usa la app) ----------
+  window.ilAdmin = () => acct?.perfil?.rol === 'admin';
   window.ilPlan = () => acct ? acct.plan : null;
   window.ilGate = (f, texto) => {
     if (!acct) { showLogin('in'); return false; }
@@ -309,6 +310,7 @@
         else showCuenta(h.includes('pago=cancelado') ? 'Has cancelado el pago. No se te ha cobrado nada.' : '');
         history.replaceState(null, '', location.pathname + '#buscar');
       } else if (acct.perfil.newsletter === null) preguntarNews();
+      window.ilRenderSrc?.();
       window.ilAsis?.iniciar(sb, () => acct);
       window.ilEquipo?.iniciar(sb, acct, () => subirDatos(true)).catch(e => console.warn('Equipo:', e.message));
     } catch (err) { forced = true; open(`<h2>No se pudo conectar</h2><p>${esc(err.message)}</p><button class="btn pri" type="button" data-il="recargar">Reintentar</button>`); }

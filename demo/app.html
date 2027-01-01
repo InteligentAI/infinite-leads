@@ -50,7 +50,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v34</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v35</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -89,11 +89,11 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 .seg button[aria-checked=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .seg button[aria-checked=true] small{color:var(--acc-ink)}
 #gBox{margin-top:10px}
-#gBox[hidden]{display:none}
+#gBox[hidden],.seg[hidden]{display:none}
 #gInfo.ok{color:var(--acc)}
 #gInfo.err{color:var(--warn)}
 </style>
-<div class="seg" role="radiogroup" aria-label="Buscar en">
+<div class="seg" role="radiogroup" aria-label="Buscar en" hidden>
   <button type="button" role="radio" data-src="osm" aria-checked="true">OpenStreetMap<small>gratis · menos datos</small></button>
   <button type="button" role="radio" data-src="google" aria-checked="false">Google<small>más completo · con teléfonos</small></button>
 </div>
@@ -955,7 +955,8 @@ async function finishSearch(){
 function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 
 // ---------- Google Places (opcional) ----------
-const dataSrc = () => store.get('il-src') || 'osm';
+// Google pide una clave propia: de momento solo la usa el administrador. Los clientes buscan sin configurar nada.
+const dataSrc = () => window.ilAdmin?.() && store.get('il-src') || 'osm';
 const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; };
 function pad2(n){ return String(n).padStart(2, '0'); }
 function gUsage(add){
@@ -966,7 +967,7 @@ function gUsage(add){
 function gInfo(t, cls){ $('gInfo').className = cls || ''; $('gInfo').textContent = t; }
 function gUsageLine(){ return `Consultas a Google este mes desde este móvil: ${gUsage(0)} (las primeras 1.000 son gratis).`; }
 function renderSrc(){
-  const s = dataSrc();
+  const s = dataSrc(); document.querySelector('.seg').hidden = !window.ilAdmin?.();
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.src === s));
   $('gBox').hidden = s !== 'google';
   if (s === 'google') { $('gKey').value = store.get('il-gkey') || ''; $('gWide').checked = !!store.get('il-gwide'); if (!$('gInfo').textContent) gInfo(store.get('il-gkey') ? gUsageLine() : 'Pega aquí la clave que te da Google Cloud.'); }
@@ -2625,7 +2626,7 @@ $('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => pic
 // ---------- Inicio ----------
 setRad(parseFloat(store.get('il-rad')) || 2);
 renderGroups();
-renderSrc();
+window.ilRenderSrc = renderSrc; renderSrc();
 $('telOnly').checked = !!store.get('il-telonly');
 $('telOnly').addEventListener('change', () => store.set('il-telonly', $('telOnly').checked));
 initApp();
@@ -3329,7 +3330,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
         ${p.plan_hasta ? `<small>${p.suscripcion_estado === 'past_due' ? '⚠️ Pago pendiente. Revisa tu tarjeta.' : 'Próxima renovación: ' + new Date(p.plan_hasta).toLocaleDateString('es-ES')}</small>` : ''}</div>
       ${enEquipo ? `<p>Estás en el equipo <b>${esc(acct.equipo.nombre)}</b>. El plan lo lleva ${esc(acct.equipo.jefe)}.</p>` : ''}<h3 style="margin:16px 0 0;font-size:16px"${enEquipo ? ' hidden' : ''}>${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
       <div class="ilPlans">${venta.map(x => `<div class="ilPlan${x.id === l.id ? ' cur' : ''}"><b>${esc(x.nombre)}</b><span class="pr">${eur(x.precio_mes)}/mes + IVA</span>
-        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
+        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google (próximamente)' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
         <div class="ilPlan"${enEquipo ? ' hidden' : ''}><b>Pro + Llamadas IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
       ${'newsletter' in p ? `<label class="ilChk"><input type="checkbox" id="ilNewsC"${p.newsletter ? ' checked' : ''}> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera.</span></label>` : ''}
@@ -3396,6 +3397,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
   window.addEventListener('pagehide', () => { if (pushTimer) subirDatos(true); });
 
   // ---------- Límites del plan (los usa la app) ----------
+  window.ilAdmin = () => acct?.perfil?.rol === 'admin';
   window.ilPlan = () => acct ? acct.plan : null;
   window.ilGate = (f, texto) => {
     if (!acct) { showLogin('in'); return false; }
@@ -3489,6 +3491,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
         else showCuenta(h.includes('pago=cancelado') ? 'Has cancelado el pago. No se te ha cobrado nada.' : '');
         history.replaceState(null, '', location.pathname + '#buscar');
       } else if (acct.perfil.newsletter === null) preguntarNews();
+      window.ilRenderSrc?.();
       window.ilAsis?.iniciar(sb, () => acct);
       window.ilEquipo?.iniciar(sb, acct, () => subirDatos(true)).catch(e => console.warn('Equipo:', e.message));
     } catch (err) { forced = true; open(`<h2>No se pudo conectar</h2><p>${esc(err.message)}</p><button class="btn pri" type="button" data-il="recargar">Reintentar</button>`); }

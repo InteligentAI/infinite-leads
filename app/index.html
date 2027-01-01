@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v34</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v35</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -86,11 +86,11 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 .seg button[aria-checked=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .seg button[aria-checked=true] small{color:var(--acc-ink)}
 #gBox{margin-top:10px}
-#gBox[hidden]{display:none}
+#gBox[hidden],.seg[hidden]{display:none}
 #gInfo.ok{color:var(--acc)}
 #gInfo.err{color:var(--warn)}
 </style>
-<div class="seg" role="radiogroup" aria-label="Buscar en">
+<div class="seg" role="radiogroup" aria-label="Buscar en" hidden>
   <button type="button" role="radio" data-src="osm" aria-checked="true">OpenStreetMap<small>gratis · menos datos</small></button>
   <button type="button" role="radio" data-src="google" aria-checked="false">Google<small>más completo · con teléfonos</small></button>
 </div>
@@ -952,7 +952,8 @@ async function finishSearch(){
 function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 
 // ---------- Google Places (opcional) ----------
-const dataSrc = () => store.get('il-src') || 'osm';
+// Google pide una clave propia: de momento solo la usa el administrador. Los clientes buscan sin configurar nada.
+const dataSrc = () => window.ilAdmin?.() && store.get('il-src') || 'osm';
 const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; };
 function pad2(n){ return String(n).padStart(2, '0'); }
 function gUsage(add){
@@ -963,7 +964,7 @@ function gUsage(add){
 function gInfo(t, cls){ $('gInfo').className = cls || ''; $('gInfo').textContent = t; }
 function gUsageLine(){ return `Consultas a Google este mes desde este móvil: ${gUsage(0)} (las primeras 1.000 son gratis).`; }
 function renderSrc(){
-  const s = dataSrc();
+  const s = dataSrc(); document.querySelector('.seg').hidden = !window.ilAdmin?.();
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.src === s));
   $('gBox').hidden = s !== 'google';
   if (s === 'google') { $('gKey').value = store.get('il-gkey') || ''; $('gWide').checked = !!store.get('il-gwide'); if (!$('gInfo').textContent) gInfo(store.get('il-gkey') ? gUsageLine() : 'Pega aquí la clave que te da Google Cloud.'); }
@@ -2621,7 +2622,7 @@ $('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => pic
 // ---------- Inicio ----------
 setRad(parseFloat(store.get('il-rad')) || 2);
 renderGroups();
-renderSrc();
+window.ilRenderSrc = renderSrc; renderSrc();
 $('telOnly').checked = !!store.get('il-telonly');
 $('telOnly').addEventListener('change', () => store.set('il-telonly', $('telOnly').checked));
 initApp();

@@ -157,7 +157,7 @@ FUNCIONES = [
   "h1": "Buscador de empresas por zona y sector para prospectar clientes",
   "intro": "¿Qué empresas hay en este polígono? ¿Cuántas clínicas, talleres o restaurantes tengo a 2 km? Infinite Leads detecta dónde estás y te enseña todos los negocios de los sectores que eliges, listos para visitarlos o llamarlos.",
   "dolor": ["Buscar empresas una a una en el mapa te lleva horas.", "Las bases de datos compradas están desactualizadas.", "No sabes qué hay en una zona nueva antes de ir."],
-  "ayuda": ["<b>Más de 130 sectores</b> combinables en una misma búsqueda.", "<b>Radio de 250 m a 20 km</b> desde tu ubicación o desde una dirección.", "<b>Dos fuentes de datos:</b> OpenStreetMap gratis o Google para resultados más completos.", "<b>Filtros útiles:</b> solo con teléfono, abiertos ahora, ordenar por distancia."],
+  "ayuda": ["<b>Más de 130 sectores</b> combinables en una misma búsqueda.", "<b>Radio de 250 m a 20 km</b> desde tu ubicación o desde una dirección.", "<b>Sin configurar nada:</b> abres la app, eliges zona y buscas.", "<b>Filtros útiles:</b> solo con teléfono, abiertos ahora, ordenar por distancia."],
   "pasos": ["Usa tu ubicación o escribe una dirección.", "Elige sectores y radio.", "Revisa la lista y el mapa.", "Guarda las empresas que te interesan como clientes."],
   "blog": ["prospeccion-de-clientes-en-tu-zona", "guion-llamada-en-frio"],
   "faq": [("¿De dónde salen los datos?", "De OpenStreetMap y, en los planes que lo incluyen, de Google. Son datos públicos de los negocios."),
