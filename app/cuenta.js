@@ -88,6 +88,9 @@
         if (!data.session) return showLogin('in', `Te hemos enviado un correo a <b>${esc(email)}</b>. Abre el enlace para confirmar tu cuenta y después entra aquí.`);
         return entrar(data.session);
       }
+      // Los usuarios de prueba viven en la demostración: si alguien los escribe aquí, lo llevamos allí
+      const demo = /^(gratis|starter|pro|team|pablo|nerea)@infiniteleads\.demo$/i.exec(email);
+      if (demo && window.IL_CFG.supabaseUrl !== 'demo') { if (password !== 'demo2027') return msg('Correo o contraseña incorrectos', 'err'); location.href = '../demo/app.html?u=' + (demo[1].toLowerCase() === 'team' ? 'jefa' : demo[1].toLowerCase()); return; }
       msg('Entrando…');
       const {data, error} = await sb.auth.signInWithPassword({email, password});
       if (error) return msg(traduce(error.message), 'err');

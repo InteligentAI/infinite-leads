@@ -12,8 +12,8 @@
   "nombre": "Bienvenida",
   "cuando": "Nada más confirmar la cuenta",
   "tipo": "servicio",
-  "asunto": "{{nombre}}, tu cuenta está lista: empieza por aquí",
-  "previo": "Tres pasos para salir hoy con tu primera ruta."
+  "asunto": "{{nombre}}, tu cuenta en Infinite Leads ya está activa",
+  "previo": "Tres pasos para preparar tu primera ruta de visitas."
  },
  {
   "slug": "2-bienvenida-plan-de-pago",
@@ -21,15 +21,15 @@
   "cuando": "Al contratar Starter, Pro o Team",
   "tipo": "servicio",
   "asunto": "Tu plan {{plan}} ya está activo",
-  "previo": "Gracias por confiar en Infinite Leads. Esto es lo primero que haría yo."
+  "previo": "Gracias por confiar en Infinite Leads. Así puedes empezar."
  },
  {
   "slug": "3-mejora-datos",
   "nombre": "Motivo 1: completar datos",
   "cuando": "Día 4 con el plan Gratis",
   "tipo": "comercial",
-  "asunto": "¿Te faltan teléfonos en tu lista?",
-  "previo": "La app puede buscarlos por ti."
+  "asunto": "Completa los datos de tus clientes",
+  "previo": "La app busca teléfonos, correos, webs y direcciones por ti."
  },
  {
   "slug": "4-casi-al-limite",
@@ -44,23 +44,23 @@
   "nombre": "Motivo 3: la agenda",
   "cuando": "Día 14 con el plan Gratis",
   "tipo": "comercial",
-  "asunto": "El hueco entre dos visitas también vende",
-  "previo": "Organiza la semana y deja de cruzar la ciudad dos veces."
+  "asunto": "Organiza tu semana comercial con la Agenda",
+  "previo": "Citas, horarios y trayectos en un solo sitio."
  },
  {
   "slug": "6-mejora-comparativa",
   "nombre": "Comparativa de planes",
   "cuando": "Día 30 con el plan Gratis",
   "tipo": "comercial",
-  "asunto": "¿Gratis, Starter o Pro? Elige en un minuto",
-  "previo": "Una tabla y tres frases para decidir."
+  "asunto": "Compara los planes Gratis, Starter y Pro",
+  "previo": "Qué incluye cada uno y cuál encaja contigo."
  },
  {
   "slug": "7-que-te-falta",
   "nombre": "Pregunta personal",
   "cuando": "Día 60 con el plan Gratis. Es el último",
   "tipo": "comercial",
-  "asunto": "¿Qué te falta para usarla más?",
-  "previo": "Una pregunta rápida, sin compromiso."
+  "asunto": "¿Cómo podemos mejorar Infinite Leads para ti?",
+  "previo": "Tu opinión nos ayuda a mejorar."
  }
 ]

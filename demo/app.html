@@ -49,7 +49,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v28</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v29</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -3002,6 +3002,9 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
         if (!data.session) return showLogin('in', `Te hemos enviado un correo a <b>${esc(email)}</b>. Abre el enlace para confirmar tu cuenta y después entra aquí.`);
         return entrar(data.session);
       }
+      // Los usuarios de prueba viven en la demostración: si alguien los escribe aquí, lo llevamos allí
+      const demo = /^(gratis|starter|pro|team|pablo|nerea)@infiniteleads\.demo$/i.exec(email);
+      if (demo && window.IL_CFG.supabaseUrl !== 'demo') { if (password !== 'demo2027') return msg('Correo o contraseña incorrectos', 'err'); location.href = '../demo/app.html?u=' + (demo[1].toLowerCase() === 'team' ? 'jefa' : demo[1].toLowerCase()); return; }
       msg('Entrando…');
       const {data, error} = await sb.auth.signInWithPassword({email, password});
       if (error) return msg(traduce(error.message), 'err');
