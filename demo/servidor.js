@@ -1,7 +1,7 @@
 /* Infinite Leads · Demostración: un «servidor» de mentira dentro del navegador.
    Usa la misma app que los clientes, pero no toca las cuentas reales: todo se guarda solo en este dispositivo. */
 (function () {
-  const D = window.IL_DEMO_DATOS, V = 3, LS = window.localStorage, KDB = 'ildemo:db', KSES = 'ildemo:sesion', KLOC = 'ildemo:local';
+  const D = window.IL_DEMO_DATOS, V = 4, LS = window.localStorage, KDB = 'ildemo:db', KSES = 'ildemo:sesion', KLOC = 'ildemo:local';
   const lee = k => { try { return JSON.parse(LS.getItem(k)); } catch (e) { return null; } }, pon = (k, v) => LS.setItem(k, JSON.stringify(v));
   const CLAVE = 'demo2027', CORREO = {gratis: 'gratis@infiniteleads.demo', starter: 'starter@infiniteleads.demo', pro: 'pro@infiniteleads.demo', jefa: 'team@infiniteleads.demo', pablo: 'pablo@infiniteleads.demo', nerea: 'nerea@infiniteleads.demo'};
   const copia = x => JSON.parse(JSON.stringify(x));

@@ -160,7 +160,9 @@
     }
     citas.forEach(l => { l.stage = 'Por visitar'; });
     leads.forEach(l => { delete l._z; delete l._p; });
-    const vsel = leads.filter(l => l.lat != null && l.status !== 'visitada' && ['Por visitar', 'Cita'].includes(l.stage)).map(l => l.k);
+    // En la ruta: lo pendiente y sin cita que le queda cerca (máximo 8), como haría un comercial para un día
+    const km = l => Math.hypot((l.lat - u.pos[0]) * 111, (l.lon - u.pos[1]) * 86);
+    const vsel = leads.filter(l => l.lat != null && l.stage === 'Por visitar' && km(l) < 12).sort((a, b) => km(a) - km(b)).slice(0, 8).map(l => l.k);
     return {faltan, datos: {'il-leads': leads, 'il-vsel': vsel, 'il-blocks': blocks, 'il-exc': exc, 'il-avail': u.av, 'il-rMin': String(u.dur), 'il-margin': 15, 'il-mode': u.modo, 'il-rad': u.rad, 'il-sel': u.sel, 'il-who': u.nombre, 'il-rStart': u.av[1][1], 'il-rM2': '14:00', 'il-rA1': u.av[1][3] || '16:00', 'il-rEnd': '19:30', 'il-rBack': true, 'il-seen': []}};
   }
   window.IL_DEMO_DATOS = {U, crear, ymd};
