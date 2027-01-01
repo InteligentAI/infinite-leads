@@ -17,7 +17,7 @@ La tarea programada coge el primero sin marcar. Puedes añadir, quitar o reorden
 ## Pendientes
 Entre corchetes va la categoría (`cat`) de cada entrada. Las categorías las eligió Edu; van alternadas.
 
-- [ ] [Técnicas de venta] Cómo aumentar las ventas sin trabajar más horas: las palancas que de verdad mueven el número
+- [x] [Técnicas de venta] Cómo aumentar las ventas sin trabajar más horas: las palancas que de verdad mueven el número (2027-01-01, como-aumentar-las-ventas-sin-trabajar-mas-horas)
 - [ ] [Agenda] La agenda del comercial: por qué es la herramienta que más ventas te da
 - [ ] [Motivación y hábitos] Cómo mantener la motivación en la venta en la calle cuando todo son «noes»
 - [ ] [Rentabilidad] Rentabilidad del comercial: cómo calcular cuánto te cuesta cada venta y mejorarlo

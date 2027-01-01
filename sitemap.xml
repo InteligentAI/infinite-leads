@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 <url><loc>https://infiniteleads.es/</loc><lastmod>2027-01-01</lastmod><priority>1.0</priority></url>
-<url><loc>https://infiniteleads.es/blog/</loc><lastmod>2026-12-15</lastmod><priority>0.8</priority></url>
+<url><loc>https://infiniteleads.es/blog/</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority></url>
 <url><loc>https://infiniteleads.es/soluciones/app-comerciales-telecomunicaciones.html</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority></url>
 <url><loc>https://infiniteleads.es/soluciones/app-comerciales-energia.html</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority></url>
 <url><loc>https://infiniteleads.es/soluciones/app-comerciales-seguros.html</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority></url>
@@ -13,7 +13,8 @@
 <url><loc>https://infiniteleads.es/soluciones/importar-completar-contactos.html</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority></url>
 <url><loc>https://infiniteleads.es/soluciones/</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority></url>
 <url><loc>https://infiniteleads.es/sobre-nosotros.html</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-<url><loc>https://infiniteleads.es/blog/pagina-2.html</loc><lastmod>2026-12-15</lastmod><priority>0.5</priority></url>
+<url><loc>https://infiniteleads.es/blog/pagina-2.html</loc><lastmod>2027-01-01</lastmod><priority>0.5</priority></url>
+<url><loc>https://infiniteleads.es/blog/como-aumentar-las-ventas-sin-trabajar-mas-horas.html</loc><lastmod>2027-01-01</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/como-aumentar-las-ventas-sin-trabajar-mas-horas.jpg</image:loc></image:image></url>
 <url><loc>https://infiniteleads.es/blog/ia-para-ventas-llamadas.html</loc><lastmod>2026-12-15</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/ia-para-ventas-llamadas.jpg</image:loc></image:image></url>
 <url><loc>https://infiniteleads.es/blog/gestion-del-tiempo-comercial.html</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/gestion-del-tiempo-comercial.jpg</image:loc></image:image></url>
 <url><loc>https://infiniteleads.es/blog/crm-para-comerciales.html</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/crm-para-comerciales.jpg</image:loc></image:image></url>
@@ -24,4 +25,5 @@
 <url><loc>https://infiniteleads.es/blog/prospeccion-de-clientes-en-tu-zona.html</loc><lastmod>2026-11-23</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/prospeccion-de-clientes-en-tu-zona.jpg</image:loc></image:image></url>
 <url><loc>https://infiniteleads.es/blog/como-planificar-ruta-comercial.html</loc><lastmod>2026-11-19</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/como-planificar-ruta-comercial.jpg</image:loc></image:image></url>
 <url><loc>https://infiniteleads.es/blog/venta-puerta-a-puerta-empresas.html</loc><lastmod>2026-11-16</lastmod><priority>0.7</priority><image:image><image:loc>https://infiniteleads.es/img/blog/venta-puerta-a-puerta-empresas.jpg</image:loc></image:image></url>
+<url><loc>https://infiniteleads.es/blog/categoria-tecnicas-de-venta.html</loc><lastmod>2027-01-01</lastmod><priority>0.5</priority></url>
 </urlset>
