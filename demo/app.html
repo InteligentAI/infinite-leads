@@ -49,7 +49,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v27</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v28</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -2781,7 +2781,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
       h += `<ul class="eqL eqC">${ms.map(x => `<li><div class="eqP"><b>${nom(x)}</b><span class="eqTag">${x.rol === 'jefe' ? 'Responsable' : 'Comercial'}</span></div><small>${esc([x.email, x.telefono].filter(Boolean).join(' · '))}<br>Último acceso: ${esc(hace(x.ultimo_acceso))}${x.por_recoger ? ` · ${pl(x.por_recoger, 'cliente')} por recoger` : ''}</small>
           ${x.rol !== 'jefe' ? `<div class="eqA"><button type="button" class="btn" data-eq="quitar" data-id="${esc(x.id)}">Quitar del equipo</button></div>` : ''}</li>`).join('')}
         ${panel.invitaciones.map(i => `<li><div class="eqP"><b>${esc(i.nombre || 'Invitación')}</b><span class="eqTag">Invitación enviada</span></div><small>Caduca el ${new Date(i.caduca).toLocaleDateString('es-ES')}</small><div class="eqA"><button type="button" class="btn" data-eq="compartir" data-c="${esc(i.codigo)}">Copiar enlace</button><button type="button" class="btn" data-eq="anular" data-c="${esc(i.codigo)}">Anular</button></div></li>`).join('')}</ul>
-        <h3>Invitar a un comercial</h3>${libres > 0 ? `<p>Te damos un enlace para enviárselo por WhatsApp o correo. Sirve una sola vez y caduca en 7 días. Te ${libres === 1 ? 'queda 1 usuario' : `quedan ${libres} usuarios`}.</p><div class="eqU"><label>Nombre<input type="text" id="eqNom" maxlength="80" autocomplete="off" placeholder="Ej.: Pablo Navarro"></label><div class="eqA"><button type="button" class="btn pri" data-eq="invitar">Crear invitación</button></div></div>` : '<p>Has usado todos los usuarios de tu plan. Cada usuario adicional cuesta 39 €/mes + IVA.</p>'}`;
+        <h3>Invitar a un comercial</h3>${libres > 0 ? `<p>Te damos un enlace para enviárselo por WhatsApp o correo. Sirve una sola vez y caduca en 7 días. Te ${libres === 1 ? 'queda 1 usuario' : `quedan ${libres} usuarios`}.</p><div class="eqU"><label>Nombre<input type="text" id="eqNom" maxlength="80" autocomplete="off" placeholder="Ej.: Pablo Navarro"></label><div class="eqA"><button type="button" class="btn pri" data-eq="invitar">Crear invitación</button></div></div>` : '<p>Has usado todos los usuarios de tu plan. Cada usuario adicional cuesta 39 €/mes + IVA. <a href="mailto:info@infiniteleads.es?subject=Ampliar%20usuarios%20del%20equipo" style="color:var(--acc)">Escríbenos</a> y te los activamos.</p>'}`;
     }
     pinta(h);
   }
