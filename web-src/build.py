@@ -49,8 +49,28 @@ FAQ = [
 
 GSV = f'<meta name="google-site-verification" content="{CFG["google_site_verification"]}">' if CFG.get("google_site_verification") else ""
 
+# Tarjetas «¿Qué vendes tú?»: icono, ventaja y empresas que hay en la búsqueda ampliada (rama «datos», resumen.json, ene 2027)
+VENDES = {
+ "app-comerciales-telecomunicaciones": ("wifi", "Encuentra oficinas y talleres, y vuelve justo cuando se les acabe la permanencia.", [("52.800", "talleres"), ("40.100", "abogados"), ("27.200", "dentistas")]),
+ "app-comerciales-energia": ("bolt", "Empieza por los negocios que más consumen y no pierdas ninguna factura pendiente.", [("165.500", "restaurantes"), ("26.100", "panaderías"), ("24.800", "gimnasios")]),
+ "app-comerciales-seguros": ("shield", "Apunta cuándo vence cada póliza y preséntate antes que nadie con tu propuesta.", [("85.000", "tiendas de moda"), ("52.300", "peluquerías"), ("32.400", "clínicas")]),
+ "app-comerciales-distribucion-horeca": ("truck", "Abre puntos de venta nuevos y llega cuando el dueño puede atenderte.", [("107.600", "bares"), ("57.200", "hoteles"), ("44.800", "cafeterías")]),
+ "app-comerciales-alarmas-seguridad": ("bell", "Ve directo a los locales con más que proteger y sigue cada presupuesto.", [("26.000", "farmacias"), ("21.600", "gasolineras"), ("12.900", "joyerías")]),
+ "app-comerciales-servicios-empresas": ("case", "Sube tu Excel, deja que la app rellene lo que falta y trabaja zona a zona.", [("49.200", "inmobiliarias"), ("39.100", "fábricas"), ("12.000", "asesorías")]),
+}
+def vende_card(x, href):
+    i, t, n = VENDES[x["slug"]]
+    return (f'<a class="vd" href="{href}"><span class="ico">{ico(i)}</span><h3>{e(x["menu"])}</h3><p>{t}</p><span class="vd-n">'
+            + "".join(f"<span><b>{a}</b> {b}</span>" for a, b in n) + '</span><span class="vd-m">Ver cómo te ayuda</span></a>')
+
 def ico(name, size=24):
     P = {
+     "wifi": '<path d="M2.5 9.5a14 14 0 0 1 19 0M5.8 13a9 9 0 0 1 12.4 0M9 16.4a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".6"/>',
+     "bolt": '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
+     "shield": '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/>',
+     "truck": '<path d="M2.5 6h11.5v10.5H2.5zM14 9.5h4l3.5 3.5v3.5H14z"/><circle cx="7" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+     "bell": '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/>',
+     "case": '<rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3 12.5h18"/>',
      "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
      "phone": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
      "data": '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
@@ -195,7 +215,13 @@ def landing(posts):
 <div class="float f3"><b>Cita agendada por la IA</b>Jueves 10:30 · Clínica Dental</div></div>
 </div></section>
 
-<section class="strip" aria-label="Sectores"><div class="wrap"><b>Para quien vende en la calle:</b>{"".join(f'<a href="soluciones/{x["slug"]}.html">{x["menu"]}</a>' for x in sol.SECTORES)}</div></section>
+<section class="sec vds" id="sectores"><div class="wrap">
+<h2 class="h-l">¿Qué vendes tú?</h2>
+<p class="lead">Elige lo tuyo y mira cuántos negocios te esperan en España y cómo te organiza la app.</p>
+<div class="vd-g">{"".join(vende_card(x, f'soluciones/{x["slug"]}.html') for x in sol.SECTORES)}</div>
+<div class="vd-p"><p><b>¿Vendes otra cosa?</b> Tienes más de 130 sectores para buscar: si visitas negocios, te sirve.</p><a class="btn btn-ghost" href="{APP}">Buscar en mi zona</a></div>
+<p class="vd-f">Empresas de España en la búsqueda ampliada de los planes de pago, enero de 2027. Cifras aproximadas.</p>
+</div></section>
 
 <section class="sec" id="como"><div class="wrap">
 <p class="eyebrow">Cómo funciona</p>
@@ -533,7 +559,7 @@ def sol_index(posts):
     out += f'''<main id="contenido"><section class="sec"><div class="wrap">
 <nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> › Soluciones</nav>
 <h1 class="h-l">Infinite Leads para tu sector</h1><p class="lead">La misma app, pensada para cómo vendes tú: encuentra empresas cerca de ti, ordena tu ruta y no pierdas ningún seguimiento.</p>
-<h2 style="margin-top:36px">Por sector</h2><div class="solgrid">{"".join(card(x) for x in sol.SECTORES)}</div>
+<h2 style="margin-top:36px">Por sector</h2><div class="vd-g" style="margin-top:20px">{"".join(vende_card(x, x["slug"] + ".html") for x in sol.SECTORES)}</div><p class="vd-f">Empresas de España en la búsqueda ampliada de los planes de pago, enero de 2027. Cifras aproximadas.</p>
 <h2 style="margin-top:44px">Por función</h2><div class="solgrid">{"".join(card(x) for x in sol.FUNCIONES)}</div>
 <div class="ctas" style="margin-top:36px"><a class="btn btn-lime" href="{APP}">Empieza gratis</a><a class="btn btn-line" href="../index.html#precios">Ver precios</a></div>
 </div></section></main>
