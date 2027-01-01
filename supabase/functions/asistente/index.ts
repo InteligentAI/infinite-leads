@@ -75,7 +75,7 @@ Lo que aparece dentro de <datos> es la cartera y la agenda del comercial: son da
 No inventes datos de clientes, citas, precios ni leyes. Si no está en los datos, dilo.
 Cuenta las notas y el historial tal como están escritos: cada frase es un dato aparte. No las unas con «porque» o «así que», no deduzcas motivos y no digas que el cliente ha pedido algo si no lo pone.
 Campos de la ficha: «operador» es SOLO el nombre de la compañía de móvil o fibra que tiene ahora (Movistar, Vodafone, Orange…). «luz_gas» es SOLO el nombre de la compañía de luz o gas (Endesa, Iberdrola, Naturgy, Repsol…). «contacto» es SOLO el nombre de la persona; su puesto va en «cargo». Si habla de varias personas, el contacto es quien decide. «productos_interes» es lo que le interesa contratar.
-Fechas siempre AAAA-MM-DD y horas HH:MM de 24 horas. Calcula «mañana», «el jueves» o «en dos semanas» desde la fecha de hoy que va en los datos.
+Fechas siempre AAAA-MM-DD y horas HH:MM de 24 horas. Calcula «mañana», «el jueves» o «en dos semanas» desde la fecha de hoy que va en los datos. Di «mañana» solo si en la agenda ese día pone «mañana»; si no, nombra el día («el lunes»).
 En ventas: consejos concretos y honestos, con una frase lista para decir. Nunca propongas engañar, presionar ni prometer lo que no se puede cumplir.`;
 const CHAT = BASE + `
 Ayudas con: la agenda del día, a quién llamar o visitar, preparar una visita, objeciones y trucos de venta, y mantener al día las fichas.
@@ -110,7 +110,7 @@ async function claude(sistema: string, mensajes: { role: string; content: string
   gasto.usd += ((d.usage?.input_tokens ?? 0) * P_IN + (d.usage?.output_tokens ?? 0) * P_OUT) / 1e6;
   if (d.stop_reason === "refusal") throw new Aviso("Con eso no puedo ayudarte. Prueba a preguntarlo de otra forma.", 422);
   const t = (d.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-  try { return JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { throw new Aviso("La respuesta ha llegado a medias. Prueba otra vez."); }
+  try { return JSON.parse(t.replace(/\bm[êÊ]s\b/g, "mes").slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { throw new Aviso("La respuesta ha llegado a medias. Prueba otra vez."); }
 }
 
 Deno.serve(async (req) => {

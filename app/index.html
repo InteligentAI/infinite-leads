@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v33</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v34</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -1269,7 +1269,7 @@ function markerStyle(x){
 function drawMap(list, reset){
   if (typeof L === 'undefined') { $('map').textContent = 'No se pudo cargar el mapa.'; return; }
   if (!map) {
-    map = L.map('map', {zoomControl: true});
+    map = L.map('map', {zoomControl: true}).setView([pos.lat, pos.lon], 14); // sin esto, el círculo no se puede medir y el mapa sale vacío
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
     layer = L.layerGroup().addTo(map);
     map.getContainer().addEventListener('click', e => {
