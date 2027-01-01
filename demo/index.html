@@ -25,7 +25,7 @@
   const acc = (id, t) => `<dl><dt>Usuario</dt><dd>${C[id]}</dd><dt>Contraseña</dt><dd>${CLAVE}</dd></dl><a class="btn btn-lime" href="app.html?u=${id}">${t}</a>`;
   const card = (id, plan, txt) => `<article class="dc"><h2>${plan}</h2><p class="who">${U[id].nombre} · ${U[id].sector}</p><p>${txt}</p>${acc(id, 'Entrar como ' + U[id].nombre.split(' ')[0])}</article>`;
   document.getElementById('g').innerHTML =
-    card('gratis', 'Plan Gratis', 'Empieza en Granada a pie. Está cerca de sus límites: 38 de 50 contactos y 18 de 25 clientes. Sin agenda.') +
+    card('gratis', 'Plan Gratis', 'Empieza en Granada a pie. Está cerca de sus límites: 38 de 50 empresas nuevas y 18 de 25 clientes. Sin agenda.') +
     card('starter', 'Plan Starter', 'Seguros para negocios en Sevilla, en moto. Agenda con horarios, 9 citas y 6 clientes importados por completar.') +
     card('pro', 'Plan Pro', 'Telecos y energía en Mallorca. 68 clientes, 15 citas en varios días y rutas por Palma, Inca y Manacor.') +
     `<article class="dc tm"><h2>Plan Team</h2><p>Equipamiento de hostelería en Valencia. Marta dirige, Pablo lleva Torrent y Paterna, y Nerea, Sagunto y Alzira. Entra como Marta y pulsa «Equipo».</p><div class="tg">${[['jefa', 'Responsable'], ['pablo', 'Comercial'], ['nerea', 'Comercial']].map(([id, r]) => `<div><p class="who">${U[id].nombre} · ${r}</p>${acc(id, 'Entrar como ' + U[id].nombre.split(' ')[0])}</div>`).join('')}</div></article>`;

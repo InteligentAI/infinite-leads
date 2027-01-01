@@ -180,3 +180,7 @@ a{color:var(--lime)}a:hover{color:var(--lime2)}
 .cats a:hover{border-color:var(--lime)}
 .cats a.on{background:var(--lime);color:#0A1530;border-color:var(--lime)}
 @media (max-width:760px){.menu a.solo-pc{display:none}}
+
+.grid2c{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:24px 0 32px}.grid2c h3{margin:0 0 12px;color:#fff}.grid2c .checks{margin:0}
+.zonas{width:100%;max-width:440px;background:var(--bg2);border:1px solid #1C2D5A;border-radius:22px;padding:22px}.zonas table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.zonas caption{text-align:left;font-weight:700;color:var(--tx);padding-bottom:10px}
+.zonas th,.zonas td{padding:11px 0;border-top:1px solid #1C2D5A;text-align:right;color:#A9B6D6;font-weight:400}.zonas thead th{border-top:0;font-size:14px}.zonas th:first-child{text-align:left}.zonas tbody th{color:var(--tx)}.zonas td:last-child{color:#C8F53B;font-weight:800;font-size:19px}.zonas p{font-size:13px;color:#A9B6D6;margin:12px 0 0}

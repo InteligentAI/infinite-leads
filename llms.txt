@@ -1,6 +1,6 @@
 # Infinite Leads
 
-> App web para comerciales de calle en España: buscador de empresas por ubicación y sector, rutas optimizadas, CRM con embudo de ventas, importación de contactos con completado automático de datos y, próximamente, llamadas con IA que agendan citas.
+> App web para comerciales de calle en España: buscador de empresas por ubicación y sector, rutas optimizadas, CRM con embudo de ventas, importación de clientes que rellena sola los datos que faltan y, próximamente, llamadas con IA que agendan citas.
 
 ## Producto
 - [Inicio y funciones](https://infiniteleads.es/): qué hace la app y para quién es
@@ -17,7 +17,7 @@
 - [Servicios a empresas](https://infiniteleads.es/soluciones/app-comerciales-servicios-empresas.html): Asesorías, limpieza, software, renting o formación: encuentra empresas de tu zona, planifica visitas y lleva el seguimiento de cada oportunidad.
 - [Planificador de rutas comerciales](https://infiniteleads.es/soluciones/planificador-rutas-comerciales.html): Crea la ruta más rápida para tus visitas comerciales, a pie o en coche, con tus horarios y citas. Ábrela en Google Maps con un toque. Gratis.
 - [Buscador de empresas por zona](https://infiniteleads.es/soluciones/buscador-empresas-por-zona.html): Encuentra todas las empresas a tu alrededor por sector y radio, con dirección, teléfono, web y horario. Para prospección comercial. Pruébalo gratis.
-- [Importar y completar contactos](https://infiniteleads.es/soluciones/importar-completar-contactos.html): Sube tus clientes desde Excel, Gmail o el móvil y deja que la app complete el teléfono, el email, la web y la dirección que les falten.
+- [Importar y completar clientes](https://infiniteleads.es/soluciones/importar-completar-contactos.html): Sube tus clientes desde Excel, Gmail o el móvil y deja que la app complete el teléfono, el email, la web y la dirección que les falten.
 
 ## Blog
 - [Cómo aumentar las ventas sin trabajar más horas: 7 palancas que mueven el número](https://infiniteleads.es/blog/como-aumentar-las-ventas-sin-trabajar-mas-horas.html): Cómo aumentar las ventas sin alargar la jornada: 7 palancas para comerciales de calle, de mejores prospectos y más cierres a venta cruzada y referidos.

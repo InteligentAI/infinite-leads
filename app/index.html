@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v37</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v38</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -79,31 +79,6 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
     <div class="rchips" id="radChips" role="radiogroup" aria-label="Radio rápido"></div>
     <input type="hidden" id="rad" value="2">
   </div>
-<style>
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
-.seg button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);font-weight:600;line-height:1.2}
-.seg button small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.seg button[aria-checked=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.seg button[aria-checked=true] small{color:var(--acc-ink)}
-#gBox{margin-top:10px}
-#gBox[hidden],.seg[hidden]{display:none}
-#gInfo.ok{color:var(--acc)}
-#gInfo.err{color:var(--warn)}
-</style>
-<div class="seg" role="radiogroup" aria-label="Buscar en" hidden>
-  <button type="button" role="radio" data-src="osm" aria-checked="true">OpenStreetMap<small>gratis · menos datos</small></button>
-  <button type="button" role="radio" data-src="google" aria-checked="false">Google<small>más completo · con teléfonos</small></button>
-</div>
-<div id="gBox" hidden>
-  <label class="fld">Tu clave de Google (se guarda solo en este móvil)
-    <input type="password" id="gKey" autocomplete="off" spellcheck="false" placeholder="AIza…" style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 14px;font-size:16px"></label>
-  <div class="row" style="margin-top:8px">
-    <button type="button" class="btn" id="gSave">Guardar y probar</button>
-    <button type="button" class="btn" id="gShow" style="flex:0 0 auto">Ver clave</button>
-  </div>
-  <label class="sw" style="margin-top:8px"><input type="checkbox" id="gWide"> Búsqueda amplia: más empresas por sector (gasta 5 consultas por sector)</label>
-  <p class="ad" id="gInfo" role="status"></p>
-</div>
 </section>
 
 <style>
@@ -130,11 +105,15 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 .go .btn{width:100%;font-size:18px;min-height:56px}
 #status{color:var(--mute);text-align:center;margin-top:6px;font-size:15px;min-height:22px}
 #status.err{color:var(--warn)}
+#status:empty{display:none}
+#quedan{color:var(--mute);text-align:center;margin-top:4px;font-size:14px}
+#quedan b{color:var(--ink)}
 </style>
 <div class="go">
   <label class="sw" style="justify-content:center;margin:0 0 6px"><input type="checkbox" id="telOnly"> Traer solo empresas con teléfono</label>
   <button class="btn pri" id="search" type="button" disabled>Buscar empresas cercanas</button>
   <div id="status" role="status"></div>
+  <div id="quedan" hidden></div>
 </div>
 
 <style>
@@ -975,16 +954,8 @@ $('search').addEventListener('click', async () => {
   if (lim) {
     if (secs.length > lim.max_sectores) { status(`Tu plan ${lim.nombre} permite ${lim.max_sectores} sectores por búsqueda. Quita alguno o mejora tu plan.`, true); return gate('mejorar', `Busca en hasta 130 sectores a la vez con el plan Starter.`); }
     if (r > lim.radio_km * 1000) { r = lim.radio_km * 1000; status(`Tu plan ${lim.nombre} busca hasta ${String(lim.radio_km).replace('.', ',')} km. Busco con ese radio.`); }
-    if (dataSrc() === 'google' && !lim.google) { status('La búsqueda con Google está en los planes de pago. Busco con OpenStreetMap.'); store.set('il-src', 'osm'); }
   }
   $('search').disabled = true;
-  if (dataSrc() === 'google') {
-    try { results = await searchGoogle(secs, r); }
-    catch (e) { $('search').disabled = false; return status('Google: ' + (e.message || e), true); }
-    $('search').disabled = false;
-    if (!$('gBox').hidden) gInfo(gUsageLine());
-    return finishSearch();
-  }
   const q = buildQuery(secs, r), errs = [], telSolo = $('telOnly').checked; let amp = null, data = null;
   const deAmp = conAmpliada() ? ampAbre(secs, r).then(async A => { await ampHasta(A, loteDe(), telSolo); amp = A; }).catch(e => console.warn('ampliada', e)) : Promise.resolve();
   const deOsm = (async () => {
@@ -1042,11 +1013,11 @@ async function finishSearch(mas){
   const before = results.length;
   if (src ? src.tel : $('telOnly').checked) results = results.filter(x => x.tel);
   const hiddenN = before - results.length;
-  results.forEach(x => x.k = x.gid ? 'g:' + x.gid : keyOf(x));
-  results.sort((a,b) => a.km - b.km); // las más cercanas primero: son las que gastan contactos del plan
+  results.forEach(x => x.k = keyOf(x));
+  results.sort((a,b) => a.km - b.km); // las más cercanas primero: son las que cuentan en el plan
   const total = results.length;
   if (src) { src.quedan = Math.max(0, total - src.n); results = results.slice(0, src.n); }
-  if (window.ilContactos) results = await window.ilContactos(results);
+  if (window.ilContactos) { results = await window.ilContactos(results); window.ilPintaUso?.(); }
   const parcial = src && (src.quedan || src.amp.cola.length);
   const aviso = parcial ? `Te muestro las ${results.length} más cercanas${src.amp.cola.length ? '' : ` de ${total.toLocaleString('es-ES')}`}. Al final de la lista puedes traer más.` : '';
   if (mas) { status(aviso); pintaMas(); return showResults(true); }
@@ -1057,113 +1028,6 @@ async function finishSearch(mas){
 }
 
 function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-
-// ---------- Google Places (opcional) ----------
-// Google pide una clave propia: de momento solo la usa el administrador. Los clientes buscan sin configurar nada.
-const dataSrc = () => window.ilAdmin?.() && store.get('il-src') || 'osm';
-const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; };
-function pad2(n){ return String(n).padStart(2, '0'); }
-function gUsage(add){
-  let u = store.get('il-gusage'); if (!u || u.m !== monthKey()) u = {m: monthKey(), n: 0};
-  if (add) { u.n += add; store.set('il-gusage', u); }
-  return u.n;
-}
-function gInfo(t, cls){ $('gInfo').className = cls || ''; $('gInfo').textContent = t; }
-function gUsageLine(){ return `Consultas a Google este mes desde este móvil: ${gUsage(0)} (las primeras 1.000 son gratis).`; }
-function renderSrc(){
-  const s = dataSrc(); document.querySelector('.seg').hidden = !window.ilAdmin?.();
-  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.src === s));
-  $('gBox').hidden = s !== 'google';
-  if (s === 'google') { $('gKey').value = store.get('il-gkey') || ''; $('gWide').checked = !!store.get('il-gwide'); if (!$('gInfo').textContent) gInfo(store.get('il-gkey') ? gUsageLine() : 'Pega aquí la clave que te da Google Cloud.'); }
-}
-document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-src]'); if (!b) return; store.set('il-src', b.dataset.src); renderSrc(); });
-$('gShow').addEventListener('click', () => { const k = $('gKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('gShow').textContent = k.type === 'password' ? 'Ver clave' : 'Ocultar'; });
-$('gWide').addEventListener('change', () => store.set('il-gwide', $('gWide').checked));
-
-let gLoaded = null, gAuthBad = false;
-function loadGoogle(key){
-  if (gLoaded) return gLoaded;
-  gLoaded = new Promise((ok, ko) => {
-    window.gm_authFailure = () => { gAuthBad = true; };
-    window.__gmReady = () => ok();
-    const s = document.createElement('script');
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&language=es&region=ES&callback=__gmReady`;
-    s.async = true;
-    s.onerror = () => { gLoaded = null; ko(new Error('no se pudo cargar Google (¿sin conexión?)')); };
-    document.head.appendChild(s);
-    setTimeout(() => ko(new Error('Google no responde')), 20000);
-  });
-  return gLoaded;
-}
-function gErr(e){
-  const m = String(e && (e.message || e) || '');
-  if (gAuthBad || /ApiNotActivated|not activated|has not been used|disabled/i.test(m)) return 'la clave no tiene activadas «Maps JavaScript API» y «Places API (New)».';
-  if (/referer|referrer|RefererNotAllowed/i.test(m)) return 'la clave no admite esta web: en la restricción de sitios añade https://infiniteleads.es/*';
-  if (/billing|Billing/i.test(m)) return 'falta activar la facturación (tarjeta) en Google Cloud.';
-  if (/InvalidKey|API key|API_KEY|invalid/i.test(m)) return 'la clave no es válida. Cópiala otra vez entera.';
-  return m.slice(0, 140) || 'error desconocido';
-}
-let gKeyMem = '';
-function currentKey(){
-  const typed = ($('gKey').value || '').trim().replace(/\s+/g, '');
-  if (/^AIza[0-9A-Za-z_\-]{20,}$/.test(typed)) { gKeyMem = typed; store.set('il-gkey', typed); }
-  return gKeyMem || store.get('il-gkey') || '';
-}
-async function gPlaceLib(){
-  const key = currentKey();
-  if (!key) throw new Error('Falta tu clave: toca «Google» arriba (debajo del radio), pégala en «Tu clave de Google» y pulsa «Guardar y probar».');
-  await loadGoogle(key);
-  const lib = await google.maps.importLibrary('places');
-  if (gAuthBad) throw new Error('auth');
-  return lib.Place;
-}
-$('gSave').addEventListener('click', async () => {
-  const key = $('gKey').value.trim().replace(/\s+/g, '');
-  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) return gInfo('Eso no parece una clave de Google: debe empezar por «AIza» y tener unos 39 caracteres. Cópiala otra vez entera.', 'err');
-  const changed = (gKeyMem || store.get('il-gkey')) && (gKeyMem || store.get('il-gkey')) !== key;
-  gKeyMem = key; store.set('il-gkey', key);
-  if (changed && gLoaded) { gInfo('Clave cambiada. Recargando…'); return setTimeout(() => location.reload(), 600); }
-  gInfo('Probando la clave…');
-  try {
-    const Place = await gPlaceLib();
-    const c = pos || {lat: 39.5696, lon: 2.6502};
-    await Place.searchByText({textQuery: 'restaurante', fields: ['id'], maxResultCount: 1,
-      locationBias: {center: {lat: c.lat, lng: c.lon}, radius: 1000}});
-    gUsage(1);
-    if (gAuthBad) throw new Error('auth');
-    gInfo('✓ Clave correcta. Ya puedes buscar con Google. ' + gUsageLine(), 'ok');
-  } catch (e) { gInfo('✗ No funciona: ' + gErr(e), 'err'); }
-});
-const G_FIELDS = ['id','displayName','formattedAddress','location','nationalPhoneNumber','internationalPhoneNumber','websiteURI','businessStatus','primaryTypeDisplayName','regularOpeningHours'];
-async function searchGoogle(secs, r){
-  const Place = await gPlaceLib();
-  const dLat = r / 111320, dLon = r / (111320 * Math.cos(pos.lat * Math.PI / 180));
-  const S = pos.lat - dLat, N = pos.lat + dLat, W = pos.lon - dLon, E = pos.lon + dLon;
-  const boxes = [{south: S, west: W, north: N, east: E}];
-  if (store.get('il-gwide')) boxes.push(
-    {south: S, west: W, north: pos.lat, east: pos.lon}, {south: S, west: pos.lon, north: pos.lat, east: E},
-    {south: pos.lat, west: W, north: N, east: pos.lon}, {south: pos.lat, west: pos.lon, north: N, east: E});
-  const byId = new Map(); let done = 0; const total = secs.length * boxes.length;
-  for (const s of secs) for (const b of boxes) {
-    status(`Buscando en Google… ${++done} de ${total}`);
-    let places;
-    try { ({places} = await Place.searchByText({textQuery: s.name, fields: G_FIELDS, locationRestriction: b, maxResultCount: 20, language: 'es', region: 'es'})); }
-    catch (e) { throw new Error(gErr(e)); }
-    gUsage(1);
-    if (gAuthBad) throw new Error(gErr('auth'));
-    for (const p of places || []) {
-      if (!p.location || p.businessStatus === 'CLOSED_PERMANENTLY') continue;
-      const lat = p.location.lat(), lon = p.location.lng(), km = dist(pos.lat, pos.lon, lat, lon);
-      if (km > r / 1000) continue;
-      const have = byId.get(p.id);
-      if (have) { if (!have.sec.includes(s.name)) have.sec.push(s.name); continue; }
-      byId.set(p.id, {gid: p.id, name: p.displayName || 'Sin nombre', sec: [s.name], lat, lon, km,
-        addr: (p.formattedAddress || '').replace(/,\s*(España|Spain)$/, ''),
-        tel: p.nationalPhoneNumber || p.internationalPhoneNumber || '', web: String(p.websiteURI || ''), mail: '', hours: '', oh: ohFromGoogle(p.regularOpeningHours)});
-    }
-  }
-  return [...byId.values()];
-}
 
 // ---------- Horario de apertura de los negocios ----------
 const OH_ORDER = [1, 2, 3, 4, 5, 6, 0], OH_L = ['D','L','M','X','J','V','S'];
@@ -1217,20 +1081,6 @@ function parseOH(str){
     days.forEach(x => d[x] = iv); ok = true;
   }
   return ok ? {d} : null;
-}
-function ohFromGoogle(roh){
-  const ps = roh?.periods; if (!ps || !ps.length) return null;
-  const d = {};
-  if (ps.length === 1 && !ps[0].close) { for (let i = 0; i < 7; i++) d[i] = [[0, 1440]]; return {d}; }
-  for (const p of ps) {
-    if (!p.open) continue;
-    const f = p.open.hour * 60 + (p.open.minute || 0);
-    let t = p.close ? p.close.hour * 60 + (p.close.minute || 0) : 1440;
-    if (!p.close || p.close.day !== p.open.day || t <= f) t = 1440;
-    (d[p.open.day] ||= []).push([f, t]);
-  }
-  Object.values(d).forEach(a => a.sort((x, y) => x[0] - y[0]));
-  return {d};
 }
 const hm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
 const ivTxt = iv => iv.length ? iv.map(([f, t]) => `${hm(f)}-${t >= 1440 ? '24:00' : hm(t)}`).join(' y ') : 'cerrado';
@@ -2729,7 +2579,14 @@ $('pickCsv').addEventListener('click', () => downloadCsv(results.filter(x => pic
 // ---------- Inicio ----------
 setRad(parseFloat(store.get('il-rad')) || 2);
 renderGroups();
-window.ilRenderSrc = renderSrc; renderSrc();
+['il-gkey', 'il-src', 'il-gwide', 'il-gusage'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); // restos de la antigua búsqueda con Google
+// Cuántas empresas nuevas quedan este mes en el plan
+window.ilPintaUso = () => {
+  const u = window.ilUso?.(); $('quedan').hidden = !u; if (!u) return;
+  const q = Math.max(0, u.limite - u.usadas), f = n => n.toLocaleString('es-ES');
+  $('quedan').innerHTML = q ? `${u.equipo ? 'A tu equipo le quedan' : 'Te quedan'} <b>${f(q)} empresas nuevas</b> de ${f(u.limite)} este mes. Las que ya has visto no gastan.` : `<b>Has usado las ${f(u.limite)} empresas nuevas de este mes.</b> Las que ya has visto siguen saliendo. El día 1 se renuevan.`;
+};
+window.ilPintaUso();
 $('telOnly').checked = !!store.get('il-telonly');
 $('telOnly').addEventListener('change', () => store.set('il-telonly', $('telOnly').checked));
 initApp();

@@ -25,7 +25,7 @@ def paginas(cfg, fecha):
 <h2>Responsable del tratamiento</h2>{ident}
 <h2>Qué datos tratamos</h2><ul>
 <li><b>Datos de tu cuenta:</b> nombre, correo, contraseña (cifrada), y si nos los das, empresa, teléfono y sector.</li>
-<li><b>Datos de uso:</b> plan contratado, número de búsquedas y de contactos usados cada mes, fechas de alta y de último acceso.</li>
+<li><b>Datos de uso:</b> plan contratado, número de búsquedas y de empresas nuevas vistas cada mes, fechas de alta y de último acceso.</li>
 <li><b>Datos que guardas en la app:</b> tus clientes, notas, agenda, rutas y ajustes, para que puedas usarlos desde cualquier dispositivo.</li>
 <li><b>Datos de pago:</b> los gestiona Stripe. Nosotros no vemos ni guardamos el número de tu tarjeta; solo el estado de tu suscripción y tus facturas.</li>
 <li>Si te apuntas a una lista de espera o nos escribes, los datos que nos facilites.</li></ul>

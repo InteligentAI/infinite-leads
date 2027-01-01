@@ -81,7 +81,7 @@ tr.u{cursor:pointer}tr.u:hover{background:#16305a}
     <section id="t-planes" class="card" hidden>
       <h2 style="margin-top:0">Planes y precios</h2>
       <p class="mute">Pega aquí el identificador del precio de cada plan en Stripe (empieza por <b>price_</b>). Sin él, ese plan no se puede contratar desde la app.</p>
-      <div style="overflow-x:auto"><table><thead><tr><th>Plan</th><th>Precio/mes</th><th>Contactos/mes</th><th>Consultas asistente</th><th>Visitas contadas</th><th>A la venta</th><th>Precio de Stripe</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Plan</th><th>Precio/mes</th><th>Empresas nuevas/mes</th><th>Consultas asistente</th><th>Visitas contadas</th><th>A la venta</th><th>Precio de Stripe</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
       <div class="msg" id="pmsg"></div>
     </section>
   </div>
@@ -171,7 +171,7 @@ async function openUser(id){
   const {data: ev} = await sb.from('eventos').select('*').eq('user_id', id).order('creado', {ascending: false}).limit(50);
   $('side').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px"><div><h2>${esc(u.nombre || u.email)}</h2><div class="mute">${esc(u.empresa || '')}</div></div><button class="btn" id="x">✕</button></div>
     <p>${esc(u.email)}${u.telefono ? ' · <a style="color:var(--acc)" href="tel:' + esc(u.telefono) + '">' + esc(u.telefono) + '</a>' : ''}${u.sector ? '<br>Vende: ' + esc(u.sector) : ''}</p>
-    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Boletín: ${u.newsletter === true ? '✓ acepta desde ' + fd(u.newsletter_fecha) : u.newsletter === false ? 'no quiere' : 'sin preguntar'}<br>Contactos este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}<br>Asistente este mes: ${u.consultas_mes} consultas · ${u.visitas_contadas_mes} visitas contadas · ${usd(u.ia_usd_mes)}
+    <p class="mute" style="font-size:14px">Alta: ${fd(u.creado)} · Último acceso: ${fdt(u.ultimo_acceso)}<br>Boletín: ${u.newsletter === true ? '✓ acepta desde ' + fd(u.newsletter_fecha) : u.newsletter === false ? 'no quiere' : 'sin preguntar'}<br>Empresas nuevas este mes: ${u.contactos_mes_usados} de ${u.contactos_mes_limite}<br>Asistente este mes: ${u.consultas_mes} consultas · ${u.visitas_contadas_mes} visitas contadas · ${usd(u.ia_usd_mes)}
     ${u.stripe_subscription_id ? `<br>Suscripción Stripe: ${esc(u.suscripcion_estado)} · renueva ${fd(u.plan_hasta)}` : ''}</p>
     <div class="grid2">
       <label>Plan<select id="sPlan">${planes.map(p => `<option value="${p.id}"${p.id === u.plan ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
@@ -245,7 +245,7 @@ $('prows').addEventListener('click', async e => { const b = e.target.closest('[d
   $('pmsg').textContent = error ? error.message : 'Guardado'; $('pmsg').className = 'msg ' + (error ? 'err' : 'ok'); if (!error) load(); });
 $('csv').addEventListener('click', () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Contactos mes','Consultas asistente','Visitas contadas','Alta','Último acceso','Boletín','Fecha boletín','Enlace de baja']]
+  const r = [['Nombre','Empresa','Correo','Teléfono','Vende','Plan','Estado','Suscripción','Renueva','Empresas nuevas mes','Consultas asistente','Visitas contadas','Alta','Último acceso','Boletín','Fecha boletín','Enlace de baja']]
     .concat(filtered().map(u => [u.nombre, u.empresa, u.email, u.telefono, u.sector, u.plan_nombre, u.estado, u.suscripcion_estado, u.plan_hasta?.slice(0, 10), u.contactos_mes_usados, u.consultas_mes, u.visitas_contadas_mes, u.creado?.slice(0, 10), u.ultimo_acceso?.slice(0, 16), suscrito(u) ? 'sí' : 'no', u.newsletter_fecha?.slice(0, 16), suscrito(u) ? new URL('../baja.html?t=' + u.baja_token, location.href).href : '']));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + r.map(x => x.map(q).join(';')).join('\n')], {type: 'text/csv;charset=utf-8'}));
   a.download = `usuarios-${new Date().toISOString().slice(0, 10)}.csv`; a.click();

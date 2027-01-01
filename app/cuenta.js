@@ -57,7 +57,7 @@
     forced = true;
     const reg = tab === 'up';
     open(`<h2>Infinite <b style="color:var(--acc)">Leads</b></h2>
-      <p>${reg ? 'Crea tu cuenta gratis: 50 contactos al mes para probarla en tu zona.' : 'Entra con tu cuenta para ver tus clientes en cualquier dispositivo.'}</p>
+      <p>${reg ? 'Crea tu cuenta gratis: 50 empresas nuevas al mes para probarla en tu zona.' : 'Entra con tu cuenta para ver tus clientes en cualquier dispositivo.'}</p>
       ${note ? `<div class="ilUp">${note}</div>` : ''}
       <div class="ilTabs"><button type="button" data-il="tab-in" aria-pressed="${!reg}">Entrar</button><button type="button" data-il="tab-up" aria-pressed="${reg}">Crear cuenta</button></div>
       <form id="ilForm" novalidate>
@@ -143,13 +143,13 @@
     open(`<h2>Mi cuenta</h2><p>${esc(p.nombre || '')}${p.empresa ? ' · ' + esc(p.empresa) : ''}<br>${esc(p.email)}</p>
       ${nota ? `<div class="ilUp">${nota}</div>` : ''}
       <div class="ilPlan cur"><b>Plan ${esc(l.nombre)}</b><span class="pr">${enEquipo ? 'De tu equipo' : l.precio_mes ? eur(l.precio_mes) + '/mes + IVA' : 'Gratis'}</span>
-        <small>Contactos ${acct.equipo?.activo ? 'del equipo ' : ''}este mes: ${u.contactos} de ${l.contactos_mes}</small><div class="ilBar"><i style="width:${pct}%"></i></div>
+        <small>Empresas nuevas ${acct.equipo?.activo ? 'del equipo ' : ''}este mes: ${u.contactos.toLocaleString('es-ES')} de ${l.contactos_mes.toLocaleString('es-ES')}</small><div class="ilBar"><i style="width:${pct}%"></i></div>
         ${acct.asistente ? `<small>Asistente este mes: ${u.consultas} de ${l.asistente_mes} consultas · ${u.visitas} de ${l.visitas_mes} visitas contadas</small>` : ''}
         ${l.completar_mes ? `<small>Clientes completados este mes: ${u.completados || 0} de ${l.completar_mes}</small>` : ''}
         ${p.plan_hasta ? `<small>${p.suscripcion_estado === 'past_due' ? '⚠️ Pago pendiente. Revisa tu tarjeta.' : 'Próxima renovación: ' + new Date(p.plan_hasta).toLocaleDateString('es-ES')}</small>` : ''}</div>
       ${enEquipo ? `<p>Estás en el equipo <b>${esc(acct.equipo.nombre)}</b>. El plan lo lleva ${esc(acct.equipo.jefe)}.</p>` : ''}<h3 style="margin:16px 0 0;font-size:16px"${enEquipo ? ' hidden' : ''}>${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
       <div class="ilPlans">${venta.map(x => `<div class="ilPlan${x.id === l.id ? ' cur' : ''}"><b>${esc(x.nombre)}</b><span class="pr">${eur(x.precio_mes)}/mes + IVA</span>
-        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google (próximamente)' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
+        <small>${x.contactos_mes.toLocaleString('es-ES')} empresas nuevas/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''} · búsqueda ampliada${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · rellena los datos que falten a ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${acct.asistente && x.asistente_mes ? ` · asistente: ${x.asistente_mes.toLocaleString('es-ES')} consultas y ${x.visitas_mes} visitas contadas` : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
         <div class="ilPlan"${enEquipo ? ' hidden' : ''}><b>Pro + Llamadas IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
       ${'newsletter' in p ? `<label class="ilChk"><input type="checkbox" id="ilNewsC"${p.newsletter ? ' checked' : ''}> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera.</span></label>` : ''}
@@ -218,6 +218,7 @@
   // ---------- Límites del plan (los usa la app) ----------
   window.ilAdmin = () => acct?.perfil?.rol === 'admin';
   window.ilPlan = () => acct ? acct.plan : null;
+  window.ilUso = () => acct ? {usadas: acct.uso.contactos || 0, limite: acct.plan.contactos_mes, equipo: !!acct.equipo?.activo} : null;
   window.ilGate = (f, texto) => {
     if (!acct) { showLogin('in'); return false; }
     if (f === 'buscar') {
@@ -260,7 +261,7 @@
     localStorage.setItem('il-seen', JSON.stringify([...seen])); subirDatos();
     acct.uso.contactos = data.usados;
     if (data.permitidos < nuevos.length) {
-      setTimeout(() => showCuenta(`Has llegado al límite de <b>${data.limite} contactos nuevos</b> este mes de tu plan ${esc(acct.plan.nombre)}. Te muestro ${data.permitidos} nuevos${seen.size ? ' y los que ya habías visto' : ''}. Mejora tu plan para ver todos.`), 400);
+      setTimeout(() => showCuenta(`Has llegado al límite de <b>${data.limite.toLocaleString('es-ES')} empresas nuevas</b> de este mes de tu plan ${esc(acct.plan.nombre)}. Te muestro ${data.permitidos} nuevas${seen.size ? ' y las que ya habías visto' : ''}. Mejora tu plan para ver más.`), 400);
     }
     return res.filter(visto);
   };
@@ -311,7 +312,7 @@
         else showCuenta(h.includes('pago=cancelado') ? 'Has cancelado el pago. No se te ha cobrado nada.' : '');
         history.replaceState(null, '', location.pathname + '#buscar');
       } else if (acct.perfil.newsletter === null) preguntarNews();
-      window.ilRenderSrc?.();
+      window.ilPintaUso?.();
       window.ilAsis?.iniciar(sb, () => acct);
       window.ilEquipo?.iniciar(sb, acct, () => subirDatos(true)).catch(e => console.warn('Equipo:', e.message));
     } catch (err) { forced = true; open(`<h2>No se pudo conectar</h2><p>${esc(err.message)}</p><button class="btn pri" type="button" data-il="recargar">Reintentar</button>`); }

@@ -101,7 +101,7 @@
           <h3>${pl(ls.length, 'cliente')}</h3><input type="search" id="eqQ" value="${esc(f.q)}" placeholder="Buscar por nombre, población o etapa" aria-label="Buscar clientes"><ul class="eqL" id="eqFichas">${vis.slice(0, 150).map(x => ficha(x, m)).join('') || '<li><small>Ningún cliente.</small></li>'}</ul>`;
       } else {
         h += `<div class="eqC"><div class="eqP"><b>Todo el equipo</b><small>${pl(todos.length, 'cliente')}</small></div>${numeros(cifras(todos))}
-          <div style="margin-top:16px"><small>Contactos nuevos este mes: ${u.contactos.toLocaleString('es-ES')} de ${l.contactos_mes.toLocaleString('es-ES')}</small><div class="eqB"><i style="width:${Math.min(100, 100 * u.contactos / Math.max(1, l.contactos_mes))}%"></i></div></div></div>
+          <div style="margin-top:16px"><small>Empresas nuevas este mes: ${u.contactos.toLocaleString('es-ES')} de ${l.contactos_mes.toLocaleString('es-ES')}</small><div class="eqB"><i style="width:${Math.min(100, 100 * u.contactos / Math.max(1, l.contactos_mes))}%"></i></div></div></div>
           ${ms.map(x => `<div class="eqC"><div class="eqP"><b>${nom(x)}</b><small>${esc(hace(x.ultimo_acceso))}</small></div>${numeros(cifras(clientesDe(x)))}<div class="eqA"><button type="button" class="btn" data-eq="ver" data-id="${esc(x.id)}">Ver sus ${pl(clientesDe(x).length, 'cliente')}</button></div></div>`).join('')}`;
         if (ms.length < 2) h += `<div class="eqC"><b>Todavía estás solo en el equipo</b><p>Invita a tus comerciales y verás aquí su actividad.</p><button type="button" class="btn pri" data-eq="tab" data-k="usuarios">Invitar</button></div>`;
       }
