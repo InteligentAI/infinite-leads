@@ -249,19 +249,20 @@
   window.ilCupoCompletar = () => acct ? {usados: acct.uso.completados || 0, limite: acct.plan.completar_mes || 0} : null;
   window.ilContactos = async res => {
     const seen = new Set(JSON.parse(localStorage.getItem('il-seen') || '[]'));
-    const nuevos = res.filter(x => !seen.has(x.k));
+    const visto = x => seen.has(x.k) || (x.k2 && seen.has(x.k2)); // k2: la misma empresa en la otra fuente
+    const nuevos = res.filter(x => !visto(x));
     if (!nuevos.length) return res;
     const {data, error} = await sb.rpc('usar_contactos', {n: nuevos.length});
     if (error || !data) { console.warn(error); return res; }
-    if (!data.ok) { window.ilGate('buscar'); return res.filter(x => seen.has(x.k)); }
+    if (!data.ok) { window.ilGate('buscar'); return res.filter(visto); }
     const ok = new Set(nuevos.slice(0, data.permitidos).map(x => x.k));
-    ok.forEach(k => seen.add(k));
+    ok.forEach(k => seen.add(k)); nuevos.forEach(x => { if (x.k2 && ok.has(x.k)) seen.add(x.k2); });
     localStorage.setItem('il-seen', JSON.stringify([...seen])); subirDatos();
     acct.uso.contactos = data.usados;
     if (data.permitidos < nuevos.length) {
       setTimeout(() => showCuenta(`Has llegado al límite de <b>${data.limite} contactos nuevos</b> este mes de tu plan ${esc(acct.plan.nombre)}. Te muestro ${data.permitidos} nuevos${seen.size ? ' y los que ya habías visto' : ''}. Mejora tu plan para ver todos.`), 400);
     }
-    return res.filter(x => seen.has(x.k) || ok.has(x.k));
+    return res.filter(visto);
   };
 
   function showBloqueo() { forced = true; open(`<h2>Cuenta bloqueada</h2><p>Tu cuenta está bloqueada. Si crees que es un error, escríbenos.</p><button class="btn" type="button" data-il="salir">Cerrar sesión</button>`); }

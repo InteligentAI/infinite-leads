@@ -17,7 +17,7 @@ def paginas(cfg, fecha):
 {ident}
 <h2>Objeto</h2><p>Este sitio web informa sobre Infinite Leads, una aplicación web para comerciales que permite encontrar empresas por ubicación y sector, planificar rutas de visitas, gestionar una agenda y una cartera de clientes, y contratar planes de pago.</p>
 <h2>Condiciones de uso del sitio</h2><p>El acceso al sitio es gratuito. Quien lo usa se compromete a hacerlo de forma lícita, sin dañar el sitio ni a terceros. El uso de la aplicación se rige además por las <a href="condiciones.html">condiciones de uso</a>.</p>
-<h2>Propiedad intelectual</h2><p>Los textos, diseños, logotipos y el código de la web y de la aplicación pertenecen a su titular o se usan con licencia. Los datos de empresas mostrados proceden de fuentes públicas como OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL) o, si el usuario lo elige, de Google.</p>
+<h2>Propiedad intelectual</h2><p>Los textos, diseños, logotipos y el código de la web y de la aplicación pertenecen a su titular o se usan con licencia. Los datos de empresas mostrados proceden de fuentes públicas como OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL) y Overture Maps Foundation (datos de Meta, BrightQuery, Microsoft y otros, licencia CDLA Permissive 2.0; AllThePlaces, CC0; y Foursquare Open Source Places, Copyright 2024 Foursquare Labs, Inc., licencia Apache 2.0), seleccionados y resumidos por nosotros. Pueden contener errores o estar desactualizados. Si es tu negocio y quieres corregirlo o que no aparezca, escríbenos a info@infiniteleads.es.</p>
 <h2>Responsabilidad</h2><p>El titular no responde de la exactitud de los datos de terceros (direcciones, teléfonos u horarios de empresas) ni de los daños derivados de un uso indebido de la web. Los enlaces a sitios de terceros se ofrecen solo como referencia.</p>
 <h2>Legislación aplicable</h2><p>Este aviso se rige por la legislación española.</p>"""),
 
@@ -42,7 +42,7 @@ def paginas(cfg, fecha):
 <li><b>Supabase</b> (base de datos y cuentas de usuario).</li>
 <li><b>Stripe</b> (pagos y facturación).</li>
 <li><b>GitHub</b> (alojamiento de la web).</li>
-<li><b>OpenStreetMap / Overpass</b> y, si lo eliges, <b>Google</b> (búsqueda de empresas y mapas).</li>
+<li><b>OpenStreetMap / Overpass</b> (búsqueda de empresas y mapas) y <b>GitHub</b> (descarga de los datos abiertos de empresas de Overture Maps).</li>
 <li><b>Anthropic</b> (asistente personal) y <b>OpenAI</b> (pasar tu voz a texto), solo si usas el asistente.</li></ul>
 <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo con las garantías previstas en el RGPD (como cláusulas contractuales tipo o el Marco de Privacidad de Datos UE‑EE. UU.).</p>
 <h2>Cuánto tiempo los guardamos</h2><p>Mientras tengas la cuenta. Si la borras, eliminamos tus datos en un plazo razonable, salvo los que debamos conservar por ley (por ejemplo, las facturas).</p>
