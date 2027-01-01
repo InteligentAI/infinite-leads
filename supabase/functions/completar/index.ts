@@ -155,15 +155,15 @@ Deno.serve(async (req) => {
     const u = await usuario(req);
     if (!u) return json({ error: "Inicia sesión primero" }, 401);
     const db = admin();
-    const { data: p } = await db.from("perfiles").select("id,plan,estado").eq("id", u.id).single();
-    if (!p || p.estado !== "activo") return json({ error: "Tu cuenta no está activa", motivo: p?.estado ?? "sin_cuenta" }, 403);
-    const { data: l } = await db.from("planes").select("nombre,completar_mes").eq("id", p.plan).single();
-    const limite = l?.completar_mes ?? 0;
+    // Plan y cupo que le tocan (si está en un equipo, los del equipo)
+    const { data: c, error: ec } = await db.rpc("cupos", { u: u.id });
+    if (ec) throw ec;
+    if (!c || c.estado !== "activo") return json({ error: "Tu cuenta no está activa", motivo: c?.estado ?? "sin_cuenta" }, 403);
+    const limite = c.lim_completar ?? 0, mes = c.mes, usados = c.completados ?? 0;
     if (!limite) return json({ error: "Completar datos automáticamente está en los planes de pago", motivo: "plan" }, 403);
-    const mes = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit" }).format(new Date()).slice(0, 7);
-    await db.from("uso").upsert({ user_id: p.id, mes }, { onConflict: "user_id,mes", ignoreDuplicates: true });
-    const { data: uso } = await db.from("uso").select("completados").eq("user_id", p.id).eq("mes", mes).single();
-    const usados = uso?.completados ?? 0;
+    await db.from("uso").upsert({ user_id: u.id, mes }, { onConflict: "user_id,mes", ignoreDuplicates: true });
+    const { data: uso } = await db.from("uso").select("completados").eq("user_id", u.id).eq("mes", mes).single();
+    const mios = uso?.completados ?? 0;
     const quedan = Math.max(0, limite - usados);
     const body = await req.json().catch(() => ({}));
     const items: Item[] = (Array.isArray(body.items) ? body.items : []).filter((x: Item) => x && x.name).slice(0, Math.min(POR_LLAMADA, quedan));
@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
     const resultados: (Datos & { i: number })[] = [];
     for (const it of items) resultados.push({ i: it.i, ...(await completar(it)) });
     const conDatos = resultados.filter((r) => r.addr || r.tel || r.mail || r.web).length; // solo cuentan los que se han completado
-    if (conDatos) await db.from("uso").update({ completados: usados + conDatos }).eq("user_id", p.id).eq("mes", mes);
+    if (conDatos) await db.from("uso").update({ completados: mios + conDatos }).eq("user_id", u.id).eq("mes", mes);
     return json({ ok: true, resultados, usados: usados + conDatos, limite, procesados: items.length });
   } catch (e) {
     return json({ error: String((e as Error).message ?? e) }, 500);

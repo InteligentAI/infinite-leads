@@ -4,7 +4,7 @@
 
 ## Producto
 - [Inicio y funciones](https://inteligentai.github.io/infinite-leads/): qué hace la app y para quién es
-- [Precios](https://inteligentai.github.io/infinite-leads/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + IA 79,90 € (próximamente) y Team 99 € al mes, más IVA
+- [Precios](https://inteligentai.github.io/infinite-leads/#precios): Gratis, Starter 19,90 €, Pro 39,90 €, Pro + IA 79,90 € (próximamente) y Team 149 € al mes con 3 usuarios (39 € por usuario adicional), más IVA
 - [Abrir la app](https://inteligentai.github.io/infinite-leads/app/)
 - [Sobre nosotros](https://inteligentai.github.io/infinite-leads/sobre-nosotros.html)
 

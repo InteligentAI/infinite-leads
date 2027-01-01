@@ -29,7 +29,7 @@ insert into public.planes (id,nombre,precio_mes,contactos_mes,max_sectores,radio
   ('starter','Starter',19.90,500,130,10,null,false,true,false,false,0,1,true),
   ('pro','Pro',39.90,2000,130,20,null,true,true,true,true,0,1,true),
   ('pro_ia','Pro + IA',79.90,2000,130,20,null,true,true,true,true,300,1,false),
-  ('team','Team',99,6000,130,20,null,true,true,true,true,0,3,true)
+  ('team','Team',149,6000,130,20,null,true,true,true,true,0,3,true)
 on conflict (id) do update set nombre=excluded.nombre, precio_mes=excluded.precio_mes, contactos_mes=excluded.contactos_mes,
   max_sectores=excluded.max_sectores, radio_km=excluded.radio_km, max_clientes=excluded.max_clientes, rutas_varios_dias=excluded.rutas_varios_dias,
   agenda=excluded.agenda, google=excluded.google, horarios=excluded.horarios, llamadas_ia_min=excluded.llamadas_ia_min, usuarios=excluded.usuarios;
@@ -62,6 +62,9 @@ alter table public.perfiles add column if not exists newsletter boolean;
 alter table public.perfiles add column if not exists newsletter_fecha timestamptz;
 alter table public.perfiles add column if not exists baja_token uuid not null default gen_random_uuid();
 create unique index if not exists perfiles_baja_token on public.perfiles(baja_token);
+
+-- Usuarios de más en el plan Team, aparte de los incluidos (los pone el admin)
+alter table public.perfiles add column if not exists plazas_extra int not null default 0;
 
 -- ---------- Historial de cambios de plan/estado ----------
 create table if not exists public.eventos (
@@ -127,7 +130,7 @@ begin
     new.plan := old.plan; new.estado := old.estado; new.rol := old.rol;
     new.stripe_customer_id := old.stripe_customer_id; new.stripe_subscription_id := old.stripe_subscription_id;
     new.suscripcion_estado := old.suscripcion_estado; new.plan_hasta := old.plan_hasta; new.notas_admin := old.notas_admin;
-    new.email := old.email; new.baja_token := old.baja_token;
+    new.email := old.email; new.baja_token := old.baja_token; new.plazas_extra := old.plazas_extra;
   end if;
   -- Solo la propia persona puede aceptar el boletín (el admin puede darla de baja, nunca de alta)
   if new.newsletter is true and old.newsletter is distinct from true and auth.uid() is distinct from old.id then new.newsletter := old.newsletter; end if;
@@ -162,34 +165,234 @@ begin
   return found;
 end $$;
 
+-- ---------- Equipos (plan Team) ----------
+-- El jefe contrata el plan Team; los comerciales que se unen con su invitación usan ese plan mientras esté activo.
+create table if not exists public.equipos (
+  id      uuid primary key default gen_random_uuid(),
+  nombre  text not null,
+  dueno   uuid not null unique references public.perfiles(id) on delete cascade,
+  creado  timestamptz not null default now()
+);
+create table if not exists public.equipo_miembros (
+  user_id   uuid primary key references public.perfiles(id) on delete cascade,
+  equipo_id uuid not null references public.equipos(id) on delete cascade,
+  rol       text not null default 'comercial' check (rol in ('jefe','comercial')),
+  alta      timestamptz not null default now()
+);
+create index if not exists equipo_miembros_eq on public.equipo_miembros(equipo_id);
+create table if not exists public.equipo_invitaciones (
+  codigo    uuid primary key default gen_random_uuid(),
+  equipo_id uuid not null references public.equipos(id) on delete cascade,
+  nombre    text,
+  creado    timestamptz not null default now(),
+  caduca    timestamptz not null default now() + interval '7 days'
+);
+-- Clientes que el jefe reparte: esperan aquí hasta que la app del comercial los recoge
+create table if not exists public.equipo_envios (
+  id        bigserial primary key,
+  equipo_id uuid not null references public.equipos(id) on delete cascade,
+  de        uuid references public.perfiles(id) on delete set null,
+  para      uuid not null references public.perfiles(id) on delete cascade,
+  clientes  jsonb not null default '[]'::jsonb,   -- clientes que se añaden
+  quitar    jsonb not null default '[]'::jsonb,   -- claves de clientes que pasan a otra persona
+  creado    timestamptz not null default now()
+);
+create index if not exists equipo_envios_para on public.equipo_envios(para);
+
+-- Equipo ACTIVO de un usuario (el dueño tiene el plan Team y su cuenta está activa)
+create or replace function public.equipo_activo(u uuid) returns uuid
+language sql stable security definer set search_path = public as $$
+  select m.equipo_id from public.equipo_miembros m join public.equipos e on e.id = m.equipo_id join public.perfiles d on d.id = e.dueno
+  where m.user_id = u and d.plan = 'team' and d.estado = 'activo';
+$$;
+create or replace function public.equipo_plazas(eq uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select l.usuarios + greatest(0, d.plazas_extra) from public.equipos e join public.perfiles d on d.id = e.dueno join public.planes l on l.id = 'team' where e.id = eq;
+$$;
+-- Plan y cupos que se aplican a un usuario. En un equipo, los cupos son comunes y crecen con cada usuario de más.
+create or replace function public.cupos(u uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare p public.perfiles; l public.planes; eq uuid; extra int := 0; c int; f int; b int; m text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+begin
+  select * into p from public.perfiles where id = u; if not found then return null; end if;
+  eq := public.equipo_activo(u);
+  select * into l from public.planes where id = case when eq is not null then 'team' else p.plan end;
+  if eq is not null then
+    extra := public.equipo_plazas(eq) - l.usuarios;
+    select coalesce(sum(contactos),0), coalesce(sum(completados),0), coalesce(sum(busquedas),0) into c, f, b
+      from public.uso where mes = m and user_id in (select user_id from public.equipo_miembros where equipo_id = eq);
+  else
+    if p.plan = 'team' then extra := greatest(0, p.plazas_extra); end if;
+    select coalesce(sum(contactos),0), coalesce(sum(completados),0), coalesce(sum(busquedas),0) into c, f, b from public.uso where mes = m and user_id = u;
+  end if;
+  return json_build_object('estado', p.estado, 'plan', l.id, 'equipo', eq, 'mes', m,
+    'contactos', c, 'completados', f, 'busquedas', b,
+    'lim_contactos', l.contactos_mes + extra * 2000, 'lim_completar', l.completar_mes + extra * 500);
+end $$;
+
 -- Mi plan y mi uso de este mes (lo llama la app al entrar)
 create or replace function public.mi_cuenta() returns json
 language plpgsql security definer set search_path = public as $$
-declare p public.perfiles; l public.planes; u public.uso; m text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+declare p public.perfiles; l public.planes; c json; eq json;
 begin
   select * into p from public.perfiles where id = auth.uid();
   if not found then return null; end if;
   update public.perfiles set ultimo_acceso = now() where id = p.id;
-  select * into l from public.planes where id = p.plan;
-  select * into u from public.uso where user_id = p.id and mes = m;
-  return json_build_object('perfil', row_to_json(p), 'plan', row_to_json(l),
-    'uso', json_build_object('mes', m, 'contactos', coalesce(u.contactos,0), 'busquedas', coalesce(u.busquedas,0), 'completados', coalesce(u.completados,0)));
+  c := public.cupos(p.id);
+  select * into l from public.planes where id = c->>'plan';
+  l.contactos_mes := (c->>'lim_contactos')::int; l.completar_mes := (c->>'lim_completar')::int;
+  select json_build_object('id', e.id, 'nombre', e.nombre, 'rol', m.rol, 'jefe', coalesce(d.nombre, d.email), 'activo', c->>'equipo' is not null,
+           'pendientes', (select count(*) from public.equipo_envios x where x.para = p.id)) into eq
+    from public.equipo_miembros m join public.equipos e on e.id = m.equipo_id join public.perfiles d on d.id = e.dueno where m.user_id = p.id;
+  return json_build_object('perfil', row_to_json(p), 'plan', row_to_json(l), 'equipo', eq,
+    'uso', json_build_object('mes', c->>'mes', 'contactos', (c->>'contactos')::int, 'busquedas', (c->>'busquedas')::int, 'completados', (c->>'completados')::int));
 end $$;
 
 -- Apuntar contactos nuevos de una búsqueda. Devuelve cuántos se permiten (puede ser menos de los pedidos).
 create or replace function public.usar_contactos(n int) returns json
 language plpgsql security definer set search_path = public as $$
-declare p public.perfiles; l public.planes; usados int; permitidos int; m text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+declare p public.perfiles; c json; usados int; limite int; permitidos int; eq uuid;
 begin
   select * into p from public.perfiles where id = auth.uid();
   if not found or p.estado <> 'activo' then return json_build_object('ok', false, 'motivo', coalesce(p.estado,'sin_cuenta'), 'permitidos', 0); end if;
-  select * into l from public.planes where id = p.plan;
-  insert into public.uso (user_id, mes) values (p.id, m) on conflict do nothing;
-  select contactos into usados from public.uso where user_id = p.id and mes = m for update;
-  permitidos := greatest(0, least(greatest(n,0), l.contactos_mes - usados));
-  update public.uso set contactos = contactos + permitidos, busquedas = busquedas + 1 where user_id = p.id and mes = m;
-  return json_build_object('ok', true, 'permitidos', permitidos, 'usados', usados + permitidos, 'limite', l.contactos_mes);
+  eq := public.equipo_activo(p.id);
+  perform pg_advisory_xact_lock(hashtext(coalesce(eq, p.id)::text));  -- dos búsquedas a la vez no pueden pasarse del cupo
+  c := public.cupos(p.id); usados := (c->>'contactos')::int; limite := (c->>'lim_contactos')::int;
+  permitidos := greatest(0, least(greatest(n,0), limite - usados));
+  insert into public.uso (user_id, mes, contactos, busquedas) values (p.id, c->>'mes', permitidos, 1)
+    on conflict (user_id, mes) do update set contactos = public.uso.contactos + excluded.contactos, busquedas = public.uso.busquedas + 1;
+  return json_build_object('ok', true, 'permitidos', permitidos, 'usados', usados + permitidos, 'limite', limite);
 end $$;
+
+-- ---------- Equipo: lo que puede hacer cada uno ----------
+create or replace function public.equipo_crear(p_nombre text) returns json
+language plpgsql security definer set search_path = public as $$
+declare p public.perfiles; eq uuid;
+begin
+  select * into p from public.perfiles where id = auth.uid();
+  if p.id is null or p.plan <> 'team' or p.estado <> 'activo' then raise exception 'Crear un equipo está en el plan Team'; end if;
+  if exists (select 1 from public.equipo_miembros where user_id = p.id) then raise exception 'Ya perteneces a un equipo'; end if;
+  insert into public.equipos (nombre, dueno) values (left(coalesce(nullif(trim(p_nombre),''), 'Mi equipo'), 80), p.id) returning id into eq;
+  insert into public.equipo_miembros (user_id, equipo_id, rol) values (p.id, eq, 'jefe');
+  return json_build_object('ok', true, 'id', eq);
+end $$;
+
+-- Comprueba que quien llama es el jefe de un equipo activo y devuelve el equipo
+create or replace function public.mi_equipo_jefe() returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare eq uuid;
+begin
+  select m.equipo_id into eq from public.equipo_miembros m where m.user_id = auth.uid() and m.rol = 'jefe' and public.equipo_activo(m.user_id) = m.equipo_id;
+  if eq is null then raise exception 'Solo el jefe de un equipo con el plan Team activo puede hacer esto'; end if;
+  return eq;
+end $$;
+
+create or replace function public.equipo_invitar(p_nombre text) returns json
+language plpgsql security definer set search_path = public as $$
+declare eq uuid := public.mi_equipo_jefe(); cod uuid; n int;
+begin
+  perform pg_advisory_xact_lock(hashtext(eq::text));
+  select (select count(*) from public.equipo_miembros where equipo_id = eq) + (select count(*) from public.equipo_invitaciones where equipo_id = eq and caduca > now()) into n;
+  if n >= public.equipo_plazas(eq) then raise exception 'Has usado todos los usuarios de tu plan. Anula una invitación o amplía usuarios.'; end if;
+  insert into public.equipo_invitaciones (equipo_id, nombre) values (eq, left(nullif(trim(p_nombre),''), 80)) returning codigo into cod;
+  return json_build_object('ok', true, 'codigo', cod);
+end $$;
+create or replace function public.equipo_cancelar(p_codigo uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare eq uuid := public.mi_equipo_jefe();
+begin delete from public.equipo_invitaciones where codigo = p_codigo and equipo_id = eq; end $$;
+
+create or replace function public.equipo_ver_invitacion(p_codigo uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('equipo', e.nombre, 'jefe', coalesce(d.nombre, 'tu responsable')) from public.equipo_invitaciones i
+    join public.equipos e on e.id = i.equipo_id join public.perfiles d on d.id = e.dueno
+  where i.codigo = p_codigo and i.caduca > now() and auth.uid() is not null;
+$$;
+create or replace function public.equipo_unirse(p_codigo uuid) returns json
+language plpgsql security definer set search_path = public as $$
+declare i public.equipo_invitaciones; p public.perfiles;
+begin
+  select * into p from public.perfiles where id = auth.uid();
+  if p.id is null or p.estado <> 'activo' then raise exception 'Tu cuenta no está activa'; end if;
+  if exists (select 1 from public.equipo_miembros where user_id = p.id) then raise exception 'Ya perteneces a un equipo. Sal de él antes de unirte a otro.'; end if;
+  select * into i from public.equipo_invitaciones where codigo = p_codigo and caduca > now() for update;
+  if not found then raise exception 'La invitación ya se ha usado o ha caducado. Pide otra a tu responsable.'; end if;
+  perform pg_advisory_xact_lock(hashtext(i.equipo_id::text));
+  if (select count(*) from public.equipo_miembros where equipo_id = i.equipo_id) >= public.equipo_plazas(i.equipo_id) then raise exception 'El equipo ya está completo'; end if;
+  insert into public.equipo_miembros (user_id, equipo_id) values (p.id, i.equipo_id);
+  delete from public.equipo_invitaciones where codigo = p_codigo;
+  insert into public.eventos (user_id, tipo, a, origen) values (p.id, 'equipo', 'entra', 'usuario');
+  return json_build_object('ok', true);
+end $$;
+
+-- El jefe quita a un comercial, o el comercial sale por su cuenta. Lo que tuviera pendiente de recoger vuelve al jefe.
+create or replace function public.equipo_quitar(p_usuario uuid) returns json
+language plpgsql security definer set search_path = public as $$
+declare m public.equipo_miembros; jefe uuid;
+begin
+  select * into m from public.equipo_miembros where user_id = p_usuario;
+  if not found or m.rol = 'jefe' then raise exception 'No se puede quitar a esa persona'; end if;
+  select dueno into jefe from public.equipos where id = m.equipo_id;
+  if auth.uid() is null or auth.uid() not in (jefe, p_usuario) then raise exception 'No tienes permiso'; end if;
+  update public.equipo_envios set para = jefe, quitar = '[]'::jsonb where para = p_usuario and equipo_id = m.equipo_id and jsonb_array_length(clientes) > 0;
+  delete from public.equipo_envios where para = p_usuario and equipo_id = m.equipo_id;
+  delete from public.equipo_miembros where user_id = p_usuario;
+  insert into public.eventos (user_id, tipo, a, origen) values (p_usuario, 'equipo', 'sale', case when auth.uid() = p_usuario then 'usuario' else 'jefe' end);
+  return json_build_object('ok', true);
+end $$;
+
+-- Panel: el jefe ve la cartera y la agenda de todos; el comercial solo ve los nombres de sus compañeros
+create or replace function public.equipo_panel() returns json
+language plpgsql security definer set search_path = public as $$
+declare me public.equipo_miembros; e public.equipos; es_jefe boolean; mes_ text := to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+begin
+  select * into me from public.equipo_miembros where user_id = auth.uid();
+  if not found then return null; end if;
+  select * into e from public.equipos where id = me.equipo_id;
+  es_jefe := me.rol = 'jefe' and public.equipo_activo(me.user_id) is not null;
+  return json_build_object('nombre', e.nombre, 'rol', me.rol, 'activo', public.equipo_activo(me.user_id) is not null, 'plazas', public.equipo_plazas(e.id),
+    'miembros', (select json_agg(json_build_object('id', m.user_id, 'rol', m.rol, 'nombre', coalesce(p.nombre, split_part(p.email, '@', 1)), 'alta', m.alta,
+        'email', case when es_jefe then p.email end, 'telefono', case when es_jefe then p.telefono end, 'ultimo_acceso', case when es_jefe then p.ultimo_acceso end,
+        'contactos', case when es_jefe then coalesce(u.contactos, 0) end,
+        'clientes', case when es_jefe then coalesce(d.datos->'il-leads', '[]'::jsonb) end,
+        'actualizado', case when es_jefe then d.actualizado end,
+        'por_recoger', case when es_jefe then (select coalesce(sum(jsonb_array_length(x.clientes)), 0) from public.equipo_envios x where x.para = m.user_id) end
+      ) order by m.rol desc, m.alta)
+      from public.equipo_miembros m join public.perfiles p on p.id = m.user_id left join public.datos d on d.user_id = m.user_id left join public.uso u on u.user_id = m.user_id and u.mes = mes_
+      where m.equipo_id = e.id),
+    'invitaciones', case when es_jefe then (select coalesce(json_agg(json_build_object('codigo', codigo, 'nombre', nombre, 'caduca', caduca) order by creado), '[]'::json) from public.equipo_invitaciones where equipo_id = e.id and caduca > now()) end);
+end $$;
+
+-- Qué empresas lleva ya un compañero (solo nombre, teléfono y quién): evita que dos comerciales visiten la misma
+create or replace function public.equipo_cartera() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('n', c->>'name', 't', c->>'tel', 'la', c->'lat', 'lo', c->'lon', 'q', split_part(coalesce(p.nombre, p.email), ' ', 1))), '[]'::json)
+  from public.equipo_miembros m join public.perfiles p on p.id = m.user_id join public.datos d on d.user_id = m.user_id
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(d.datos->'il-leads') = 'array' then d.datos->'il-leads' else '[]'::jsonb end) c
+  where m.equipo_id = public.equipo_activo(auth.uid()) and m.user_id <> auth.uid() and coalesce(c->>'stage','') <> 'No interesado';
+$$;
+
+-- El jefe pasa clientes a una persona del equipo. Si eran de otra, se le quitan cuando abra la app.
+create or replace function public.equipo_enviar(p_para uuid, p_clientes jsonb, p_de uuid default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare eq uuid := public.mi_equipo_jefe();
+begin
+  if jsonb_typeof(p_clientes) <> 'array' or jsonb_array_length(p_clientes) not between 1 and 1000 then raise exception 'Elige entre 1 y 1.000 clientes'; end if;
+  if not exists (select 1 from public.equipo_miembros where user_id = p_para and equipo_id = eq) then raise exception 'Esa persona no está en tu equipo'; end if;
+  insert into public.equipo_envios (equipo_id, de, para, clientes) values (eq, auth.uid(), p_para, p_clientes);
+  if p_de is not null and p_de <> p_para and p_de <> auth.uid() then
+    if not exists (select 1 from public.equipo_miembros where user_id = p_de and equipo_id = eq) then raise exception 'Esa persona no está en tu equipo'; end if;
+    insert into public.equipo_envios (equipo_id, de, para, quitar) values (eq, auth.uid(), p_de, (select jsonb_agg(c->'k') from jsonb_array_elements(p_clientes) c));
+  end if;
+  return json_build_object('ok', true);
+end $$;
+create or replace function public.equipo_recoger() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', x.id, 'clientes', x.clientes, 'quitar', x.quitar, 'de', coalesce(p.nombre, 'tu responsable')) order by x.id), '[]'::json)
+  from public.equipo_envios x left join public.perfiles p on p.id = x.de where x.para = auth.uid();
+$$;
+create or replace function public.equipo_recibido(p_ids bigint[]) returns void
+language sql security definer set search_path = public as $$ delete from public.equipo_envios where para = auth.uid() and id = any(p_ids); $$;
 
 -- ---------- Seguridad: cada usuario solo ve lo suyo; el admin lo ve todo ----------
 alter table public.planes   enable row level security;
@@ -197,6 +400,11 @@ alter table public.perfiles enable row level security;
 alter table public.eventos  enable row level security;
 alter table public.uso      enable row level security;
 alter table public.datos    enable row level security;
+-- Equipos: el admin puede ver qué equipos hay. Los usuarios solo entran por las funciones equipo_…, que comprueban quién eres.
+alter table public.equipos             enable row level security;
+alter table public.equipo_miembros     enable row level security;
+alter table public.equipo_invitaciones enable row level security;
+alter table public.equipo_envios       enable row level security;
 
 drop policy if exists planes_leer on public.planes;
 create policy planes_leer on public.planes for select using (true);
@@ -213,6 +421,11 @@ create policy eventos_leer on public.eventos for select using (user_id = auth.ui
 drop policy if exists eventos_admin on public.eventos;
 create policy eventos_admin on public.eventos for insert with check (public.es_admin());
 
+drop policy if exists equipos_admin on public.equipos;
+create policy equipos_admin on public.equipos for select using (public.es_admin());
+drop policy if exists miembros_admin on public.equipo_miembros;
+create policy miembros_admin on public.equipo_miembros for select using (public.es_admin());
+
 drop policy if exists uso_leer on public.uso;
 create policy uso_leer on public.uso for select using (user_id = auth.uid() or public.es_admin());
 
@@ -225,10 +438,12 @@ drop policy if exists datos_admin_ver on public.datos;
 drop view if exists public.admin_usuarios;
 create view public.admin_usuarios with (security_invoker = on) as
   select p.*, l.nombre as plan_nombre, l.precio_mes,
-         coalesce(u.contactos,0) as contactos_mes_usados, l.contactos_mes as contactos_mes_limite
+         coalesce(u.contactos,0) as contactos_mes_usados, l.contactos_mes as contactos_mes_limite,
+         e.nombre as equipo, m.rol as equipo_rol
   from public.perfiles p
   join public.planes l on l.id = p.plan
-  left join public.uso u on u.user_id = p.id and u.mes = to_char(now() at time zone 'Europe/Madrid','YYYY-MM');
+  left join public.uso u on u.user_id = p.id and u.mes = to_char(now() at time zone 'Europe/Madrid','YYYY-MM')
+  left join public.equipo_miembros m on m.user_id = p.id left join public.equipos e on e.id = m.equipo_id;
 
 -- ---------- Permisos de la API (las políticas de arriba siguen filtrando fila a fila) ----------
 grant usage on schema public to anon, authenticated, service_role;
@@ -238,6 +453,7 @@ grant select, update on public.perfiles to authenticated;
 grant select, insert on public.eventos to authenticated;
 grant select on public.uso to authenticated;
 grant select, insert, update, delete on public.datos to authenticated;
+grant select on public.equipos, public.equipo_miembros to authenticated;
 grant select on public.admin_usuarios to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant all on all tables in schema public to service_role;
@@ -246,6 +462,13 @@ grant execute on function public.mi_cuenta() to authenticated;
 grant execute on function public.usar_contactos(int) to authenticated;
 grant execute on function public.es_admin() to authenticated;
 grant execute on function public.baja_newsletter(uuid) to anon, authenticated;
+-- Funciones internas: nadie las llama desde fuera
+revoke execute on function public.equipo_activo(uuid), public.equipo_plazas(uuid), public.cupos(uuid), public.mi_equipo_jefe() from public, anon, authenticated;
+grant execute on function public.cupos(uuid) to service_role;
+revoke execute on function public.equipo_crear(text), public.equipo_invitar(text), public.equipo_cancelar(uuid), public.equipo_ver_invitacion(uuid), public.equipo_unirse(uuid),
+  public.equipo_quitar(uuid), public.equipo_panel(), public.equipo_cartera(), public.equipo_enviar(uuid, jsonb, uuid), public.equipo_recoger(), public.equipo_recibido(bigint[]) from public, anon;
+grant execute on function public.equipo_crear(text), public.equipo_invitar(text), public.equipo_cancelar(uuid), public.equipo_ver_invitacion(uuid), public.equipo_unirse(uuid),
+  public.equipo_quitar(uuid), public.equipo_panel(), public.equipo_cartera(), public.equipo_enviar(uuid, jsonb, uuid), public.equipo_recoger(), public.equipo_recibido(bigint[]) to authenticated;
 
 -- ---------- Para hacerte admin a ti mismo (después de registrarte en la app) ----------
 -- update public.perfiles set rol = 'admin' where email = 'TU_CORREO_AQUI';

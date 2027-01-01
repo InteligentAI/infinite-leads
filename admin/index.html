@@ -175,6 +175,7 @@ async function openUser(id){
       <label>Estado<select id="sEst">${['activo', 'pendiente', 'bloqueado'].map(s => `<option${s === u.estado ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
     </div>
     ${u.stripe_subscription_id ? '<div class="warn">Este usuario paga con Stripe. Si le cambias el plan aquí, Stripe le seguirá cobrando el plan que contrató. Para cambiarle el precio, hazlo en Stripe (o que lo haga él desde «Mi cuenta»).</div>' : ''}
+    ${u.plan === 'team' ? `<label>Usuarios adicionales (aparte de los incluidos)<input type="number" id="sPlz" min="0" max="200" value="${u.plazas_extra || 0}"></label>` : ''}${u.equipo ? `<p class="mute" style="font-size:14px">Equipo: ${esc(u.equipo)} · ${u.equipo_rol === 'jefe' ? 'responsable' : 'comercial'}</p>` : ''}
     <label>Notas internas<textarea id="sNotas">${esc(u.notas_admin || '')}</textarea></label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sAdm" style="min-height:0;width:20px;height:20px"${u.rol === 'admin' ? ' checked' : ''}> Es administrador</label>
     <button class="btn pri" id="save" style="width:100%;margin-top:12px">Guardar cambios</button>
@@ -190,14 +191,14 @@ async function openUser(id){
     $('smsg').textContent = 'Guardado'; $('smsg').className = 'msg ok';
     await load(); openUser(id);
   };
-  $('save').onclick = () => guardar({plan: $('sPlan').value, estado: $('sEst').value, notas_admin: $('sNotas').value, rol: $('sAdm').checked ? 'admin' : 'usuario'});
+  $('save').onclick = () => guardar({plan: $('sPlan').value, estado: $('sEst').value, notas_admin: $('sNotas').value, rol: $('sAdm').checked ? 'admin' : 'usuario', ...($('sPlz') ? {plazas_extra: Math.max(0, parseInt($('sPlz').value) || 0)} : {})});
   if ($('aprobar')) $('aprobar').onclick = () => guardar({estado: 'activo'});
 }
 $('ov').addEventListener('click', e => { if (e.target === $('ov')) $('ov').hidden = true; });
 const pn = id => planes.find(p => p.id === id)?.nombre || id || '—';
 function evTxt(x){
   return ({alta: `Se registró (plan ${esc(pn(x.a))})`, plan: `Plan: ${esc(pn(x.de))} → ${esc(pn(x.a))}`, estado: `Estado: ${esc(x.de)} → ${esc(x.a)}`,
-    newsletter: x.a === 'si' ? '📬 Acepta el boletín' : 'No quiere el boletín', pago: '💶 Pago recibido', pago_fallido: '⚠️ Pago fallido', baja: `Baja de la suscripción (pasa a ${esc(pn(x.a))})`})[x.tipo] || esc(x.tipo);
+    equipo: x.a === 'entra' ? '👥 Entra en un equipo' : 'Sale de un equipo', newsletter: x.a === 'si' ? '📬 Acepta el boletín' : 'No quiere el boletín', pago: '💶 Pago recibido', pago_fallido: '⚠️ Pago fallido', baja: `Baja de la suscripción (pasa a ${esc(pn(x.a))})`})[x.tipo] || esc(x.tipo);
 }
 async function feed(){
   const {data} = await sb.from('eventos').select('*').order('creado', {ascending: false}).limit(100);

@@ -127,7 +127,7 @@ SECTORES = [
   "blog": ["crm-para-comerciales", "gestion-del-tiempo-comercial"],
   "faq": [("¿Se puede conectar con nuestro CRM?", "Sí, como servicio a medida. Cuéntanos qué sistema usáis y te damos precio."),
           ("¿Cuántos datos completa al mes?", "Starter 100 contactos, Pro 500 y Team 1.500. Solo cuentan los contactos en los que encuentra algún dato."),
-          ("¿Es para equipos?", "Sí, el plan Team incluye 3 usuarios.")],
+          ("¿Es para equipos?", "Sí, el plan Team incluye 3 usuarios, un panel con la cartera y las citas de cada comercial, y el reparto de clientes.")],
  },
 ]
 

@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v25</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v26</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -1196,7 +1196,7 @@ function itemHTML(x){
   const saved = !!clienteDe(x);
   return `<li class="it${on?' on':''}" data-k="${esc(x.k)}" role="checkbox" aria-checked="${on}" tabindex="0">
     <span class="ck" aria-hidden="true">${on?'✓':''}</span>
-    <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">ya es cliente</span>':''}</div>
+    <div><div class="nm">${esc(x.name)}${saved?'<span class="badge">ya es cliente</span>':''}${!saved && window.ilLoLleva && window.ilLoLleva(x) ? `<span class="badge" style="background:#ffc94d;color:#0b1a33">lo lleva ${esc(window.ilLoLleva(x))}</span>` : ''}</div>
       <div class="sec">${esc(x.sec.join(' · '))}</div>
       ${x.addr?`<div class="ad">${esc(x.addr)}</div>`:''}${ohLine(x)}</div>
     <div class="km">${fmtKm(x.km)}</div>
@@ -1652,7 +1652,7 @@ const DEF_AV = {1:[1,'09:00','14:00','16:00','19:00'],2:[1,'09:00','14:00','16:0
 let avail = store.get('il-avail') || DEF_AV;
 let cSel = new Set(store.get('il-csel') || []);
 let exc = store.get('il-exc') || [];
-$('tWho').value = store.get('il-who') || 'Edu Pons';
+$('tWho').value = store.get('il-who') || '';
 $('tVoice').value = store.get('il-voice') || 'Lucía · mujer, cercana';
 
 function renderTpl(){
@@ -2554,7 +2554,7 @@ async function completarClientes(list, info){
     if (proc < part.length) { info && info('Has llegado al límite de clientes completados de este mes.'); break; }
   }
   renderAll(); if (!$('v-clientes').hidden) renderClients();
-  const t = ok ? `✨ ${ok} cliente${ok === 1 ? '' : 's'} completado${ok === 1 ? '' : 's'}: ${[[cnt.tel, 'teléfono'], [cnt.mail, 'email'], [cnt.web, 'web'], [cnt.addr, 'dirección']].filter(x => x[0]).map(([n, w]) => `${n} ${w}${n === 1 ? '' : w === 'dirección' ? 'es' : 's'}`).join(', ')}`
+  const t = ok ? `✨ ${ok} cliente${ok === 1 ? '' : 's'} completado${ok === 1 ? '' : 's'}: ${[[cnt.tel, 'teléfono'], [cnt.mail, 'email'], [cnt.web, 'web'], [cnt.addr, 'dirección']].filter(x => x[0]).map(([n, w]) => `${n} ${n === 1 ? w : w === 'dirección' ? 'direcciones' : w + 's'}`).join(', ')}`
     : (done ? 'No he encontrado datos nuevos para estos clientes.' : '');
   if (t) { info && info(t); toast(t); }
   return {ok};
@@ -2616,10 +2616,35 @@ renderSrc();
 $('telOnly').checked = !!store.get('il-telonly');
 $('telOnly').addEventListener('change', () => store.set('il-telonly', $('telOnly').checked));
 initApp();
+// ---------- Para el equipo (equipo.js) ----------
+window.ilApp = {
+  leads: () => leads,
+  ocupado: () => !$('sheet').hidden || !$('imp').hidden,
+  aviso: t => toast(t),
+  comercial: n => { if (!$('tWho').value) $('tWho').value = n || ''; },
+  anadir(list, de){ // clientes que te pasa tu responsable, con su historial
+    let n = 0;
+    list.forEach(c => {
+      if (!c || !c.name) return;
+      const igual = leads.find(l => l.k === c.k);
+      if (igual && norm(igual.name) === norm(c.name)) return;
+      const l = normL({...c, k: igual || !c.k ? `e:${Date.now()}:${n}` : c.k});
+      l.log.push({date: nowStr(), type: 'nota', result: `Te lo pasa ${de}`, text: ''});
+      leads.push(l); if (hasGeo(l) && l.status !== 'visitada' && !['Importados', 'Ganado', 'No interesado'].includes(l.stage)) vSel.add(l.k); n++;
+    });
+    if (n) { saveLeads(); saveSel(); renderAll(); } return n;
+  },
+  quitar(ks){
+    const s = new Set(ks), antes = leads.length;
+    for (let i = leads.length - 1; i >= 0; i--) if (s.has(leads[i].k)) { vSel.delete(leads[i].k); leads.splice(i, 1); }
+    if (leads.length !== antes) { saveLeads(); saveSel(); renderAll(); } return antes - leads.length;
+  }
+};
 if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil está bloqueado. Puedes escribir la dirección o pegar un enlace de Google Maps, o subir la app a una web https.');
 }
 </script>
 <script src="config.js"></script>
+<script src="equipo.js"></script>
 <script src="cuenta.js"></script>
 </body>
 </html>

@@ -107,12 +107,13 @@
     const {data, error} = await sb.rpc('mi_cuenta');
     if (error || !data) throw new Error(error?.message || 'No se pudo cargar tu cuenta');
     acct = data;
+    window.ilEquipo?.cuenta(acct); window.ilApp?.comercial(acct.perfil.nombre);
     if (!planes.length) { const r = await sb.from('planes').select('*').order('precio_mes'); planes = r.data || []; }
     pintarBoton();
     return acct;
   }
   function pintarBoton() {
-    $('ilAcct').innerHTML = `<button type="button" data-il="cuenta">👤 ${esc(acct.perfil.nombre || acct.perfil.email)} · Plan <b>${esc(acct.plan.nombre)}</b></button>`;
+    $('ilAcct').innerHTML = `<button type="button" data-il="cuenta">👤 ${esc(acct.perfil.nombre || acct.perfil.email)} · Plan <b>${esc(acct.plan.nombre)}</b></button> ${window.ilEquipo?.boton(acct) || ''}`;
   }
   // ---------- Boletín por correo ----------
   async function guardarNews(v) {
@@ -130,21 +131,23 @@
       <div class="ilMsg" id="ilMsg" role="status"></div>
       <p style="font-size:13px;margin-top:12px"><a href="${LEGAL}privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>`);
   }
+  window.ilRecargarCuenta = () => cargarCuenta();
   function showCuenta(nota = '') {
     forced = false;
     const p = acct.perfil, l = acct.plan, u = acct.uso, pct = Math.min(100, Math.round(100 * u.contactos / Math.max(1, l.contactos_mes)));
-    const venta = planes.filter(x => x.a_la_venta && x.id !== 'gratis');
+    const enEquipo = acct.equipo && acct.equipo.activo && acct.equipo.rol === 'comercial'; // el plan lo paga su responsable
+    const venta = enEquipo ? [] : planes.filter(x => x.a_la_venta && x.id !== 'gratis');
     open(`<h2>Mi cuenta</h2><p>${esc(p.nombre || '')}${p.empresa ? ' · ' + esc(p.empresa) : ''}<br>${esc(p.email)}</p>
       ${nota ? `<div class="ilUp">${nota}</div>` : ''}
-      <div class="ilPlan cur"><b>Plan ${esc(l.nombre)}</b><span class="pr">${l.precio_mes ? eur(l.precio_mes) + '/mes + IVA' : 'Gratis'}</span>
-        <small>Contactos este mes: ${u.contactos} de ${l.contactos_mes}</small><div class="ilBar"><i style="width:${pct}%"></i></div>
+      <div class="ilPlan cur"><b>Plan ${esc(l.nombre)}</b><span class="pr">${enEquipo ? 'De tu equipo' : l.precio_mes ? eur(l.precio_mes) + '/mes + IVA' : 'Gratis'}</span>
+        <small>Contactos ${acct.equipo?.activo ? 'del equipo ' : ''}este mes: ${u.contactos} de ${l.contactos_mes}</small><div class="ilBar"><i style="width:${pct}%"></i></div>
         ${l.completar_mes ? `<small>Clientes completados este mes: ${u.completados || 0} de ${l.completar_mes}</small>` : ''}
         ${p.plan_hasta ? `<small>${p.suscripcion_estado === 'past_due' ? '⚠️ Pago pendiente. Revisa tu tarjeta.' : 'Próxima renovación: ' + new Date(p.plan_hasta).toLocaleDateString('es-ES')}</small>` : ''}</div>
-      <h3 style="margin:16px 0 0;font-size:16px">${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
+      ${enEquipo ? `<p>Estás en el equipo <b>${esc(acct.equipo.nombre)}</b>. El plan lo lleva ${esc(acct.equipo.jefe)}.</p>` : ''}<h3 style="margin:16px 0 0;font-size:16px"${enEquipo ? ' hidden' : ''}>${p.stripe_subscription_id ? 'Cambiar de plan' : 'Mejorar mi plan'}</h3>
       <div class="ilPlans">${venta.map(x => `<div class="ilPlan${x.id === l.id ? ' cur' : ''}"><b>${esc(x.nombre)}</b><span class="pr">${eur(x.precio_mes)}/mes + IVA</span>
-        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${x.usuarios > 1 ? ' · ' + x.usuarios + ' usuarios' : ''}</small>
+        <small>${x.contactos_mes.toLocaleString('es-ES')} contactos/mes · radio ${String(x.radio_km).replace('.', ',')} km · ${x.max_clientes == null ? 'clientes ilimitados' : x.max_clientes + ' clientes'}${x.rutas_varios_dias ? ' · rutas de varios días' : ''}${x.google ? ' · búsqueda con Google' : ''}${x.id === 'team' ? ` · ${x.usuarios} usuarios y panel de equipo` : ''}${x.completar_mes ? ' · completar datos de ' + x.completar_mes.toLocaleString('es-ES') + ' clientes/mes' : ''}${x.usuarios > 1 ? ' · ' + x.usuarios + ' usuarios' : ''}</small>
         ${x.id === l.id ? '<small>✓ Tu plan actual</small>' : `<button class="btn pri" type="button" data-il="pagar" data-plan="${x.id}">Elegir ${esc(x.nombre)}</button>`}</div>`).join('')}
-        <div class="ilPlan"><b>Pro + IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
+        <div class="ilPlan"${enEquipo ? ' hidden' : ''}><b>Pro + IA</b><span class="pr">Próximamente</span><small>Todo lo del plan Pro y un asistente que llama y te consigue citas.</small></div></div>
       ${'newsletter' in p ? `<label class="ilChk"><input type="checkbox" id="ilNewsC"${p.newsletter ? ' checked' : ''}> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera.</span></label>` : ''}
       ${p.stripe_customer_id ? '<button class="btn" type="button" data-il="portal">Facturas, tarjeta o darme de baja</button>' : ''}
       <button class="btn" type="button" data-il="salir">Cerrar sesión</button>
@@ -167,7 +170,8 @@
   function snapshot() { const o = {}; KEYS().forEach(k => { try { o[k] = JSON.parse(localStorage.getItem(k)); } catch (e) {} }); return o; }
   async function bajarDatos() {
     const uid = acct.perfil.id;
-    const {data} = await sb.from('datos').select('datos,actualizado').eq('user_id', uid).maybeSingle();
+    const {data, error} = await sb.from('datos').select('datos,actualizado').eq('user_id', uid).maybeSingle();
+    if (error) throw new Error('No se han podido cargar tus datos. Revisa tu conexión.'); // sin esto, un fallo de red parecería una cuenta vacía
     const nube = data?.datos || {};
     const localUid = localStorage.getItem('il-uid'); // de quién son los datos de este móvil
     if (!Object.keys(nube).length) {                 // primera vez: subimos lo que haya en el móvil
@@ -177,26 +181,34 @@
     }
     const local = snapshot(); delete local['il-uid'];
     const igual = JSON.stringify(Object.keys(nube).sort().map(k => [k, nube[k]])) === JSON.stringify(Object.keys(local).sort().map(k => [k, local[k]]));
-    if (igual && localUid && JSON.parse(localUid) === uid) return;
+    const mio = localUid && JSON.parse(localUid) === uid;
+    if (igual && mio) return apuntaSync(data.actualizado);
+    // Acabamos de bajar los datos y recargar: lo que cambia son valores por defecto de la app. No hay que pisar nada.
+    if (mio && sessionStorage.getItem('il-recarga')) return apuntaSync(data.actualizado);
+    // Quedaron cambios de este móvil sin subir (sin cobertura, app cerrada de golpe) y nadie ha tocado la nube desde entonces: se suben
+    if (mio && localStorage.getItem('ilpend') === uid && +new Date(data.actualizado) === +localStorage.getItem('ilsync')) return void await subirDatos(true);
     syncing = true;
     limpiarLocal();
     Object.entries(nube).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
     localStorage.setItem('il-uid', JSON.stringify(uid));
-    if (!sessionStorage.getItem('il-recarga')) { sessionStorage.setItem('il-recarga', '1'); location.reload(); }
+    if (!sessionStorage.getItem('il-recarga')) { sessionStorage.setItem('il-recarga', '1'); location.reload(); return 'recarga'; }
   }
+  const apuntaSync = f => { localStorage.setItem('ilsync', String(+new Date(f))); localStorage.removeItem('ilpend'); };
   function limpiarLocal() { KEYS().forEach(k => localStorage.removeItem(k)); }
   async function subirDatos(now) {
-    if (!acct || syncing) return;
-    clearTimeout(pushTimer);
+    if (!acct || syncing) return false;
+    clearTimeout(pushTimer); pushTimer = null;
     const go = async () => {
-      const d = snapshot(); delete d['il-uid'];
-      const {error} = await sb.from('datos').upsert({user_id: acct.perfil.id, datos: d, actualizado: new Date().toISOString()});
+      pushTimer = null; const d = snapshot(), f = new Date().toISOString(); delete d['il-uid'];
+      const {error} = await sb.from('datos').upsert({user_id: acct.perfil.id, datos: d, actualizado: f});
       if (error) console.warn('No se pudo guardar en la nube:', error.message);
+      else if (!pushTimer) apuntaSync(f); // si mientras tanto hubo más cambios, siguen pendientes
+      return !error;
     };
     if (now) return go();
     pushTimer = setTimeout(go, 2500);
   }
-  window.ilOnSet = k => { if (k !== 'il-gkey' && k !== 'il-uid') subirDatos(); };
+  window.ilOnSet = k => { if (k === 'il-gkey' || k === 'il-uid') return; if (acct && !syncing) localStorage.setItem('ilpend', acct.perfil.id); subirDatos(); };
   window.addEventListener('pagehide', () => { if (pushTimer) subirDatos(true); });
 
   // ---------- Límites del plan (los usa la app) ----------
@@ -285,7 +297,7 @@
       if (acct.perfil.estado === 'bloqueado') return showBloqueo();
       if (acct.perfil.estado === 'pendiente') return showPendiente();
       close(); forced = false;
-      await bajarDatos();
+      if (await bajarDatos() === 'recarga') return;
       sessionStorage.removeItem('il-recarga');
       const h = location.hash;
       if (h.startsWith('#cuenta')) {
@@ -293,6 +305,7 @@
         else showCuenta(h.includes('pago=cancelado') ? 'Has cancelado el pago. No se te ha cobrado nada.' : '');
         history.replaceState(null, '', location.pathname + '#buscar');
       } else if (acct.perfil.newsletter === null) preguntarNews();
+      window.ilEquipo?.iniciar(sb, acct, () => subirDatos(true)).catch(e => console.warn('Equipo:', e.message));
     } catch (err) { forced = true; open(`<h2>No se pudo conectar</h2><p>${esc(err.message)}</p><button class="btn pri" type="button" data-il="recargar">Reintentar</button>`); }
   }
   function cargarLibreria() {
