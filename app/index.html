@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v32</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v33</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -2014,7 +2014,11 @@ const fmtD = d => parseYmd(d).toLocaleDateString('es-ES', {day: 'numeric', month
 function townOf(l){
   const a = (l.addr || '').split(',').map(x => x.trim()).filter(Boolean);
   let t = (a.length ? a[a.length - 1] : '').replace(/\b\d{5}\b/g, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
-  if (/^(españa|spain|illes balears|islas baleares|baleares|granada|mallorca)$/i.test(t) && a.length > 1) t = a[a.length - 2].replace(/\b\d{5}\b/g, '').trim();
+  if (/^(españa|spain|illes balears|islas baleares|baleares|granada|mallorca)$/i.test(t) && a.length > 1) {
+    // «…, Maracena, Granada» → Maracena; pero «Calle Recogidas 20, 18005 Granada» → Granada
+    const p = a[a.length - 2].replace(/\b\d{5}\b/g, '').trim();
+    if (p && !/\d|^(c\/|calle|avda|avenida|av\.|plaza|pza|paseo|camino|carretera|ctra|ronda|gran v[ií]a|pol[ií]gono|pol\.|urb|carrer|passeig|pla[çc]a|avinguda|local|bajo|nave)/i.test(p)) t = p;
+  }
   if (/\d/.test(t) && a.length === 1) return '';
   return t ? t[0].toUpperCase() + t.slice(1) : '';
 }

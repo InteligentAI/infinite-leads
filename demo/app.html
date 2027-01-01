@@ -50,7 +50,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v32</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v33</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -2018,7 +2018,11 @@ const fmtD = d => parseYmd(d).toLocaleDateString('es-ES', {day: 'numeric', month
 function townOf(l){
   const a = (l.addr || '').split(',').map(x => x.trim()).filter(Boolean);
   let t = (a.length ? a[a.length - 1] : '').replace(/\b\d{5}\b/g, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
-  if (/^(españa|spain|illes balears|islas baleares|baleares|granada|mallorca)$/i.test(t) && a.length > 1) t = a[a.length - 2].replace(/\b\d{5}\b/g, '').trim();
+  if (/^(españa|spain|illes balears|islas baleares|baleares|granada|mallorca)$/i.test(t) && a.length > 1) {
+    // «…, Maracena, Granada» → Maracena; pero «Calle Recogidas 20, 18005 Granada» → Granada
+    const p = a[a.length - 2].replace(/\b\d{5}\b/g, '').trim();
+    if (p && !/\d|^(c\/|calle|avda|avenida|av\.|plaza|pza|paseo|camino|carretera|ctra|ronda|gran v[ií]a|pol[ií]gono|pol\.|urb|carrer|passeig|pla[çc]a|avinguda|local|bajo|nave)/i.test(p)) t = p;
+  }
   if (/\d/.test(t) && a.length === 1) return '';
   return t ? t[0].toUpperCase() + t.slice(1) : '';
 }
@@ -3066,14 +3070,14 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
     const h = ymd(new Date()), q = norm(busca), ls = leads();
     if (q) return ls.filter(l => norm(l.name + ' ' + (l.addr || '') + ' ' + (l.contact?.name || '')).includes(q)).slice(0, 12);
     const con = ls.filter(l => l.visit && l.visit.date <= h && l.status !== 'visitada').sort((a, b) => (b.visit.date + b.visit.time).localeCompare(a.visit.date + a.visit.time));
-    return (con.length ? con : ls.filter(l => l.stage === 'Por visitar')).slice(0, 8);
+    return [...new Set([...con, ...ls.filter(l => l.stage === 'Por visitar'), ...ls.filter(l => !['Importados', 'No interesado'].includes(l.stage))])].slice(0, 8);
   }
   const lista = () => sugeridos().map(l => `<button type="button" data-as="cli" data-n="${leads().indexOf(l)}">${esc(l.name)}<small>${esc([l.visit ? `Cita: ${fdia(l.visit.date)}, ${l.visit.time}` : l.stage, A().pueblo(l)].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="asN">No encuentro ese cliente. Créalo antes en «Clientes».</p>';
   function vVisita() {
     if (!cli) return `<h3 style="margin-top:0">¿A quién has visitado?</h3><input type="search" id="asB" placeholder="Buscar cliente" aria-label="Buscar cliente" value="${esc(busca)}"><div class="asL" id="asL" style="margin-top:8px">${lista()}</div>`;
     return `<h3 style="margin-top:0">${esc(cli.name)}</h3><button type="button" class="btn" data-as="otro">Cambiar de cliente</button>
       <p class="asN">Cuéntalo como se lo contarías a un compañero: con quién has hablado, qué necesita, qué pegas ha puesto y en qué habéis quedado.</p>
-      ${voz() ? `<button type="button" class="btn pri wide" data-as="grabar" style="min-height:64px;font-size:18px"${ocupado ? ' disabled' : ''}>Grabar mi resumen</button><p class="asN">Habla tú, al salir. No grabes la conversación con el cliente.</p>` : ''}
+      ${voz() ? `<button type="button" class="btn pri wide" data-as="grabar" style="min-height:64px;font-size:18px"${ocupado ? ' disabled' : ''}>${ocupado ? 'Preparando la ficha…' : 'Grabar mi resumen'}</button><p class="asN">Habla tú, al salir. No grabes la conversación con el cliente.</p>` : ''}
       <label class="fld">${voz() ? 'O escríbelo' : 'Cómo ha ido'}<textarea id="asV" placeholder="Ej.: He hablado con Ana, la gerente. Le parece caro, pero quiere la propuesta el lunes…"></textarea></label>
       ${voz() ? '' : `<p class="asN">${ayudaVoz()}</p>`}
       <button type="button" class="btn pri wide" data-as="analizar" style="margin-top:10px"${ocupado ? ' disabled' : ''}>${ocupado ? 'Preparando la ficha…' : 'Preparar la ficha'}</button><p class="asE" id="asE" role="alert"></p>

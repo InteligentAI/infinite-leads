@@ -132,14 +132,14 @@
     const h = ymd(new Date()), q = norm(busca), ls = leads();
     if (q) return ls.filter(l => norm(l.name + ' ' + (l.addr || '') + ' ' + (l.contact?.name || '')).includes(q)).slice(0, 12);
     const con = ls.filter(l => l.visit && l.visit.date <= h && l.status !== 'visitada').sort((a, b) => (b.visit.date + b.visit.time).localeCompare(a.visit.date + a.visit.time));
-    return (con.length ? con : ls.filter(l => l.stage === 'Por visitar')).slice(0, 8);
+    return [...new Set([...con, ...ls.filter(l => l.stage === 'Por visitar'), ...ls.filter(l => !['Importados', 'No interesado'].includes(l.stage))])].slice(0, 8);
   }
   const lista = () => sugeridos().map(l => `<button type="button" data-as="cli" data-n="${leads().indexOf(l)}">${esc(l.name)}<small>${esc([l.visit ? `Cita: ${fdia(l.visit.date)}, ${l.visit.time}` : l.stage, A().pueblo(l)].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="asN">No encuentro ese cliente. Créalo antes en «Clientes».</p>';
   function vVisita() {
     if (!cli) return `<h3 style="margin-top:0">¿A quién has visitado?</h3><input type="search" id="asB" placeholder="Buscar cliente" aria-label="Buscar cliente" value="${esc(busca)}"><div class="asL" id="asL" style="margin-top:8px">${lista()}</div>`;
     return `<h3 style="margin-top:0">${esc(cli.name)}</h3><button type="button" class="btn" data-as="otro">Cambiar de cliente</button>
       <p class="asN">Cuéntalo como se lo contarías a un compañero: con quién has hablado, qué necesita, qué pegas ha puesto y en qué habéis quedado.</p>
-      ${voz() ? `<button type="button" class="btn pri wide" data-as="grabar" style="min-height:64px;font-size:18px"${ocupado ? ' disabled' : ''}>Grabar mi resumen</button><p class="asN">Habla tú, al salir. No grabes la conversación con el cliente.</p>` : ''}
+      ${voz() ? `<button type="button" class="btn pri wide" data-as="grabar" style="min-height:64px;font-size:18px"${ocupado ? ' disabled' : ''}>${ocupado ? 'Preparando la ficha…' : 'Grabar mi resumen'}</button><p class="asN">Habla tú, al salir. No grabes la conversación con el cliente.</p>` : ''}
       <label class="fld">${voz() ? 'O escríbelo' : 'Cómo ha ido'}<textarea id="asV" placeholder="Ej.: He hablado con Ana, la gerente. Le parece caro, pero quiere la propuesta el lunes…"></textarea></label>
       ${voz() ? '' : `<p class="asN">${ayudaVoz()}</p>`}
       <button type="button" class="btn pri wide" data-as="analizar" style="margin-top:10px"${ocupado ? ' disabled' : ''}>${ocupado ? 'Preparando la ficha…' : 'Preparar la ficha'}</button><p class="asE" id="asE" role="alert"></p>
