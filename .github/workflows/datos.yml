@@ -2,6 +2,7 @@
 name: Datos de empresas (Overture Maps)
 on:
   workflow_dispatch:
+  schedule: [{ cron: '23 3 24 * *' }]  # una vez al mes
   push:
     branches: [main]
     paths: ['datos/**', '.github/workflows/datos.yml']
@@ -17,9 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q "duckdb>=1.4"
-      - run: python datos/prueba.py
+      - run: python datos/generar.py
       - name: Guardar el resultado en la rama «datos» (se sustituye cada vez, no crece)
-        if: always()
         run: |
           mkdir -p salida && cd salida && git init -q -b datos
           git config user.name "infinite-leads-datos" && git config user.email "datos@infiniteleads.es"
