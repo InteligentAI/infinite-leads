@@ -17,7 +17,7 @@ def img(name, im, web):
     d = R / f"img/boletin"; d.mkdir(exist_ok=True)
     f = (out if cid else d) / name; im.convert("RGB").save(f, quality=86, optimize=True); imgs.append(name)
     return f"cid:att{len(imgs)-1}" if cid else WEB + "img/boletin/" + name
-logo = img("logo.png", Image.open(R / "img/logo.png").resize((96, 96), Image.LANCZOS), 0)
+logo = img("logo.png", Image.open(R / "img/correo/logo.png"), 0)
 D = b["destacado"]; dp = posts[D["slug"]]
 cover = img(f"portada-{num}.jpg", Image.open(R / f"img/blog/{D['slug']}.jpg").resize((1120, 588), Image.LANCZOS), 0)
 sh = Image.open(R / b["novedad"]["imagen"]); app = img(f"app-{num}.jpg", sh.crop((0, 0, 780, 900)).resize((480, 554), Image.LANCZOS), 0)
