@@ -50,7 +50,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v41</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v42</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -3069,6 +3069,23 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
 
   // ---------- Pantalla ----------
   const resto = () => { const c = cuenta(); if (!c) return ''; const q = Math.max(0, c.plan.asistente_mes - c.uso.consultas), v = Math.max(0, c.plan.visitas_mes - c.uso.visitas); return `Este mes te quedan ${q.toLocaleString('es-ES')} ${q === 1 ? 'consulta' : 'consultas'} y ${v} ${v === 1 ? 'visita' : 'visitas'} por contar`; };
+  // Pide el micrófono y, si no se puede, explica la causa y cómo arreglarlo
+  async function abreMic(opc) {
+    try { return await navigator.mediaDevices.getUserMedia({audio: opc}); }
+    catch (e) {
+      console.warn('micrófono', e.name, e.message);
+      if (!['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError'].includes(e.name)) try { return await navigator.mediaDevices.getUserMedia({audio: true}); } catch (x) { e = x; }
+      const ua = navigator.userAgent, nav = /; wv\)/.test(ua) ? '' : /MiuiBrowser/i.test(ua) ? 'Mi Browser' : /OPR|Opera/i.test(ua) ? 'Opera' : /SamsungBrowser/i.test(ua) ? 'Internet de Samsung' : /Firefox/i.test(ua) ? 'Firefox' : /Edg/i.test(ua) ? 'Edge' : /iPhone|iPad/i.test(ua) ? 'Safari' : 'Chrome';
+      let est = ''; try { est = (await navigator.permissions.query({name: 'microphone'})).state; } catch (x) {}
+      const cod = ` (Código: ${e.name}${est ? ', ' + est : ''}, ${nav || 'dentro de otra app'})`;
+      if (e.name === 'NotFoundError') throw new Error('No se encuentra ningún micrófono. Si llevas auriculares Bluetooth, desconéctalos y prueba otra vez.' + cod);
+      if (e.name === 'NotReadableError') throw new Error('Otra app está usando el micrófono. Cierra llamadas o grabaciones y prueba otra vez.' + cod);
+      if (!nav) throw new Error('Has abierto Infinite Leads dentro de otra aplicación, y ahí no hay micrófono. Ábrela en Chrome: infiniteleads.es/app' + cod);
+      if (/iPhone|iPad/i.test(ua)) throw new Error('El micrófono está bloqueado. Ve a Ajustes del iPhone, Safari, Micrófono, y elige Permitir. Después cierra la app y ábrela otra vez.' + cod);
+      if (/Android/i.test(ua)) throw new Error(est === 'denied' ? `El micrófono está bloqueado para esta web. Abre infiniteleads.es/app en ${nav}, toca el icono que hay a la izquierda de la dirección, entra en Permisos y activa Micrófono. Después cierra la app y ábrela otra vez.` + cod : `El móvil no deja usar el micrófono a ${nav}. Ve a Ajustes del móvil, Aplicaciones, ${nav}, Permisos, Micrófono, y elige «Permitir solo mientras se usa». Después prueba otra vez.` + cod);
+      throw new Error('El micrófono está bloqueado. Pulsa el icono que hay a la izquierda de la dirección de la página, activa Micrófono y recarga.' + cod);
+    }
+  }
   const voz = () => DEMO || (claves?.voz && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   const puedeLlamar = () => !DEMO && window.ilAdmin?.() && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.WebSocket;
   const bLlamar = t => puedeLlamar() ? `<button type="button" class="btn pri wide" data-as="llamar" style="min-height:60px;font-size:18px;margin:10px 0">${t}</button>${claves && !claves.llamada ? '<p class="asN">Falta poner la clave de Google en Supabase.</p>' : ''}` : '';
@@ -3188,7 +3205,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
   async function grabar(b) {
     if (rec) return rec.stop();
     if (DEMO) { const t = $(modo === 'chat' ? 'asT' : 'asV'); t.value = window.IL_DEMO_VOZ(modo, cli); t.focus(); A().aviso('En la demostración no se graba tu voz: te pongo un ejemplo'); return; }
-    let flujo; try { flujo = await navigator.mediaDevices.getUserMedia({audio: true}); } catch (e) { return A().aviso('Da permiso al micrófono para poder dictar'); }
+    let flujo; try { flujo = await abreMic(true); } catch (e) { const x = $('asE'); return x ? (x.textContent = e.message) : A().aviso(e.message); }
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || '', r = new MediaRecorder(flujo, {...(mime ? {mimeType: mime} : {}), audioBitsPerSecond: 32000}), trozos = [], t0 = Date.now(), antes = b.textContent, suyo = modo;
     const reloj = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); b.textContent = `Parar ${Math.floor(s / 60)}:${pad(s % 60)}`; if (s >= MAX_SEG) r.stop(); }, 250);
     b.classList.add('asRec'); b.textContent = 'Parar 0:00';
@@ -3305,7 +3322,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
     try {
       // El audio se abre aquí, con el toque del usuario: si no, el iPhone no deja que suene
       ll.ac = new (window.AudioContext || window.webkitAudioContext)(); ll.ac.resume();
-      try { ll.mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}); } catch (e) { throw new Error('Da permiso al micrófono para poder hablar con el asistente'); }
+      const mic = await abreMic({echoCancellation: true, noiseSuppression: true, autoGainControl: true}); yo.mic = mic;
       if (ll !== yo) return yo.mic.getTracks().forEach(t => t.stop());
       const d = await pide({tipo: 'llamada', voz: miVoz(), contexto: contexto('', yo.cli, true)}); if (ll !== yo) return;
       const u = URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'})); await yo.ac.audioWorklet.addModule(u); URL.revokeObjectURL(u); if (ll !== yo) return;
