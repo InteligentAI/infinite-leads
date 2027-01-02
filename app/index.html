@@ -47,7 +47,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v39</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v40</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -210,6 +210,9 @@ textarea{padding:12px;min-height:180px;line-height:1.45;font:16px/1.45 "Hanken G
 .leg{grid-column:2/-1;color:var(--mute);font-size:13px}
 .pin{background:var(--acc);color:var(--acc-ink);border:2px solid #0b1a33;border-radius:50%;width:26px!important;height:26px!important;display:grid;place-items:center;font:800 13px/1 "Hanken Grotesk",sans-serif}
 .pin.me{background:#fff}
+.pin i{position:absolute;top:-13px;right:-15px;background:#0b1a33;border:1px solid var(--acc);border-radius:10px;font:normal 12px/18px sans-serif;width:20px;text-align:center}
+.mapav{position:absolute;inset:0;z-index:900;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(11,26,51,.6);color:#fff;font-weight:700;font-size:17px;opacity:0;pointer-events:none;transition:opacity .2s}.mapav.on{opacity:1}
+.ir{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;border:1px solid var(--acc);border-radius:10px;color:var(--acc);font-weight:700;text-decoration:none;margin-top:4px}
 .sched{grid-column:2/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
 .sched[hidden]{display:none}
 .st{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px;font-weight:700}
@@ -234,6 +237,8 @@ pre.prev{white-space:pre-wrap;background:#0e2040;border-radius:12px;padding:12px
   <h2 id="tr">Planificar la ruta</h2>
   <p class="ad" style="margin:-4px 0 10px">Se planifican las visitas marcadas con ✓ en la lista de abajo.</p>
   <div class="opts" id="tModes" role="radiogroup" aria-label="Cómo te mueves" style="margin-bottom:12px"></div>
+  <p class="ad" style="margin:0 0 6px">Navegar con</p>
+  <div class="opts" id="navSel" role="group" aria-label="Navegar con" style="margin-bottom:12px"></div>
   <div class="seg2" role="radiogroup" aria-label="Tipo de plan">
     <button type="button" role="radio" data-mode="day" aria-checked="true">Un día<small>ruta más rápida</small></button>
     <button type="button" role="radio" data-mode="multi" aria-checked="false">Varios días<small>reparte todas las visitas</small></button>
@@ -1160,7 +1165,7 @@ function itemHTML(x){
     <div class="km">${fmtKm(x.km)}</div>
     <div class="acts">
       ${tel?`<a class="tel" href="tel:${esc(tel.replace(/\s/g,''))}">📞 ${esc(tel)}</a>`:''}
-      <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}" target="_blank" rel="noopener">Cómo llegar</a>
+      <a href="${navHref(x)}" target="_blank" rel="noopener">Cómo llegar</a>
       <a href="https://www.google.com/search?q=${encodeURIComponent(x.name+' '+(x.addr||''))}" target="_blank" rel="noopener">Google</a>
       ${web?`<a href="${esc(web)}" target="_blank" rel="noopener">Web</a>`:''}
     </div></li>`;
@@ -1227,7 +1232,7 @@ function markerStyle(x){
 function drawMap(list, reset){
   if (typeof L === 'undefined') { $('map').textContent = 'No se pudo cargar el mapa.'; return; }
   if (!map) {
-    map = L.map('map', {zoomControl: true}).setView([pos.lat, pos.lon], 14); // sin esto, el círculo no se puede medir y el mapa sale vacío
+    map = mapaCalma('map').setView([pos.lat, pos.lon], 14); // sin esto, el círculo no se puede medir y el mapa sale vacío
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
     layer = L.layerGroup().addTo(map);
     map.getContainer().addEventListener('click', e => {
@@ -1403,6 +1408,30 @@ document.querySelector('.seg2').addEventListener('click', e => { const b = e.tar
 let rmap, rlayer, lastRoute = null;
 const visitMin = () => Math.max(5, parseInt($('rMin').value) || 30);
 const durOf = l => Math.max(5, parseInt(l && l.dur) || visitMin());
+// ---------- Mapas que no se mueven solos ----------
+// La rueda y un solo dedo desplazan la página; el mapa se mueve con dos dedos, con Ctrl + rueda o con los botones + y −
+function mapaCalma(id){
+  const m = L.map(id, {scrollWheelZoom: false, dragging: !L.Browser.mobile}), c = m.getContainer(), av = document.createElement('div'); let t;
+  av.className = 'mapav'; av.setAttribute('aria-hidden', 'true'); c.append(av);
+  const avisa = x => { av.textContent = x; av.classList.add('on'); clearTimeout(t); t = setTimeout(() => av.classList.remove('on'), 1100); };
+  c.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); m.scrollWheelZoom.enable(); } else { m.scrollWheelZoom.disable(); avisa('Para ampliar: Ctrl + rueda, o los botones + y −'); } }, {capture: true, passive: false});
+  if (L.Browser.mobile) c.addEventListener('touchmove', e => { if (e.touches.length === 1) avisa('Usa dos dedos para mover el mapa'); else av.classList.remove('on'); }, {passive: true});
+  return m;
+}
+// ---------- Navegar con Google Maps o Waze ----------
+const navWaze = () => store.get('il-nav') === 'waze';
+// Waze solo lleva en vehículo y a un destino cada vez: a pie se abre siempre Google Maps
+const navHref = (l, t = tMode()) => navWaze() && t !== 'walk' ? `https://waze.com/ul?ll=${l.lat}%2C${l.lon}&navigate=yes` : `https://www.google.com/maps/dir/?api=1&travelmode=${t === 'walk' ? 'walking' : 'driving'}&destination=${l.lat},${l.lon}`;
+const irBtn = (l, t) => `<a class="ir" href="${navHref(l, t)}" target="_blank" rel="noopener" aria-label="Ir a ${esc(l.name)} ${modeWord(t)}">Ir</a>`;
+const pinVia = (n, t) => L.divIcon({className: 'pin', html: `${n}<i>${MODES[t].ic}</i>`, iconSize: [26, 26]});
+function renderNav(){ $('navSel').innerHTML = [['google', 'Google Maps'], ['waze', 'Waze']].map(([k, n]) => `<button type="button" class="chip" data-nav="${k}" aria-pressed="${navWaze() === (k === 'waze')}">${n}</button>`).join(''); }
+$('navSel').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  store.set('il-nav', b.dataset.nav); renderNav(); renderAll(); if (results.length) showResults();
+  if (lastArgs && !$('rOut').hidden) showRoute(...lastArgs);
+  if (plan && !$('pOut').hidden) renderPlan();
+});
+
 // ---------- Cómo te mueves: coche, moto, andando o coche y a pie ----------
 const MODES = {car: {ic: '🚗', n: 'Coche', gm: 'driving'}, moto: {ic: '🛵', n: 'Moto', gm: 'driving'}, walk: {ic: '🚶', n: 'Andando', gm: 'walking'}, mix: {ic: '🅿️', n: 'Coche y a pie', gm: 'driving'}};
 const tMode = () => MODES[store.get('il-mode')] ? store.get('il-mode') : 'car';
@@ -1617,8 +1646,8 @@ function showRoute(pts, r, back){
   $('rList').innerHTML = seq.map((s, i) => (s.brk ? `<li style="grid-template-columns:36px minmax(0,1fr) auto"><span class="num" style="background:#0e2040;color:var(--ink)">🍽</span><div class="nm">Pausa para comer</div><div class="eta">${hhmm(m2)}–${hhmm(a1)}</div></li>` : '') + `<li class="${s.fits ? '' : 'out'}">
       <span class="num">${i + 1}</span>
       <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}</div>
-      <div class="eta">${hhmm(s.arrive)}</div>
-      <div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min ${modeWord(s.tr.t)} desde la anterior${s.tr.vuelta >= 1 ? ` (${Math.round(s.tr.vuelta)} de ellos para volver al coche)` : ''}${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? (s.why === 'busy' ? ' · <b style="color:#ff8fb0">sin hueco por tus tareas de ese día</b>: pásala a otro día' : ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día`) : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
+      <div class="eta">${hhmm(s.arrive)}<br>${irBtn(s.l, s.tr.t)}</div>
+      <div class="leg">${MODES[s.tr.t].ic} ${Math.max(1, Math.round(s.legMin))} min ${modeWord(s.tr.t)} · ${s.legKm.toFixed(1).replace('.', ',')} km desde ${i ? 'la anterior' : 'la salida'}${s.tr.vuelta >= 1 ? ` (${Math.round(s.tr.vuelta)} de ellos para volver al coche)` : ''}${s.dur !== visitMin() ? ` · visita de ${s.dur} min` : ''}${s.wait > 1 ? ` · espera ${Math.round(s.wait)} min, abre a las ${hhmm(s.arrive)}` : ''}${s.closed ? (s.why === 'busy' ? ' · <b style="color:#ff8fb0">sin hueco por tus tareas de ese día</b>: pásala a otro día' : ` · <b style="color:#ff8fb0">cerrado a esa hora</b> (${esc(fmtOH(s.l.oh))}): pásala a otro día`) : s.fits ? '' : ' · no cabe en la jornada'}</div></li>`).join('');
   // enlaces a Google Maps en tramos de 9 paradas
   const links = []; let origin = `${pts[0].lat},${pts[0].lon}`;
   const gEnl = (gm, o, l, txt) => { const d = l[l.length - 1].l, w = l.slice(0, -1).map(x => `${x.l.lat},${x.l.lon}`).join('|'); links.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=${gm}&origin=${o}&destination=${d.lat},${d.lon}${w ? '&waypoints=' + encodeURIComponent(w) : ''}">${txt}</a>`); };
@@ -1632,22 +1661,23 @@ function showRoute(pts, r, back){
     links.push(`<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=${MODES[tMode()].gm}&origin=${origin}&destination=${dest.lat},${dest.lon}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}">Navegar con Google Maps${seq.length > 10 ? ` (paradas ${i + 1}–${i + part.length})` : ''}</a>`);
     origin = `${dest.lat},${dest.lon}`;
   }
-  $('rLinks').innerHTML = links.join('');
+  $('rLinks').innerHTML = navWaze() && tMode() !== 'walk' ? '<p class="ad" style="margin:0">Waze lleva a un sitio cada vez: toca «Ir» en cada parada. Los tramos a pie se abren en Google Maps.</p>' : links.join('');
   if (!$('rDate').value) $('rDate').value = ymd(new Date());
   drawRoute(pts, r, seq);
 }
 function drawRoute(pts, r, seq){
   if (typeof L === 'undefined') return;
   if (!rmap) {
-    rmap = L.map('rmap');
+    rmap = mapaCalma('rmap');
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(rmap);
     rlayer = L.layerGroup().addTo(rmap);
   }
   rlayer.clearLayers();
   const line = L.polyline(r.geometry, {color: '#c6ff3d', weight: 5, opacity: .9, dashArray: r.approx ? '8 8' : null}).addTo(rlayer);
+  if (tMode() === 'mix') seq.forEach((s, i) => { if (s.tr.t === 'walk') { const o = i ? seq[i - 1].l : pts[0]; L.polyline([[o.lat, o.lon], [s.l.lat, s.l.lon]], {color: '#0b1a33', weight: 5, dashArray: '1 9'}).addTo(rlayer); } }); // tramos a pie, punteados
   L.marker([pts[0].lat, pts[0].lon], {icon: L.divIcon({className: 'pin me', html: '⌂', iconSize: [26, 26]})}).bindPopup('Salida').addTo(rlayer);
-  seq.forEach((s, i) => L.marker([s.l.lat, s.l.lon], {icon: L.divIcon({className: 'pin', html: String(i + 1), iconSize: [26, 26]})})
-    .bindPopup(`<b>${i + 1}. ${esc(s.l.name)}</b><br>Llegada ${hhmm(s.arrive)}`).addTo(rlayer));
+  seq.forEach((s, i) => L.marker([s.l.lat, s.l.lon], {icon: pinVia(i + 1, s.tr.t)})
+    .bindPopup(`<b>${i + 1}. ${esc(s.l.name)}</b><br>${MODES[s.tr.t].ic} ${Math.max(1, Math.round(s.legMin))} min ${modeWord(s.tr.t)}<br>Llegada ${hhmm(s.arrive)}`).addTo(rlayer));
   setTimeout(() => { rmap.invalidateSize(); rmap.fitBounds(line.getBounds(), {padding: [20, 20]}); }, 60);
 }
 $('rBook').addEventListener('click', () => {
@@ -1817,10 +1847,10 @@ function renderAgenda(){
       const gapN = nx ? toMin(nx.visit.time) - e : 0;
       return `<li class="ti v"><div class="tm">${esc(l.visit.time)}<br><span class="ad">${hhmm(e)}</span></div>
         <div><div class="nm" data-af="${i}" style="cursor:pointer">${esc(l.name)} ›${l.status === 'visitada' ? '<span class="st ok">visitada</span>' : ''}</div>
-        ${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${closed ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora (${esc(fmtOH(l.oh))})</div>` : ''}${trv != null ? `<div class="ad">${MODES[vv.t].ic} ${trv} min ${modeWord(vv.t)} hasta ${esc(nx.name)}${gapN < trv ? ' · <b style="color:#ff8fb0">⚠️ no da tiempo</b>' : ''}</div>` : ''}</div>
+        ${l.addr ? `<div class="ad">${esc(l.addr)}</div>` : ''}${closed ? `<div class="ad" style="color:#ff8fb0">⚠️ Cerrado a esa hora (${esc(fmtOH(l.oh))})</div>` : ''}${trv != null ? `<div class="ad">${MODES[vv.t].ic} ${trv} min ${modeWord(vv.t)} hasta ${esc(nx.name)}${gapN < trv ? `<br><b style="color:#ff8fb0">⚠️ ${gapN < 0 ? 'Se pisan: la siguiente cita empieza antes de que acabe esta.' : `Vas justo: tardas ${trv} min en llegar y ${gapN ? `solo tienes ${gapN}` : 'no tienes hueco entre las dos'}.`} Cambia la hora de una.</b>` : ''}</div>` : ''}</div>
         <div class="acts">${tel ? `<a class="tel" href="tel:${esc(tel.replace(/\s/g, ''))}">📞</a>` : ''}
           ${l.status !== 'visitada' ? `<button type="button" data-ar="${i}">Registrar visita</button>` : ''}
-          ${hasGeo(l) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
+          ${hasGeo(l) ? `<a href="${navHref(l)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
           <a href="${esc(gcal(l))}" target="_blank" rel="noopener">Google Calendar</a>
           <button type="button" data-au="${i}">Anular</button></div></li>`; })()})),
     ...bls.map(b => ({s: bIv(b)[0], html: `<li class="ti t"><div class="tm">${b.allDay ? 'Todo el día' : `${esc(b.from)}<br><span class="ad">${esc(b.to)}</span>`}</div>
@@ -1937,8 +1967,8 @@ function renderPlan(){
       <small>${hhmm(d.from)}–${hhmm(d.to)}</small>${d.booked ? '<small class="ok2">✓ en agenda</small>' : (d.busy ? `<small>+${d.busy} cita${d.busy > 1 ? 's' : ''} ya puesta${d.busy > 1 ? 's' : ''}</small>` : '') + (d.tasks ? `<small>${d.tasks} tarea${d.tasks > 1 ? 's' : ''}</small>` : '')}</button>`).join('');
   const d = days[planDay];
   $('pList').innerHTML = d.stops.map((s, i) => `<li><span class="num">${i + 1}</span>
-      <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}<div class="leg">${s.legKm.toFixed(1)} km · ${Math.max(1, Math.round(s.legMin))} min ${modeWord(s.t)}</div></div>
-      <div class="eta">${hhmm(s.arrive)}</div></li>`).join('');
+      <div><div class="nm">${esc(s.l.name)}</div>${s.l.addr ? `<div class="ad">${esc(s.l.addr)}</div>` : ''}<div class="leg">${MODES[s.t].ic} ${Math.max(1, Math.round(s.legMin))} min ${modeWord(s.t)} · ${s.legKm.toFixed(1).replace('.', ',')} km</div></div>
+      <div class="eta">${hhmm(s.arrive)}<br>${irBtn(s.l, s.t)}</div></li>`).join('');
   $('pLinks').innerHTML = mapsLinks({lat: pos.lat, lon: pos.lon}, d.stops.map(s => s.l));
   $('pBookDay').disabled = d.booked; $('pBookDay').textContent = d.booked ? '✓ Este día ya está en la agenda' : 'Pasar este día a la agenda';
   $('pBookAll').hidden = days.every(x => x.booked);
@@ -1952,6 +1982,7 @@ function bookPlanDay(d){
 $('pBookDay').addEventListener('click', () => { const d = plan.days[planDay]; bookPlanDay(d); saveLeads(); renderAll(); renderPlan(); toast(`${d.stops.length} visitas en la agenda`); });
 $('pBookAll').addEventListener('click', () => { let n = 0; plan.days.forEach(d => { if (!d.booked) { n += d.stops.length; bookPlanDay(d); } }); saveLeads(); renderAll(); renderPlan(); toast(`${n} visitas pasadas a la agenda`); });
 function mapsLinks(origin, list){
+  if (navWaze() && tMode() !== 'walk') return '<p class="ad" style="margin:0">Waze lleva a un sitio cada vez: toca «Ir» en cada parada. Los tramos a pie se abren en Google Maps.</p>';
   const out = []; let o = `${origin.lat},${origin.lon}`;
   for (let i = 0; i < list.length; i += 10) {
     const part = list.slice(i, i + 10), dest = part[part.length - 1];
@@ -1964,7 +1995,7 @@ function mapsLinks(origin, list){
 async function drawPlanMap(d){
   if (typeof L === 'undefined') return;
   if (!pmap) {
-    pmap = L.map('pmap');
+    pmap = mapaCalma('pmap');
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(pmap);
     player = L.layerGroup().addTo(pmap);
   }
@@ -1972,7 +2003,7 @@ async function drawPlanMap(d){
   const pts = [[pos.lat, pos.lon], ...d.stops.map(s => [s.l.lat, s.l.lon])];
   let line = L.polyline(pts, {color: '#c6ff3d', weight: 4, dashArray: '8 8'}).addTo(player);
   L.marker(pts[0], {icon: L.divIcon({className: 'pin me', html: '⌂', iconSize: [26, 26]})}).addTo(player);
-  d.stops.forEach((s, i) => L.marker([s.l.lat, s.l.lon], {icon: L.divIcon({className: 'pin', html: String(i + 1), iconSize: [26, 26]})}).bindPopup(`<b>${i + 1}. ${esc(s.l.name)}</b><br>${hhmm(s.arrive)}`).addTo(player));
+  d.stops.forEach((s, i) => L.marker([s.l.lat, s.l.lon], {icon: pinVia(i + 1, s.t)}).bindPopup(`<b>${i + 1}. ${esc(s.l.name)}</b><br>${MODES[s.t].ic} ${Math.max(1, Math.round(s.legMin))} min ${modeWord(s.t)}<br>Llegada ${hhmm(s.arrive)}`).addTo(player));
   setTimeout(() => { pmap.invalidateSize(); pmap.fitBounds(line.getBounds(), {padding: [20, 20]}); }, 60);
   if (pts.length > 1 && pts.length <= 90) {
     try {
@@ -2181,7 +2212,7 @@ function renderSheet(){
     ${l.contact?.phone ? `<a href="tel:${esc(l.contact.phone.replace(/\s/g, ''))}">📱 ${esc(l.contact.name || 'Contacto')}</a>` : ''}
     ${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
     ${l.mail ? `<a href="mailto:${esc(l.mail)}">Email</a>` : ''}
-    ${hasGeo(l) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
+    ${hasGeo(l) ? `<a href="${navHref(l)}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}
   </div>
 
   <div class="blk"><h3>Etapa</h3><div class="opts">${STG.map(s => `<button type="button" class="chip" data-stage="${esc(s.n)}" aria-pressed="${l.stage === s.n}">${s.ic} ${esc(s.n)}</button>`).join('')}</div>
@@ -2309,7 +2340,7 @@ function registrar(l, tipo, res, text, nx, nd){
 }
 
 // Copia de seguridad
-const BK_KEYS = ['il-leads','il-blocks','il-sub','il-mode','il-margin','il-vsel','il-avail','il-exc','il-tpls','il-tIdx','il-who','il-voice','il-rStart','il-rM2','il-rA1','il-rMin','il-rEnd','il-rBack','il-csel','il-sel','il-rad','il-src','il-telonly','il-gwide'];
+const BK_KEYS = ['il-leads','il-blocks','il-sub','il-mode','il-nav','il-margin','il-vsel','il-avail','il-exc','il-tpls','il-tIdx','il-who','il-voice','il-rStart','il-rM2','il-rA1','il-rMin','il-rEnd','il-rBack','il-csel','il-sel','il-rad','il-src','il-telonly','il-gwide'];
 $('kBackup').addEventListener('click', () => {
   const data = {app: 'Infinite Leads', v: 1, fecha: new Date().toISOString(), datos: {}};
   BK_KEYS.forEach(k => { const v = store.get(k); if (v != null) data.datos[k] = v; });
@@ -2618,7 +2649,7 @@ function renderAll(){ renderVisits(); renderAgenda(); if (!$('v-llamadas').hidde
 function initApp(){
   ['rStart','rM2','rA1','rMin','rEnd'].forEach(id => { const v = store.get('il-' + id); if (v != null) $(id).value = v; });
   $('rBack').checked = !!store.get('il-rBack');
-  $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day'); setSub(store.get('il-sub'));
+  renderNav(); $('pStart').value = ymd(new Date()); setMode(store.get('il-pmode') || 'day'); setSub(store.get('il-sub'));
   renderModes();
   renderTpl(); renderAvail(); renderExc(); renderAll(); route();
 }
