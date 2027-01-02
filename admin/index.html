@@ -55,7 +55,7 @@ tr.u{cursor:pointer}tr.u:hover{background:#16305a}
   <div id="login" class="card" hidden>
     <h2 style="margin-top:0">Zona de administración</h2>
     <p class="mute">Entra con tu cuenta de administrador.</p>
-    <form id="lf"><input type="email" id="lm" placeholder="Correo" autocomplete="email" required><input type="password" id="lp" placeholder="Contraseña" autocomplete="current-password" required>
+    <form id="lf"><input type="email" id="lm" placeholder="Correo" autocomplete="email" required><div style="position:relative"><input type="password" id="lp" placeholder="Contraseña" autocomplete="current-password" required style="padding-right:92px"><button type="button" id="lv" aria-label="Ver la contraseña" aria-pressed="false" style="position:absolute;right:4px;top:0;bottom:0;margin:auto 0;width:auto;height:44px;min-height:0;padding:0 12px;border:0;background:transparent;color:#C8F53B;font-weight:700" onclick="const i=document.getElementById('lp'),v=i.type==='password';i.type=v?'text':'password';this.textContent=v?'Ocultar':'Ver';this.setAttribute('aria-pressed',v);this.setAttribute('aria-label',v?'Ocultar la contraseña':'Ver la contraseña')">Ver</button></div>
     <button class="btn pri" style="width:100%;margin-top:10px">Entrar</button><div class="msg" id="lmsg"></div></form>
   </div>
   <div id="app" hidden>

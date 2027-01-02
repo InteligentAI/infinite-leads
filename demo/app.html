@@ -50,7 +50,7 @@ input[type=text],input[type=search]{width:100%;min-height:48px;border-radius:12p
 <div class="wrap">
 <header>
   <h1>Infinite <b>Leads</b></h1>
-  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v42</small></p>
+  <p class="sub">Dónde estás, qué sectores buscas y todas las empresas que tienes alrededor. <small style="opacity:.6">v43</small></p>
   <div id="ilAcct"></div>
   <button type="button" class="btn" id="instalar" hidden style="min-height:40px;padding:0 14px;border-radius:999px;font-size:14px">📲 Instalar app</button>
 </header>
@@ -3420,6 +3420,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
   .ilBox p{color:var(--mute);margin:6px 0}
   .ilBox label{display:block;margin-top:10px;font-weight:600;font-size:14px}
   .ilBox input[type=text],.ilBox input[type=email],.ilBox input[type=password],.ilBox input[type=tel]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);padding:0 14px;font-size:16px;margin-top:4px}
+  .ilPw{position:relative}.ilPw input{padding-right:92px!important}.ilPw button{position:absolute;right:4px;bottom:2px;min-height:44px;min-width:60px;padding:0 12px;border:0;background:transparent;color:var(--acc);font-weight:700;font-size:15px}
   .ilBox .btn{width:100%;margin-top:12px}
   .ilTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 4px}
   .ilTabs button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0e2040;color:var(--ink);font-weight:700}
@@ -3446,6 +3447,13 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
   const open = html => { $('ilBox').innerHTML = html; ov.hidden = false; document.body.style.overflow = 'hidden'; };
   const close = () => { ov.hidden = true; document.body.style.overflow = ''; };
   const msg = (t, cls = '') => { const m = $('ilMsg'); if (m) { m.textContent = t; m.className = 'ilMsg ' + cls; } };
+  // Contraseña con botón para verla mientras se escribe
+  const campoClave = (t, ac) => `<label for="ilPass">${t}</label><div class="ilPw"><input type="password" id="ilPass" autocomplete="${ac}" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" required><button type="button" data-ver aria-controls="ilPass" aria-pressed="false" aria-label="Ver la contraseña">Ver</button></div>`;
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-ver]'); if (!b) return;
+    const i = $('ilPass'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password';
+    b.textContent = ver ? 'Ocultar' : 'Ver'; b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Ver la contraseña'); i.focus();
+  });
   let forced = false; // la ventana de acceso no se puede cerrar
   ov.addEventListener('click', e => { if (e.target === ov && !forced) close(); });
 
@@ -3463,7 +3471,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
         <label>Teléfono (opcional)<input type="tel" id="ilTel" autocomplete="tel"></label>
         <label>¿Qué vendes? (opcional)<input type="text" id="ilSec" placeholder="Telecos, energía, seguros…"></label>` : ''}
         <label>Correo<input type="email" id="ilMail" autocomplete="email" required></label>
-        <label>Contraseña<input type="password" id="ilPass" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="8" required></label>
+        ${campoClave('Contraseña', reg ? 'new-password' : 'current-password')}
         ${reg ? `<label class="ilChk"><input type="checkbox" id="ilOk"> <span>Acepto las <a href="${LEGAL}condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="${LEGAL}privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
         <label class="ilChk"><input type="checkbox" id="ilNews"> <span>Quiero recibir por correo consejos de venta, novedades y ofertas de Infinite Leads. Puedo darme de baja cuando quiera. (Opcional)</span></label>` : ''}
         <button class="btn pri" type="submit">${reg ? 'Crear cuenta gratis' : 'Entrar'}</button>
@@ -3727,7 +3735,7 @@ if (!window.isSecureContext) msg('⚠️ Abierta como archivo: el GPS del móvil
   cargarLibreria().then(async () => {
     sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
     sb.auth.onAuthStateChange((ev, session) => {
-      if (ev === 'PASSWORD_RECOVERY') { forced = true; open(`<h2>Nueva contraseña</h2><label>Contraseña nueva<input type="password" id="ilPass" minlength="8" autocomplete="new-password"></label><button class="btn pri" type="button" data-il="guardar-clave">Guardar</button><div class="ilMsg" id="ilMsg"></div>`); }
+      if (ev === 'PASSWORD_RECOVERY') { forced = true; open(`<h2>Nueva contraseña</h2>${campoClave('Contraseña nueva', 'new-password')}<button class="btn pri" type="button" data-il="guardar-clave">Guardar</button><div class="ilMsg" id="ilMsg"></div>`); }
     });
     const {data} = await sb.auth.getSession();
     if (location.hash.startsWith('#nueva-clave') || /type=recovery/.test(location.hash)) return;
